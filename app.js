@@ -245,6 +245,10 @@ function initFold(){
 
 /* ---------- 备份 ---------- */
 const RESTORE_JOURNAL='restore-local-journal';
+async function withRestoreLock(action){
+  if(navigator.locks)return navigator.locks.request('365-backup-restore',action);
+  return action();
+}
 const localBackupKeys=new Set(('2048 2048best 2048play dk dmopen dtcat giftchk incall inmiss last lib loc memdecay mmopen models open pulled purge1 qcache qcnt2 qcount qhist web white1 morning night recall seen move wx wish-keys').split(' ').map(k=>'365-'+k));
 function backupLocalKey(k){return localBackupKeys.has(k)||/^365-seen-[a-z0-9-]+$/.test(k)}
 function backupPlan(d){
@@ -301,7 +305,7 @@ async function recoverRestore(){
 }
 async function restoreBackup({entries,local}){
   const previous=local.map(([k])=>[k,localStorage.getItem(k)]);
-  await DB.set(RESTORE_JOURNAL,previous);
+  await DB.req('readwrite',store=>store.add(previous,RESTORE_JOURNAL));
   try{
     for(const [k,v] of local)localStorage.setItem(k,v);
     await new Promise((resolve,reject)=>{
@@ -335,7 +339,8 @@ $('#importFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';
   try{
     const plan=backupPlan(JSON.parse(await f.text()));
     if(!confirm(`将恢复 ${plan.collections} 个数据集合。备份中缺少的集合会保留。请关闭其他 365 页面后继续。`))return;
-    await restoreBackup(plan);
+    clearTimeout(saveT);
+    await withRestoreLock(()=>restoreBackup(plan));
     location.reload();
   }catch(err){toast('恢复失败：'+err.message)}};
 $('#clearChatBtn').onclick=async()=>{if(!confirm('真的要清空和'+S.hisName+'的聊天记录吗？清空就找不回来了。'))return;
@@ -355,7 +360,7 @@ async function migrateImages(){
 async function boot(){
   try{
     await DB.open();
-    if(await recoverRestore()){location.reload();return}
+    if(await withRestoreLock(recoverRestore)){location.reload();return}
     S=Object.assign({},DEFAULT,await DB.get('settings')||{});
     for(const k of Object.keys(DATA)){const v=await DB.get(k);if(v!=null)DATA[k]=v}
     for(const k of Object.keys(DATA))if(k!=='anniv'&&!Array.isArray(DATA[k]))DATA[k]=[];
