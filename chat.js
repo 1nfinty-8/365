@@ -123,7 +123,8 @@ async function reply(){
     DATA.chat.forEach(m=>{if(m.role==='user'&&m.status==='sent'){m.status='read';m.readAt=now;ch=true}});
     if(ch)save();
     setTyping(true);
-    const out=await (window.webReply||callAI)(chatSystem()+QRULE,ctxMsgs());
+    const context={scene:"chat",hits:[]};
+    const out=await (window.webReply||callAI)(chatSystem(context)+QRULE,ctxMsgs());
     const parts=(S.split?out.split(/\n+/):[out]).map(s=>s.trim()).filter(Boolean).map(parseQ).filter(p=>p.text);
     for(let i=0;i<parts.length;i++){
       if(i)await sleep(Math.min(500+parts[i].text.length*45,2000));
@@ -132,6 +133,7 @@ async function reply(){
       if(i===parts.length-1)typing=false;
       render()}
     await save();
+    if(parts.length)await window.recordMemoryHits?.(context.hits);
   }catch(e){failed=true;toast(e.message)}
   finally{busy=false;setTyping(false);
     const L=DATA.chat.at(-1);

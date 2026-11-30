@@ -21,9 +21,8 @@ $('#app').insertAdjacentHTML('beforeend',`
 
 /* 还没整理的聊天：最近 ctx 条他本来就看得到，不用整理 */
 function pending(){
-  const keep=Math.max(4,S.ctx||24),C=DATA.chat,end=C.length-keep,out=[];
-  for(let i=0;i<end;i++)if(C[i].t>(S.recapUpTo||0))out.push(C[i]);
-  return out}
+  const older=new Set(DATA.chat.slice(0,Math.max(0,DATA.chat.length-Math.max(4,S.ctx||24))));
+  return pendingBatch('recapProgress',S.recapUpTo,m=>older.has(m))}
 
 async function run(force){
   if(busy||!S.apiKey)return;
@@ -31,14 +30,16 @@ async function run(force){
   const P=pending();
   if(P.length<(force?1:CHUNK)){if(force)toast('最近没有要整理的聊天');return}
   const part=P.slice(0,CHUNK);
+  markBatch(part);
   busy=true;render();
   try{
     const lines=part.map(m=>`[${md(m.t)} ${fmtTime(m.t)}] ${m.role==='user'?'她':'你'}：${m.text||'（发了照片）'}`).join('\n');
     const prev=DATA.recap.slice(-2).map(r=>'- '+r.text).join('\n');
     const t=await callAI(sceneSystem('你在翻你们以前的聊天记录，把它整理成一段回忆，以后好记得。'),
       [{role:'user',text:`这是你们 ${range(part[0].t,part.at(-1).t)} 的聊天：\n${lines}\n\n${prev?'上一段整理的是：\n'+prev+'\n\n':''}请以${S.hisName}的视角，把这段聊天写成一段回忆，80到200字。写清楚聊了什么、发生了什么、她的心情、你们说好或答应的事、新出现的称呼和梗。用“小狗”指她，用“我”指你自己。不用写每句话，只留重要的。不要用 emoji。只输出这段回忆。`}]);
-    DATA.recap.push({id:uid(),text:clean(t),from:part[0].t,to:part.at(-1).t,t:Date.now()});
-    S.recapUpTo=part.at(-1).t;saveSettings();await save();
+    const summary={id:uid(),text:clean(t),from:part[0].t,to:part.at(-1).t,t:Date.now()};
+    if(!summary.text)throw new Error("摘要为空");
+    await commitBatch("recapProgress",part,{recap:[...DATA.recap,summary]});
     if(force)toast('整理好了一段');
   }catch(e){if(force)toast(e.message)}
   finally{busy=false;render()}}

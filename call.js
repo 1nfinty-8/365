@@ -159,7 +159,7 @@ async function ask(hint){
   const base=DATA.chat.slice(-10).map(m=>({role:m.role,text:m.text||(m.images?.length?'（发了照片）':'')})).filter(m=>m.text);
   const msgs=[...base,...lines.map(x=>({role:x.role,text:x.text}))];
   if(hint)msgs.push({role:'user',text:hint});
-  return tidy(await (window.webReply||callAI)(chatSystem()+RULE,msgs))}
+  return tidy(await (window.webReply||callAI)(chatSystem({scene:'call'})+RULE,msgs))}
 function say(text){
   const my=tok,ln={role:'model',text,t:Date.now(),_n:0};lines.push(ln);
   $('#callUI').classList.add('talk');upd();clearInterval(typeT);
@@ -272,7 +272,7 @@ async function follow(kind){
   try{
     const msgs=DATA.chat.slice(-(S.ctx||20)).map(m=>({role:m.role,text:m.text||(m.images?.length?'（发了照片）':'')})).filter(m=>m.text);
     msgs.push({role:'user',text:`（系统提示，不是她说的话：你刚才主动给她打电话，她${kind==='拒接'?'直接挂掉了':'没有接'}。给她发一两条消息。）`});
-    const out=await callAI(chatSystem(),msgs);
+    const out=await callAI(chatSystem({scene:'call'}),msgs);
     const parts=S.split?out.split(/\n+/).map(s=>s.trim()).filter(Boolean):[out.trim()];
     parts.forEach((p,i)=>DATA.chat.push({role:'model',text:p,t:Date.now()+i}));
     await saveData('chat');refresh();

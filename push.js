@@ -21,7 +21,7 @@ const PRO=()=>`
 - 如果她还没回你上一条，不要追问「怎么不回」「醒了没」，也不要重复上一条的话题，换一件事，或者干脆只报备你自己。
 - 每次开头都不一样，不要总是叫她名字或「起床了」开头。
 - 一到两句，不超过 80 个字，不要分段，不要 emoji。`;
-const pushSys=()=>chatSystem()+PRO();
+const pushSys=()=>chatSystem({scene:'push'})+PRO();
 
 async function api(p,body,keep){
   const r=await fetch(url(p),{method:body?'POST':'GET',keepalive:!!keep,cache:'no-store',

@@ -232,7 +232,7 @@ async function himSay(instr,stamps){
     const n=stamps.length;
     const ctx=DATA.chat.slice(-16).map(m=>({role:m.role,text:m.text||'（发了照片）'}));
     const ask=instr+(n>1?`\n一共要写 ${n} 次，按时间顺序，每次之间用单独一行 === 隔开。`:'')+(S.split?'\n每次可以发一到三条短消息，每条单独一行。':'')+'\n只输出消息内容，不要写时间，不要提「系统」或「365」。';
-    const out=await callAI(chatSystem(),[...ctx,{role:'user',text:'（系统提示，不是她说的话：'+ask+'）'}]);
+    const out=await callAI(chatSystem({scene:'daily'}),[...ctx,{role:'user',text:'（系统提示，不是她说的话：'+ask+'）'}]);
     const groups=(n>1?out.split(/^\s*={3,}\s*$/m):[out]).map(g=>g.trim()).filter(Boolean).slice(0,n);
     if(!groups.length)return false;
     groups.forEach((g,gi)=>{

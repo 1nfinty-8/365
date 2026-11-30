@@ -92,13 +92,13 @@ function list(){const el=$('#gfList');if(!el)return;const L=[...DATA.gifts].sort
 async function make(why,force){
   if(busy||!S.apiKey)return;busy=true;list();card();
   try{
-    const mem=(DATA.memory||[]).filter(m=>m.on!==false&&!m.resolved).slice(-30).map(m=>'- '+m.text).join('\n');
+    const mem=(DATA.memory||[]).filter(m=>window.memoryReadable?.(m,'gift')).slice(-30).map(m=>'- '+m.text).join('\n');
     const rc=(DATA.recap||[]).slice(-5).map(r=>'- '+r.text).join('\n');
     const dy=(DATA.diary||[]).slice(-5).map(d=>`- ${d.date} ${String(d.text||'').slice(0,60)}`).join('\n');
     const tp=(DATA.trips||[]).slice(-4).map(t=>arr(t.stops).map(s=>s.city).join('、')).join('；');
     const ws=(DATA.wish||[]).filter(w=>!w.done).slice(-5).map(w=>w.text).join('、');
     const had=DATA.gifts.slice(-3).flatMap(g=>arr(g.items).map(x=>x.name)).slice(0,30).join('、');
-    const j=J(await callAI(sceneSystem('你要亲手给她准备一个礼物盒，寄给她。'),[{role:'user',text:`这次送礼物的理由：${why}。
+    const j=J(await callAI(sceneSystem('你要亲手给她准备一个礼物盒，寄给她。','gift'),[{role:'user',text:`这次送礼物的理由：${why}。
 下面是你们之间的事，挑能放进盒子里的：
 ${mem?'【记得的事】\n'+mem+'\n':''}${rc?'【聊过的事】\n'+rc+'\n':''}${dy?'【她的日记】\n'+dy+'\n':''}${tp?'【你去过的地方】'+tp+'\n':''}${ws?'【心愿】'+ws+'\n':''}【最近的聊天】
 ${recentChat(40)}
