@@ -82,3 +82,18 @@ class Contracts(unittest.TestCase):
             finally:
                 server.shutdown()
                 thread.join(3)
+
+    def test_tools_require_grant_and_saved_message(self):
+        from tools import dispatch
+        store = Jobs(":memory:")
+        args = {"messageId": "synthetic"}
+        with self.assertRaises(PermissionError):
+            dispatch("ring_bell", args, set(), store)
+        with self.assertRaises(ValueError):
+            dispatch("ring_bell", args, {"ring_bell"}, store)
+        store.submit("synthetic", "fixture")
+        store.claim("synthetic")
+        store.finish("synthetic", "reply")
+        for _ in range(2):
+            dispatch("ring_bell", args, {"ring_bell"}, store)
+        self.assertEqual(store.db.execute("SELECT count(*) FROM notifications").fetchone()[0], 1)

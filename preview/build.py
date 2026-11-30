@@ -80,3 +80,7 @@ from html import escape
     '<meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;">'
     '<title>后台模拟验收</title><h1>后台任务 · 合成样例</h1><p>本次构建运行 SQLite 后的结果。通知由内存适配器接收。</p><pre style="white-space:pre-wrap">'
     +escape(json.dumps(demonstration(),ensure_ascii=False,indent=2))+'</pre></html>')
+
+(OUT / 'heartbeat.js').write_bytes((ROOT / 'simulation/preferences.js').read_bytes())
+preview_index = OUT / 'index.html'
+preview_index.write_text(preview_index.read_text().replace('</body>', '<script src="heartbeat.js"></script></body>'))
