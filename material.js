@@ -43,6 +43,7 @@ const GlassMaterial=(()=>{
     for(const [k,value] of Object.entries({'--swell':m.swell,'--elasticity':m.stretch,'--snap-ms':m.snap,
       '--snap-ease':'cubic-bezier(.22,'+(1+m.spring*.85)+','+(.18+m.damping*.46)+',1)'}))bar.style.setProperty(k,value);
     for(const [id,g] of Object.entries(draft.groups)){
+      doc.toggleAttribute("data-saturate-"+id,g.saturation!==100);
       for(const [k,v] of Object.entries({saturation:g.saturation/100,radius:g.radius+'px',shadow:g.shadow,shine:g.shine/100,blur:g.blur+'px',tint:g.tint/100,edge:g.edge/100,alpha:1-g.opacity/100,width:g.width+'px',angle:g.angle+'deg'}))
         doc.style.setProperty('--gm-'+id+'-'+k,v);
     }

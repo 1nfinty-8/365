@@ -545,3 +545,11 @@ body.has-dock:not(.kb) .page:has(> .wrap):not(#page-home){padding-bottom:calc(va
 #sheet.show{justify-content:flex-start}
 
 .chat-undo{position:absolute;z-index:6;bottom:calc(var(--chat-covered,0px) + 82px);left:50%;transform:translateX(-50%);padding:4px 16px;border-radius:24px;background:var(--sys-bg);white-space:nowrap}.chat-undo button{min-height:44px;color:var(--accent-t)}
+
+html[data-optics=gl][data-saturate-home] #app #page-home .home-links button{-webkit-backdrop-filter:saturate(var(--gm-home-saturation))!important;backdrop-filter:saturate(var(--gm-home-saturation))!important}
+html[data-optics=gl][data-saturate-card] #app :is(.days-entry,.card.glass,.sec.me-go):not(.home-links button){-webkit-backdrop-filter:saturate(var(--gm-card-saturation))!important;backdrop-filter:saturate(var(--gm-card-saturation))!important}
+html[data-optics=gl][data-saturate-base] #app #tabbar{-webkit-backdrop-filter:saturate(var(--gm-base-saturation))!important;backdrop-filter:saturate(var(--gm-base-saturation))!important}
+html[data-optics=gl][data-saturate-idle] #app #tabbar[data-lens-state=idle] #lensGeometry{-webkit-backdrop-filter:saturate(var(--gm-idle-saturation))!important;backdrop-filter:saturate(var(--gm-idle-saturation))!important}
+html[data-optics=gl][data-saturate-moving] #app #tabbar:not([data-lens-state=idle]) #lensGeometry{-webkit-backdrop-filter:saturate(var(--gm-moving-saturation))!important;backdrop-filter:saturate(var(--gm-moving-saturation))!important}
+html[data-optics=gl][data-saturate-tool] #app .head button[aria-label="返回"]{-webkit-backdrop-filter:saturate(var(--gm-tool-saturation))!important;backdrop-filter:saturate(var(--gm-tool-saturation))!important}
+html[data-optics=gl][data-saturate-tool] .gm-projection{filter:saturate(var(--gm-tool-saturation))!important}
