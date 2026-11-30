@@ -535,3 +535,8 @@ body.has-dock:not(.kb) .page:has(> .wrap):not(#page-home){padding-bottom:calc(va
 .pin-dots{font:18px var(--cn);letter-spacing:.12em}
 #sheet.show{overflow:auto;overscroll-behavior:contain}
 #sheet .sh-group{flex-shrink:0}
+.category-sheet{position:fixed;inset:auto 0 0;margin:0 auto;max-height:80%;width:min(100%,440px);padding:14px 20px max(18px,env(safe-area-inset-bottom));background:var(--sys-bg);color:var(--ink);border:0;border-radius:24px 24px 0 0}
+.category-sheet header{text-align:center;touch-action:none}.category-sheet header span{display:block;margin:auto;width:42px;height:4px;border-radius:4px;background:var(--sub)}
+.category-options{overflow:auto;max-height:36dvh;overscroll-behavior:contain}
+.category-sheet label{display:flex;gap:12px;align-items:center;min-height:44px}
+.category-sheet input{font-size:16px}.category-sheet footer{display:flex;justify-content:space-between}.category-sheet footer button{min-height:44px}

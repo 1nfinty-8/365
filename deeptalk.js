@@ -107,8 +107,24 @@ function renderCats(){const C=CATS();
   const chips=[['all','全部',DATA.deep.length],...C.map(c=>[c,c,DATA.deep.filter(d=>catOf(d)===c).length]),...(C.length&&un?[['','未分类',un]]:[])];
   $('#dlCats').innerHTML=chips.map(([k,n,c])=>`<button data-fc="${esc(k)}" class="${fc===k?'on':''}">${esc(n)}<em>${c}</em></button>`).join('')
     +'<button class="add" id="dlCatAdd">＋ 分类</button>'}
-function newCat(then){const v=prompt('新的分类叫什么？比如：关于以后');if(!v||!v.trim())return;const n=v.trim();
-  if(!CATS().includes(n)){CATS().push(n);saveSettings()}then?.(n)}
+function chooseCategory(current,done,creating=false){
+  const dialog=document.createElement('dialog');dialog.className='category-sheet glass';
+  dialog.innerHTML='<form method="dialog"><header aria-label="下拉关闭"><span></span><h3>选择分类</h3></header><div class="category-options"></div><label>新建分类<input maxlength="80" placeholder="分类名称"></label><footer><button value="cancel" formnovalidate>取消</button><button value="ok">确认</button></footer></form>';
+  const choices=dialog.querySelector('.category-options'),input=dialog.querySelector('input');
+  for(const value of ['',...CATS()]){
+    const label=document.createElement('label'),radio=document.createElement('input');
+    radio.type='radio';radio.name='category';radio.value=value;radio.checked=value===current;
+    radio.onchange=()=>{input.value=''};label.append(radio,value||'未分类');choices.append(label);
+  }
+  input.oninput=()=>{if(input.value.trim())for(const r of choices.querySelectorAll('input'))r.checked=false};
+  let start=null;const grip=dialog.querySelector('header');grip.onpointerdown=e=>{grip.setPointerCapture(e.pointerId);start=e.clientY};
+  grip.onpointercancel=()=>{start=null};grip.onpointerup=e=>{if(start!==null&&e.clientY-start>42)dialog.close();start=null};
+  dialog.onclose=()=>{const value=input.value.trim()||choices.querySelector(':checked')?.value||'';
+    dialog.remove();if(dialog.returnValue!=='ok')return;
+    if(value&&!CATS().includes(value)){CATS().push(value);saveSettings()}done(value)};
+  document.body.append(dialog);dialog.showModal();if(creating)input.focus();
+}
+function newCat(then){chooseCategory('',then,true)}
 function catMenu(c){
   sheet([['改名字',async()=>{const v=prompt('新的名字',c);if(!v||!v.trim()||v.trim()===c)return;const n=v.trim();
       if(CATS().includes(n))return toast('已经有这个分类了');
@@ -136,7 +152,7 @@ async function create(cat){
 $('#dlAdd').onclick=()=>{const C=CATS();
   if(fc!=='all'&&fc!=='')return create(fc);
   if(!C.length)return create('');
-  sheet([...C.map(c=>[`放进「${c}」`,()=>create(c)]),['不分类',()=>create('')]])};
+  chooseCategory('',create)};
 $('#dlList').onclick=e=>{const b=e.target.closest('[data-dl]');if(!b)return;const d=find(b.dataset.dl);if(d)openTalk(d)};
 
 /* ---------- 卡片 ---------- */
@@ -204,9 +220,7 @@ $('#dtTrack').addEventListener('click',e=>{const d=cur;if(!d)return;
 /* ---------- 改分类、收进记忆、改名、删除 ---------- */
 function pickCat(d){const C=CATS(),now=catOf(d);
   const setC=async c=>{d.cat=c;await save();renderList();toast(c?`放进「${c}」了`:'改成不分类了')};
-  sheet([...C.filter(c=>c!==now).map(c=>[`放进「${c}」`,()=>setC(c)]),
-    ...(now?[['不分类',()=>setC('')]]:[]),
-    ['新建一个分类',()=>newCat(setC)]])}
+  chooseCategory(now,setC)}
 $('#dtMenu').onclick=()=>{const d=cur;if(!d)return;
   sheet([[`改分类${catOf(d)?'（现在：'+catOf(d)+'）':''}`,()=>pickCat(d)],
     ['收进记忆',()=>openAsk(d)],
