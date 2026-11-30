@@ -14,7 +14,11 @@
     if (url.hostname === 'preview.invalid') {
       const data = JSON.parse(options.body || '{}');
       switch (url.pathname) {
-        case '/chat/completions': return json({choices:[{message:{content:'这是合成测试回复。'}}]});
+        case '/chat/completions': {
+          const extract=data.messages?.at(-1)?.content?.includes('只输出 JSON：{"memories"');
+          const content=extract?JSON.stringify({memories:[{text:'合成样例：喜欢读书',layer:'long',unresolved:false,confidence:.9}],todos:[],resolved:[]}):'这是合成测试回复。';
+          return json({choices:[{message:{content}}]});
+        }
         case '/sync': case '/off': case '/test': return json({ok:true});
         case '/reply': case '/run':
           pending.push({id:crypto.randomUUID(), t:Date.now(), text:'合成推送消息', after:data.after});
