@@ -97,3 +97,15 @@ class Contracts(unittest.TestCase):
         for _ in range(2):
             dispatch("ring_bell", args, {"ring_bell"}, store)
         self.assertEqual(store.db.execute("SELECT count(*) FROM notifications").fetchone()[0], 1)
+
+    def test_due_review_and_resolved_matter(self):
+        store = Jobs(":memory:")
+        settings = dict(zone="UTC",quiet=(22,7),enabled=True,paused=False,frequency="natural",notifications=True,dailyCalls=1)
+        now=129600
+        store.schedule("follow",now,"memory-id")
+        projection=lambda _: {"lastContact":0,"openMatter":"合成事项"}
+        self.assertEqual(store.tick(now,settings,projection,lambda _:{"action":"later","nextReview":now+100}),"later")
+        self.assertEqual(store.tick(now+1,settings,projection,None),"idle")
+        self.assertEqual(store.tick(now+100,settings,projection,None),"skip")
+        store.resolve("memory-id")
+        self.assertEqual(store.tick(now+3600,settings,projection,None),"idle")

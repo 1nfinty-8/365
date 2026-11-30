@@ -10,6 +10,9 @@ class Jobs:
         self.db = sqlite3.connect(path)
         self.db.row_factory = sqlite3.Row
         self.db.executescript("""
+            CREATE TABLE IF NOT EXISTS opportunities(
+              id TEXT PRIMARY KEY, due INTEGER NOT NULL, matter TEXT, resolved INTEGER NOT NULL DEFAULT 0);
+            CREATE TABLE IF NOT EXISTS calls(at INTEGER NOT NULL, success INTEGER);
             CREATE TABLE IF NOT EXISTS reviews(
               event TEXT PRIMARY KEY, state TEXT NOT NULL, next_at INTEGER NOT NULL, matter_id TEXT);
             CREATE TABLE IF NOT EXISTS jobs(
@@ -18,6 +21,36 @@ class Jobs:
             CREATE TABLE IF NOT EXISTS messages(id TEXT PRIMARY KEY, body TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS notifications(id TEXT PRIMARY KEY, state TEXT NOT NULL);
         """)
+
+    def schedule(self, event_id, due, matter_id=None):
+        with self.db:
+            self.db.execute("""INSERT INTO opportunities(id,due,matter) VALUES (?,?,?)
+                ON CONFLICT(id) DO UPDATE SET due=excluded.due,matter=excluded.matter""",
+                (event_id, due, matter_id))
+
+    def resolve(self, matter_id):
+        with self.db:
+            self.db.execute("UPDATE opportunities SET resolved=1 WHERE matter=?", (matter_id,))
+
+    def tick(self, now, settings, project, decide):
+        """A host timer calls tick. Projection reads daily records without reinforcement."""
+        if settings["paused"] or not settings["enabled"]:
+            return "skip"
+        row = self.db.execute("""SELECT * FROM opportunities WHERE due<=? AND resolved=0
+            ORDER BY due,id LIMIT 1""", (now,)).fetchone()
+        if not row:
+            return "idle"
+        event = {**project(row["matter"]), "now":now, "id":row["id"], "matterId":row["matter"]}
+        result = heartbeat(self,event,settings,decide)
+        with self.db:
+            review = self.db.execute("SELECT * FROM reviews WHERE event=?", ("heartbeat/"+row["id"],)).fetchone()
+            if review and review["state"] == "later":
+                self.db.execute("UPDATE opportunities SET due=? WHERE id=?", (review["next_at"],row["id"]))
+            elif review:
+                self.db.execute("UPDATE opportunities SET resolved=1 WHERE id=?", (row["id"],))
+            else:
+                self.db.execute("UPDATE opportunities SET due=? WHERE id=?", (now+900,row["id"]))
+        return result
 
     def submit(self, key, body, bell=False):
         if not key or not body:
@@ -96,8 +129,12 @@ def heartbeat(store, event, settings, decide):
     local = datetime.fromtimestamp(now, ZoneInfo(settings["zone"])).hour
     start, end = settings["quiet"]
     quiet = start <= local < end if start <= end else local >= start or local < end
-    if (not settings["enabled"] or settings["paused"] or quiet or event.get("resolved")
-            or now < event.get("nextReview", 0) or now - event["lastContact"] < settings["cooldown"]
+    recent = store.db.execute("SELECT count(*) FROM calls WHERE at>?", (now-86400,)).fetchone()[0]
+    failed = store.db.execute("SELECT count(*) FROM calls WHERE success=0 AND at>?", (now-900,)).fetchone()[0]
+    cooldown = settings.get("cooldown", {"quiet":21600,"natural":10800,"often":3600}.get(settings.get("frequency"),10800))
+    if (failed >= 3 or settings.get("dailyCalls") is not None and recent >= settings["dailyCalls"]
+            or not settings["enabled"] or settings["paused"] or quiet or event.get("resolved")
+            or now < event.get("nextReview", 0) or now - event["lastContact"] < cooldown
             or settings.get("budgetRemaining", 1) <= 0):
         return "skip"
     key = "heartbeat/" + event["id"]
@@ -112,6 +149,8 @@ def heartbeat(store, event, settings, decide):
     allowed = {k: event[k] for k in ("now", "dailySummary", "openMatter", "lastContact") if k in event}
     allowed["zone"] = settings["zone"]
     try:
+        with store.db:
+            call = store.db.execute("INSERT INTO calls(at,success) VALUES (?,NULL)", (now,)).lastrowid
         decision = decide(allowed)
         action = decision["action"]
         if action not in ("skip", "later", "message"):
@@ -122,10 +161,12 @@ def heartbeat(store, event, settings, decide):
         if action == "message":
             store.submit(key, decision["text"], bool(settings["notifications"] and decision.get("ring_bell")))
         with store.db:
+            store.db.execute("UPDATE calls SET success=1 WHERE rowid=?", (call,))
             store.db.execute("UPDATE reviews SET state=?,next_at=? WHERE event=?", (action, next_at, key))
         return action
     except Exception:
         with store.db:
+            store.db.execute("UPDATE calls SET success=0 WHERE at=? AND success IS NULL",(now,))
             store.db.execute("UPDATE reviews SET state='failed' WHERE event=?", (key,))
         raise
 
