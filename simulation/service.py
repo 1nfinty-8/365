@@ -4,6 +4,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 import re
 import tempfile
+import time
 
 from jobs import Jobs
 
@@ -41,6 +42,9 @@ class Handler(BaseHTTPRequestHandler):
         elif self.command != "GET" or action:
             return self.reply(405, {})
         row = jobs.status(key)
+        if row and row["state"] == "complete":
+            result = jobs.db.execute("SELECT id,body FROM messages WHERE id=?", (key,)).fetchone()
+            row["result"] = dict(result)
         return self.reply(200 if row else 404, row or {})
 
     do_GET = do_POST = do_PUT = dispatch
@@ -48,10 +52,11 @@ class Handler(BaseHTTPRequestHandler):
 
 class Worker(HTTPServer):
     def service_actions(self):
+        self.jobs.expire(int(time.time()))
         job = self.jobs.db.execute("SELECT id FROM jobs WHERE state='waiting' ORDER BY rowid LIMIT 1").fetchone()
         if job and self.jobs.claim(job[0]):
             self.jobs.finish(job[0], "模拟后台已完成")
-        notification = self.jobs.db.execute("SELECT id FROM notifications WHERE state='waiting' LIMIT 1").fetchone()
+        notification = self.jobs.db.execute("SELECT id FROM notifications WHERE state='waiting' AND next_at<=? LIMIT 1",(int(time.time()),)).fetchone()
         if notification:
             self.jobs.notify(notification[0], self.sent.append, {"notifications": True})
 

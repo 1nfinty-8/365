@@ -1,6 +1,7 @@
 """Offline SQLite contract simulation. Both adapters are synthetic and perform no I/O."""
 import json
 import sqlite3
+import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -21,6 +22,17 @@ class Jobs:
             CREATE TABLE IF NOT EXISTS messages(id TEXT PRIMARY KEY, body TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS notifications(id TEXT PRIMARY KEY, state TEXT NOT NULL);
         """)
+
+        for table, column, definition in [
+                ("jobs","deadline","INTEGER"),
+                ("notifications","attempts","INTEGER NOT NULL DEFAULT 0"),
+                ("notifications","next_at","INTEGER NOT NULL DEFAULT 0")]:
+            if column not in {row[1] for row in self.db.execute(f"PRAGMA table_info({table})")}:
+                self.db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+
+    def expire(self, now):
+        with self.db:
+            self.db.execute("UPDATE jobs SET state='unknown' WHERE state='generating' AND deadline<=?",(now,))
 
     def schedule(self, event_id, due, matter_id=None):
         with self.db:
@@ -56,7 +68,7 @@ class Jobs:
         if not key or not body:
             raise ValueError("missing request")
         with self.db:
-            self.db.execute("INSERT OR IGNORE INTO jobs VALUES (?,?,'waiting',0,?)", (key, body, bell))
+            self.db.execute("INSERT OR IGNORE INTO jobs(id,body,state,attempts,bell) VALUES (?,?,'waiting',0,?)", (key, body, bell))
             row = self.status(key)
             if (row["body"], row["bell"]) != (body, bell):
                 raise ValueError("idempotency key reused for different request")
@@ -66,11 +78,11 @@ class Jobs:
         row = self.db.execute("SELECT * FROM jobs WHERE id=?", (key,)).fetchone()
         return dict(row) if row else None
 
-    def claim(self, key):
+    def claim(self, key, timeout=120):
         with self.db:
-            return self.db.execute("""UPDATE jobs SET state='generating', attempts=attempts+1
+            return self.db.execute("""UPDATE jobs SET state='generating', attempts=attempts+1, deadline=?
                 WHERE id=? AND state='waiting' AND attempts<3
-                AND NOT EXISTS(SELECT 1 FROM jobs WHERE state='generating')""", (key,)).rowcount == 1
+                AND NOT EXISTS(SELECT 1 FROM jobs WHERE state='generating')""", (int(time.time())+timeout,key)).rowcount == 1
 
     def finish(self, key, text):
         with self.db:
@@ -78,7 +90,7 @@ class Jobs:
                 return False
             self.db.execute("INSERT INTO messages VALUES (?,?)", (key, text))
             if self.status(key)["bell"]:
-                self.db.execute("INSERT INTO notifications VALUES (?,'waiting')", (key,))
+                self.db.execute("INSERT INTO notifications(id,state) VALUES (?,'waiting')", (key,))
             return True
 
     def fail(self, key, ambiguous=False):
@@ -104,8 +116,15 @@ class Jobs:
     def notify(self, key, fake_adapter, settings):
         if not settings.get("notifications") or settings.get("paused"):
             return False
+        now = int(time.time())
+        if "quiet" in settings:
+            hour = datetime.fromtimestamp(now,ZoneInfo(settings["zone"])).hour
+            start,end = settings["quiet"]
+            if (start <= hour < end if start <= end else hour >= start or hour < end):
+                return False
         with self.db:
-            if not self.db.execute("UPDATE notifications SET state='sending' WHERE id=? AND state='waiting'", (key,)).rowcount:
+            if not self.db.execute("""UPDATE notifications SET state='sending',attempts=attempts+1
+                WHERE id=? AND state='waiting' AND next_at<=? AND attempts<3""",(key,now)).rowcount:
                 return False
         payload = {"id": key, "route": "chat", "messageId": key}
         if settings.get("show_content"):
@@ -119,7 +138,8 @@ class Jobs:
         else:
             state = "sent"
         with self.db:
-            self.db.execute("UPDATE notifications SET state=? WHERE id=?", (state, key))
+            self.db.execute("""UPDATE notifications SET state=CASE WHEN ?='waiting' AND attempts>=3 THEN 'failed' ELSE ? END,
+                next_at=? WHERE id=?""", (state,state,now+30,key))
         return state == "sent"
 
 
