@@ -18,7 +18,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await run();await run();
  let result=await page.evaluate(()=>[DATA.memProgress[0]?.ids.length,DATA.memory.length,DATA.memory[0]?.sourceIds.length]);console.log(result);assert.deepEqual(result,[45,1,30]);
  await page.evaluate(async()=>{
-   DATA.chat.push({role:'user',text:'合成新增消息',t:DATA.chat.at(-1).t+1});
+   DATA.chat.push({role:'user',text:'合成新增消息',t:Math.max(...DATA.chat.map(m=>m.t))+1});
    await saveData('chat');
    
    window.fetch=async()=>new Response(JSON.stringify({choices:[{message:{content:'无效返回'}}]}));
@@ -35,9 +35,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.evaluate(()=>DB.set('mcand',[]));await run();
  assert.deepEqual(await page.evaluate(()=>[DATA.memory.length,DATA.mcand[0].text,DATA.memProgress[0].ids.length]),[1,'合成样例：不再喜欢读书',1]);
  const check=await page.evaluate(async()=>{
- const m={id:'example',text:'合成读书',layer:'short',exp:Date.now()+999999,hits:2,scopes:['chat'],on:true,unresolved:true};
+ let m={id:'example',text:'合成读书',layer:'short',exp:Date.now()+999999,hits:2,scopes:['chat'],on:true,unresolved:true};
  DATA.memory.push(m);const hits=[];chatSystem({scene:'chat',hits});const before=m.hits;
- await recordMemoryHits(hits);const promoted=m.layer==='long';await recordMemoryHits(hits);if(m.hits!==3)throw Error('cooldown');m.layer='short';m.unresolved=false;m.exp=1;m.unresolved=true;if(!memoryReadable(m,'chat'))throw Error('unresolved exemption');m.unresolved=false;const stale=memoryReadable(m,'chat');
+ await saveData("memory");await recordMemoryHits(hits,"合成读书");m=DATA.memory.at(-1);const promoted=m.layer==='long';await recordMemoryHits(hits,'合成读书');if(m.hits!==3)throw Error('cooldown');m.layer='short';m.unresolved=false;m.exp=1;m.unresolved=true;if(!memoryReadable(m,'chat'))throw Error('unresolved exemption');m.unresolved=false;const stale=memoryReadable(m,'chat');
  m.exp=null;m.layer='core';m.scopes=['secret'];return [before,promoted,stale,chatSystem({scene:'chat'}).includes('合成读书\n'),secretSystem('测试').includes('合成读书')];
  });console.log(check);assert.deepEqual(check,[2,true,false,false,true]);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);

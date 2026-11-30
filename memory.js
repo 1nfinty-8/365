@@ -71,7 +71,7 @@ $('#mmCat').closest('.f').insertAdjacentHTML('afterend','<label class="chk"><inp
 const fields=document.createElement('div');
 fields.innerHTML='<label class="f"><span>内容性质</span><select id="memNature"><option value="unspecified">未标注</option><option value="interaction">现实互动</option><option value="reported">用户陈述</option><option value="fiction">共同剧情</option><option value="world">角色世界观</option></select></label><fieldset id="memScopes"><legend>允许读取</legend></fieldset>';
 $('#mmText').closest('.f').after(fields);
-const scopes={chat:'日常聊天',secret:'秘密空间',gift:'礼物',push:'后台推送',call:'通话',daily:'主动消息',extract:'整理记忆',other:'其他功能'};
+const scopes={identity:'身份草稿',chat:'日常聊天',secret:'秘密空间',gift:'礼物',push:'后台推送',call:'通话',daily:'主动消息',extract:'整理记忆',other:'其他功能'};
 for(const [key,label] of Object.entries(scopes)){
   const item=document.createElement('label'),box=document.createElement('input');
   box.type='checkbox';box.value=key;item.append(box,label);$('#memScopes').append(item);
@@ -79,7 +79,7 @@ for(const [key,label] of Object.entries(scopes)){
 function setLayer(k){layer=k;$$('#mmCat button').forEach(b=>b.classList.toggle('on',b.dataset.c===k))}
 $('#mmCat').onclick=e=>{const b=e.target.closest('[data-c]');if(b)setLayer(b.dataset.c)};
 function openForm(m){editing=m||null;$('#mmTitle').textContent=m?'改一改':'记一条';
-  $('#mmText').value=m?.text||'';setLayer(m?tier(m):'long');$('#memNature').value=m?.nature||'unspecified';for(const box of $$('#memScopes input'))box.checked=!m?.scopes||m.scopes.includes(box.value);$('#mmUn').checked=!!m?.unresolved;openModal('mmModal')}
+  $('#mmText').value=m?.text||'';setLayer(m?tier(m):'long');$('#memNature').value=m?.nature||'unspecified';for(const box of $$('#memScopes input'))box.checked=m?.scopes?m.scopes.includes(box.value):!['identity','secret'].includes(box.value);$('#mmUn').checked=!!m?.unresolved;openModal('mmModal')}
 $('#mmAdd').onclick=()=>openForm();
 $('#mmSave').onclick=async()=>{const text=$('#mmText').value.trim();if(!text)return toast('写一句要记住的事');
   const un=$('#mmUn').checked,was=editing;
@@ -102,7 +102,7 @@ $('#mmList').onclick=async e=>{
   const c=e.target.closest('[data-mm]');if(!c)return;
   const m=DATA.memory.find(x=>x.id===c.dataset.mm);if(!m)return;
   const acts=[['编辑',()=>openForm(m)]];
-  LAY.filter(x=>x[0]!==m.layer).forEach(([k,n])=>acts.push([`移到${n}`,async()=>{m.layer=k;m.exp=k==='short'?Date.now()+30*DAY:null;await save();render()}]));
+  LAY.filter(x=>x[0]!==m.layer).forEach(([k,n])=>acts.push([`移到${n}`,async()=>{m.layer=k;m.decayAt=Date.now();event(m,'手动更改层级',m.decayAt);m.exp=k==='short'?Date.now()+30*DAY:null;await save();render()}]));
   if(m.unresolved)acts.push([m.resolved?'标回没完成':'标为已解决',async()=>{m.resolved=!m.resolved;m.resolvedAt=m.resolved?Date.now():null;await save();render();toast(m.resolved?'解决了 ♡':'标回去了')}]);
   else acts.push(['标成还没完成的事',async()=>{m.unresolved=true;m.resolved=false;await save();render()}]);
   acts.push(['复制',()=>navigator.clipboard?.writeText(m.text).then(()=>toast('已复制'))],
@@ -173,16 +173,27 @@ function recall(scene){
   for(const o of out){if(pick.length>=5||o.s<.15)break;if(pick.some(p=>sim(p.mb,o.mb)>=.72))continue;pick.push(o)}
   return pick.map(o=>o.m)}
 function event(m,type,at){(m.history??=[]).push({at,type,weight:m.weight??1,layer:tier(m)})}
-window.recordMemoryHits=async ids=>{
-  const now=Date.now();let changed=false;
-  for(const m of DATA.memory){
+window.recordMemoryHits=async (ids,answer)=>{
+  // Only a completed daily reply with matching evidence can reinforce retrieved facts.
+  const evidence=bg(answer),now=Date.now();
+  const snapshot=strip(DATA.memory);
+  const next=snapshot.map(m=>({...m,history:[...(m.history||[])]}));let changed=false;
+  for(const m of next){
     if(!ids.includes(m.id)||!readable(m,'chat')||now-(m.lastHit||0)<COOL)continue;
+    const keywords=bg(m.text);if(!keywords.size||sim(keywords,evidence)<.4)continue;
     accrue(m,now);m.lastHit=m.decayAt=now;m.hits=(m.hits||0)+1;m.weight=Math.min(1,(m.weight??1)+.1);
     event(m,'有效回忆',now);
     if(m.layer==='short'&&m.hits>=3){m.layer='long';m.exp=null;event(m,'升至长期',now)}
     changed=true;
   }
-  if(changed)await save();
+  if(!changed)return;
+  const tx=DB.db.transaction('kv','readwrite'),store=tx.objectStore('kv'),read=store.get('memory');
+  const wrote=await new Promise((resolve,reject)=>{
+    let written=false;tx.oncomplete=()=>resolve(written);tx.onabort=()=>reject(tx.error);
+    read.onsuccess=()=>{if(JSON.stringify(read.result||[])!==JSON.stringify(snapshot))return;
+      store.put(next,'memory');written=true};
+  });
+  if(wrote&&JSON.stringify(strip(DATA.memory))===JSON.stringify(snapshot))DATA.memory=next;
 };
 HOOKS.persona.push(({scene,hits})=>{
   const A=DATA.memory.filter(m=>readable(m,scene)),core=A.filter(m=>tier(m)==='core');

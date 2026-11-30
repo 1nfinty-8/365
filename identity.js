@@ -5,7 +5,7 @@
   $('#himGrid').insertAdjacentHTML('beforeend','<button class="card glass" data-go="identity">我是谁</button>');
   $('#tabbar').insertAdjacentHTML('beforebegin',`<section class="page" id="page-identity"><div class="wrap"><div class="head"><button class="iconbtn glass" data-go="him" aria-label="返回">‹</button><h2>我是谁</h2></div>
   <div class="sec glass"><label class="f">第一人称草稿<textarea id="identityText"></textarea></label><label><input type="checkbox" id="identityMemory">生成时使用已授权身份场景的记忆</label><div class="btns"><button id="identityGenerate">生成草稿</button><button id="identitySave">保存为版本</button></div>
-  <label class="f">版本对照<select id="identityList"></select></label><p id="identityCompare"></p><p id="identityCurrent"></p><div class="btns"><button id="identityUse">启用所选版本</button><button id="identityOff">停用</button></div></div></div></section>`);
+  <label class="f">版本对照<select id="identityList"></select></label><p id="identityCompare"></p><p id="identityCurrent"></p><div class="btns"><button id="identityEdit">载入草稿</button><button id="identityUse">启用所选版本</button><button id="identityOff">停用</button></div></div></div></section>`);
   function render(){
     const list=$('#identityList');list.replaceChildren();
     for(const v of [...DATA.identities].reverse())list.add(new Option(new Date(v.at).toLocaleString()+(v.active?' · 使用中':''),v.id));
@@ -15,6 +15,7 @@
   $('#identityList').onchange=()=>{$('#identityCompare').textContent=selected()?.text||'暂无版本'};
   async function write(versions){await DB.set('identities',versions);DATA.identities=versions;render()}
   $('#identitySave').onclick=async()=>{const text=$('#identityText').value.trim();if(text)await write([...DATA.identities,{id:uid(),at:Date.now(),text,active:false}])};
+  $('#identityEdit').onclick=()=>{const v=selected();if(v)$('#identityText').value=v.text};
   $('#identityUse').onclick=async()=>{const v=selected();if(v)await write(DATA.identities.map(x=>({...x,active:x.id===v.id})))};
   $('#identityOff').onclick=()=>write(DATA.identities.map(x=>({...x,active:false})));
   $('#identityGenerate').onclick=async e=>{
