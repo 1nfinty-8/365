@@ -1,4 +1,5 @@
 """Build an isolated, static preview from tracked application assets."""
+import shutil
 import json
 import os
 import re
@@ -36,6 +37,8 @@ for name in files:
     if p.suffix == ".html":
         pos = s.lower().index("<head>") + 6
         s = s[:pos] + f'<meta http-equiv="Content-Security-Policy" content="{policy}"><script>{guard}</script><script src="mock.js"></script>' + s[pos:]
+    if name == "index.html":
+        s = s.replace('<div class="brand">', '<a href="lab/" style="position:absolute;left:16px">Glass Lab ↗</a><div class="brand">', 1)
     if name == "push.js":
         s = s.replace("async function enable(){", "async function enable(){S.pushOn=true;status();return toast('模拟推送已开启');")
     if name == "manifest.json":
@@ -45,3 +48,8 @@ for name in files:
     (OUT / name).write_text(s)
 (OUT / "mock.js").write_bytes((ROOT / "preview/mock.js").read_bytes())
 (OUT / "sw.js").write_text("// Preview worker has no fetch or push handlers.\n")
+
+# The laboratory is a separate static document with the same deployment origin guard.
+shutil.copytree(ROOT / "lab", OUT / "lab", dirs_exist_ok=True)
+lab = OUT / "lab/index.html"
+lab.write_text(lab.read_text().replace("<head>", f'<head><meta http-equiv="Content-Security-Policy" content="{policy}"><script>{guard}</script>', 1))
