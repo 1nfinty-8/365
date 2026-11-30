@@ -11,4 +11,4 @@ body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 var(--body
 #home button:active{transform:scale(var(--press));scale:1}
 @supports not (backdrop-filter:blur(1px)){#dock button{filter:drop-shadow(0 1px 2px var(--navhalo))}}
 
-#brand,#splash365{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;font-weight:300}
+#brand{font-family:ui-serif,Georgia,serif;font-weight:400}
