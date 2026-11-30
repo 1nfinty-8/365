@@ -68,7 +68,7 @@ $('#rpSave').onclick=async()=>{const v=$('#rpText').value.trim();if(!v||!editing
 /* ---------- 交给他：最近 3 段每次都带，更早的聊到相关的才想起最多 3 段 ---------- */
 const rbg=s=>{s=String(s||'').replace(/[^\p{L}\p{N}]/gu,'');const o=new Set();
   for(let i=0;i<s.length-1;i++){const x=s.slice(i,i+2);if(x!=='小狗'&&!(S.hisName||'').includes(x))o.add(x)}return o};
-HOOKS.persona.push(()=>{const A=DATA.recap;if(!A.length)return '';
+HOOKS.persona.push(({scene})=>{if(scene==="secret")return "";const A=DATA.recap;if(!A.length)return '';
   const near=A.slice(-NEAR),q=rbg(DATA.chat.slice(-4).map(m=>m.text||'').join(' ').slice(-300));
   const old=A.slice(0,-NEAR).map(r=>{const b=rbg(r.text);let n=0;for(const x of q)if(b.has(x))n++;return {r,n}})
     .filter(o=>o.n>=3).sort((a,b)=>b.n-a.n).slice(0,3).map(o=>o.r);

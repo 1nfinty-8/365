@@ -11,7 +11,7 @@ const save=()=>saveData('memory'),csave=()=>saveData('mcand');
 const on=m=>m.on!==false;
 const expired=m=>m.layer==='short'&&m.exp!=null&&m.exp<=Date.now()&&!(m.unresolved&&!m.resolved);
 const live=m=>on(m)&&!m.resolved&&!expired(m);
-const readable=(m,scene)=>live(m)&&(m.scopes==null||Array.isArray(m.scopes)&&m.scopes.includes(scene));
+const readable=(m,scene)=>live(m)&&(!['secret','dream'].includes(m.source)||scene==='secret')&&(scene!=='secret'||m.scopes?.includes('secret'))&&(m.scopes==null||Array.isArray(m.scopes)&&m.scopes.includes(scene));
 window.memoryReadable=readable;
 const tier=m=>m.layer||'core';
 function extraction(raw){
@@ -40,13 +40,13 @@ function sim(a,b){if(!a.size||!b.size)return 0;let n=0;for(const x of a)if(b.has
 const normalized=t=>String(t).normalize('NFKC').replace(/[\s。，！？]+/g,'').toLowerCase();
 const dup=(t,L)=>L.some(m=>normalized(t)===normalized(m.text));
 const related=(t,L)=>L.some(m=>sim(bg(t),bg(m.text))>=.6);
-function mk(o){const t=Date.now();return {nature:'unspecified',source:o.src==='me'?'manual':'chat',occurredAt:null,importedAt:null,id:uid(),on:true,t,weight:1,hits:0,layer:'long',...o,exp:o.layer==='short'?t+30*DAY:null}}
+function mk(o){const t=Date.now();return {decayAt:t,history:[{at:t,type:'形成',weight:1,layer:o.layer||'long'}],nature:'unspecified',source:o.src==='me'?'manual':'chat',occurredAt:null,importedAt:null,id:uid(),on:true,t,weight:1,hits:0,layer:'long',...o,exp:o.layer==='short'?t+30*DAY:null}}
 
 /* ---------- 显示 ---------- */
 function item(m){const un=m.unresolved&&!m.resolved;
   return `<div class="mm-item glass${on(m)?'':' off'}" data-mm="${m.id}"><div class="mm-l"><div class="mm-text">${un?'<b class="mm-un">未完成</b>':''}${esc(m.text)}</div>
   <div class="mm-meta">${lname(tier(m))} · ${dotDate(new Date(m.t))}${m.src==='him'?' · '+esc(S.hisName)+'记的':''}${m.layer==='short'&&m.exp&&!m.resolved?' · '+Math.max(0,Math.ceil((m.exp-Date.now())/DAY))+' 天后忘记':''}${m.resolved?' · 已解决':''}</div></div>
-  <button class="mm-sw${on(m)?' on':''}" data-mmsw="${m.id}" aria-label="开关"></button></div>`}
+  ${curve(m)}<button class="mm-sw${on(m)?' on':''}" data-mmsw="${m.id}" aria-label="开关"></button></div>`}
 function cand(c){return `<div class="mm-item glass" data-mc="${c.id}"><div class="mm-l"><div class="mm-text">${esc(c.text)}</div>
   <div class="mm-meta">${lname(c.layer)}${c.unresolved?' · 未完成':''} · ${esc(S.hisName)}拿不准，要你点头</div>
   <div class="mm-cb"><button class="pill" data-mca="ok">记住</button><button class="pill ghost" data-mca="no">不要</button></div></div></div>`}
@@ -58,7 +58,8 @@ function render(){
     +sec('核心',L.filter(m=>tier(m)==='core'&&!m.resolved),item)
     +sec('还没完成的事',L.filter(m=>tier(m)!=='core'&&m.unresolved&&!m.resolved),item)
     +sec('长期',L.filter(m=>m.layer==='long'&&!m.unresolved&&!m.resolved),item)
-    +sec('短期',L.filter(m=>m.layer==='short'&&!m.unresolved&&!m.resolved),item)
+    +sec('短期',L.filter(m=>m.layer==='short'&&!expired(m)&&!m.unresolved&&!m.resolved),item)
+    +sec('已淡忘 · 归档',L.filter(m=>expired(m)&&!m.resolved),item)
     +sec('已解决',L.filter(m=>m.resolved),item))
     ||'<div class="empty">这里还空着<br>点「＋ 记一条」，或者等他从聊天里自己记</div>';
   $('#mmSum').textContent=busy?`${S.hisName}在翻你们的聊天…`:`✦ 整理记忆 · 自动${S.memAuto===false?'关':'开'}`}
@@ -89,6 +90,7 @@ $('#mmSave').onclick=async()=>{const text=$('#mmText').value.trim();if(!text)ret
 
 /* ---------- 列表操作 ---------- */
 $('#mmList').onclick=async e=>{
+  if(e.target.closest('details'))return;
   const s=e.target.closest('[data-mmsw]');
   if(s){const m=DATA.memory.find(x=>x.id===s.dataset.mmsw);if(!m)return;m.on=!on(m);await save();render();
     toast(on(m)?`${S.hisName}记起来了`:`${S.hisName}暂时不记得这条了`);return}
@@ -170,11 +172,18 @@ function recall(scene){
   out.sort((a,b)=>b.s-a.s);const pick=[];
   for(const o of out){if(pick.length>=5||o.s<.15)break;if(pick.some(p=>sim(p.mb,o.mb)>=.72))continue;pick.push(o)}
   return pick.map(o=>o.m)}
-window.recordMemoryHits=async ids=>{const L=DATA.memory.filter(m=>ids.includes(m.id)&&readable(m,"chat"));const now=Date.now();let ch=false;
-  for(const m of L){if(now-(m.lastHit||0)<COOL)continue;
-    m.lastHit=now;m.hits=(m.hits||0)+1;m.weight=Math.min(1,(m.weight??1)+.1);
-    if(m.layer==='short'&&m.hits>=3){m.layer='long';m.exp=null}ch=true}
-  if(ch)await save()};
+function event(m,type,at){(m.history??=[]).push({at,type,weight:m.weight??1,layer:tier(m)})}
+window.recordMemoryHits=async ids=>{
+  const now=Date.now();let changed=false;
+  for(const m of DATA.memory){
+    if(!ids.includes(m.id)||!readable(m,'chat')||now-(m.lastHit||0)<COOL)continue;
+    accrue(m,now);m.lastHit=m.decayAt=now;m.hits=(m.hits||0)+1;m.weight=Math.min(1,(m.weight??1)+.1);
+    event(m,'有效回忆',now);
+    if(m.layer==='short'&&m.hits>=3){m.layer='long';m.exp=null;event(m,'升至长期',now)}
+    changed=true;
+  }
+  if(changed)await save();
+};
 HOOKS.persona.push(({scene,hits})=>{
   const A=DATA.memory.filter(m=>readable(m,scene)),core=A.filter(m=>tier(m)==='core');
   const un=A.filter(m=>tier(m)!=='core'&&m.unresolved).sort((a,b)=>b.t-a.t).slice(0,4);
@@ -188,15 +197,25 @@ HOOKS.persona.push(({scene,hits})=>{
 HOOKS.context.push(()=>lastTodo&&Date.now()-lastTodo.t<10*6e4?`【todo】你刚帮她把${lastTodo.L.map(x=>'「'+x+'」').join('、')}记进了她的 todo list，可以顺口提一句。`:'');
 
 /* ---------- 用进废退：每天一次 ---------- */
-async function decay(){const k='365-memdecay',d=isoDate(today());if(localStorage.getItem(k)===d)return;
-  const now=Date.now();let ch=false;
-  for(const m of DATA.memory){if(tier(m)==='core'||(m.unresolved&&!m.resolved)||now-(m.lastHit||0)<DAY)continue;
-    const[f,fl]=m.layer==='short'?[.95,.05]:[.995,.3],w=Math.max(fl,(m.weight??1)*f);if(w!==m.weight){m.weight=w;ch=true}}
-  if(ch)await save();localStorage.setItem(k,d)}
-
+function accrue(m,now){
+  if(tier(m)==='core'||m.unresolved&&!m.resolved)return false;
+  const legacy=Date.parse(localStorage.getItem('365-memdecay')||'')||0;
+  const base=m.decayAt??Math.max(legacy,m.lastHit||0,m.t||now);
+  const days=Math.floor((now-base)/DAY);if(days<1)return false;
+  const [factor,floor]=m.layer==='short'?[.95,.05]:[.995,.3];
+  m.weight=Math.max(floor,(m.weight??1)*factor**days);m.decayAt=base+days*DAY;
+  event(m,'衰减 '+days+' 天',m.decayAt);return true;
+}
+async function decay(){let changed=false;for(const m of DATA.memory)if(accrue(m,Date.now()))changed=true;if(changed)await save()}
+function curve(m){
+  const rows=m.history||[],points=rows.filter(x=>Number.isFinite(x.at)&&Number.isFinite(x.weight));
+  const x=t=>5+190*(t-points[0].at)/Math.max(1,points.at(-1).at-points[0].at);
+  const graph=points.length>1?'<svg viewBox="0 0 200 52" role="img" aria-label="已记录强度变化"><polyline fill="none" stroke="currentColor" points="'+points.map(e=>x(e.at)+','+(50-46*e.weight)).join(' ')+'"/></svg>':'';
+  return '<details><summary>Memory Curve</summary>'+graph+'<p>形成 '+esc(fmtDate(m.t))+' · 强度 '+(m.weight??1).toFixed(2)+' · 回忆 '+(m.hits||0)+' 次 · 最近 '+(m.lastHit?esc(fmtDate(m.lastHit)):'无记录')+(expired(m)?' · 已归档':'')+'</p>'+(!rows.some(e=>e.type==='形成')?'旧记录缺少完整历史。':'')+rows.map(e=>'<div>'+esc(fmtDate(e.at))+' · '+esc(e.type)+' · '+esc(e.layer)+'</div>').join('')+'</details>';
+}
 HOOKS.ready.push(()=>{
   if(!Array.isArray(DATA.memory))DATA.memory=[];if(!Array.isArray(DATA.mcand))DATA.mcand=[];
-  if(!S.memUpTo){S.memUpTo=DATA.chat.at(-1)?.t||Date.now();saveSettings()}
+  
   ready=true;render();return decay()});
 document.addEventListener('visibilitychange',()=>{if(ready&&!document.hidden){decay();render()}});
 HOOKS.refresh.push(render);
