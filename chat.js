@@ -238,13 +238,15 @@ function menu(i,el){
 
 // Delay destructive work until the undo window closes. Keep attachments intact
 // during the grace period and resolve the message by object, even if indices shift.
+const pendingRemovals=new WeakSet();
 function stageRemoval(message){
+  if(pendingRemovals.has(message))return;pendingRemovals.add(message);
   const bar=document.createElement('aside');bar.className='chat-undo glass';
   bar.setAttribute('role','status');bar.textContent='即将删除这条消息 ';
   const undo=document.createElement('button');undo.textContent='撤销';bar.append(undo);
   document.querySelector('#page-chat').append(bar);
   const timer=setTimeout(async()=>{
-    bar.remove();const index=DATA.chat.indexOf(message);if(index<0)return;
+    pendingRemovals.delete(message);bar.remove();const index=DATA.chat.indexOf(message);if(index<0)return;
     if(message.voice&&playId===message.voice.id)stopV();
     DATA.chat.splice(index,1);
     try{await save()}catch{DATA.chat.splice(index,0,message);render();toast('删除未保存');return}
@@ -252,7 +254,7 @@ function stageRemoval(message){
     // Shared media can also belong to another message or another collection.
     // Leave orphan reclamation to the existing reference-aware storage utilities.
   },5000);
-  undo.onclick=()=>{clearTimeout(timer);bar.remove();toast('已保留消息')};
+  undo.onclick=()=>{clearTimeout(timer);pendingRemovals.delete(message);bar.remove();toast('已保留消息')};
 }
 
 /* 长按任何一条都出菜单 */
