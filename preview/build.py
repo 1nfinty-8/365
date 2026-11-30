@@ -70,3 +70,17 @@ if host:
             '<meta name="referrer" content="no-referrer">'
             f'<meta http-equiv="refresh" content="0;url={url}">'
             f'<title>打开独立预览</title><a href="{url}">打开独立预览</a></html>')
+
+# Publish a reproducible synthetic trace of the SQLite adapter, with no remote endpoints.
+import sys
+sys.path.insert(0, str(ROOT / 'simulation'))
+from jobs import demonstration
+from html import escape
+(OUT / 'jobs.html').write_text('<!doctype html><html lang="zh-CN"><meta charset="utf-8">'
+    '<meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;">'
+    '<title>后台模拟验收</title><h1>后台任务 · 合成样例</h1><p>本次构建运行 SQLite 后的结果。通知由内存适配器接收。</p><pre style="white-space:pre-wrap">'
+    +escape(json.dumps(demonstration(),ensure_ascii=False,indent=2))+'</pre></html>')
+
+(OUT / 'heartbeat.js').write_bytes((ROOT / 'simulation/preferences.js').read_bytes())
+preview_index = OUT / 'index.html'
+preview_index.write_text(preview_index.read_text().replace('</body>', '<script src="heartbeat.js"></script></body>'))
