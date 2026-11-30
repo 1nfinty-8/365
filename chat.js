@@ -259,3 +259,20 @@ HOOKS.ready.push(render);
 HOOKS.refresh.push(render);
 HOOKS.page.push(n=>{if(n==='chat'){render()}else{stopV();if(rec)stopRec(true)}});
 })();
+
+// Persist the user's unsent composer independently of the chat transcript.
+(()=>{
+  const input=document.getElementById('chatInput'),key='chatComposerDraft';
+  let last;
+  function store(){
+    if(input.value===last||!DB.db)return;
+    last=input.value;
+    DB.set(key,last).catch(()=>{last=undefined;toast('聊天草稿未保存')});
+  }
+  HOOKS.ready.push(async()=>{const draft=await DB.get(key);if(!input.value&&typeof draft==='string'){input.value=draft;autoGrow(input)}last=input.value});
+  input.addEventListener('input',store);
+  HOOKS.page.push(store);
+  window.addEventListener('pagehide',store);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)store()});
+  document.addEventListener('click',e=>{if(e.target.closest('#sendBtn'))queueMicrotask(store)});
+})();

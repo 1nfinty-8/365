@@ -540,3 +540,6 @@ body.has-dock:not(.kb) .page:has(> .wrap):not(#page-home){padding-bottom:calc(va
 .category-options{overflow:auto;max-height:36dvh;overscroll-behavior:contain}
 .category-sheet label{display:flex;gap:12px;align-items:center;min-height:44px}
 .category-sheet input{font-size:16px}.category-sheet footer{display:flex;justify-content:space-between}.category-sheet footer button{min-height:44px}
+
+#sheet.show > .sh-group:first-child{margin-top:auto}
+#sheet.show{justify-content:flex-start}
