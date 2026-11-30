@@ -15,7 +15,13 @@ const origin='http://127.0.0.1:4173';
   await page.locator('#splash').waitFor({state:'hidden'});
   await page.waitForFunction(()=>document.documentElement.dataset.optics==='gl'&&opticalDraws>=5);
   const read=()=>page.evaluate(()=>window.opticalDraws);
-  await page.waitForTimeout(450);const count=await read();await page.waitForTimeout(180);assert.equal(await read(),count);
+  // Startup and the rotating home reminder can each invalidate a single frame.
+  // A continuous render loop cannot produce a 350 ms quiet interval.
+  await page.waitForFunction(()=>{
+   const now=performance.now();
+   if(window.drawSample?.count!==opticalDraws)window.drawSample={count:opticalDraws,since:now};
+   return now-window.drawSample.since>=350;
+  },null,{timeout:4000,polling:40});
   const rect=await page.locator('.home-links button').first().boundingBox();
   assert.equal(rect.x,26);assert(rect.height>=60&&rect.height<=68);
   const inside={x:Math.round(rect.x+rect.width*.21),y:Math.round(rect.y+rect.height*.34),width:30,height:23};
