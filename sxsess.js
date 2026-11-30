@@ -5,7 +5,6 @@ const MENU='<svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"
 const save=()=>saveData('sxs');
 
 document.head.insertAdjacentHTML('beforeend',`<style>
-#moreSm{display:none!important}
 #sxDrw{flex:none}
 #page-secret.locked #sxDrw{display:none}
 #sxDr{position:absolute;inset:0;z-index:20;pointer-events:none}
@@ -26,11 +25,6 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .sd-m{width:30px;height:30px;color:var(--sys-sub);letter-spacing:1px;flex:none}
 .sd-tip{font-size:12px;color:var(--sys-sub);text-align:center;margin-top:10px}
 </style>`);
-
-/* ---------- More 里的秘密：变成大卡片 ---------- */
-function bigSecret(){const c=$('#moreSm .card[data-go="secret"]');if(!c)return;
-  c.classList.remove('sm');c.innerHTML='<div class="cn">秘密</div><div class="ce">secret</div><i class="ndot"></i>';$('#moreGrid').appendChild(c)}
-bigSecret();
 
 /* ---------- 抽屉 ---------- */
 $('#page-secret .sx-top [data-go="more"]').insertAdjacentHTML('afterend',`<button class="iconbtn glass" id="sxDrw" aria-label="剧情">${MENU}</button>`);
@@ -91,6 +85,6 @@ $('#page-secret').addEventListener('touchend',e=>{if(x0==null)return;const t=e.c
 new MutationObserver(()=>{if($('#page-secret').classList.contains('locked'))closeD()})
   .observe($('#page-secret'),{attributes:true,attributeFilter:['class']});
 
-HOOKS.ready.push(()=>{if(!Array.isArray(DATA.sxs))DATA.sxs=[];cur();bigSecret()});
+HOOKS.ready.push(()=>{if(!Array.isArray(DATA.sxs))DATA.sxs=[];cur()});
 HOOKS.page.push(n=>{if(n!=='secret')closeD()});
 })();

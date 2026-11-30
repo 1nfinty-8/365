@@ -34,7 +34,7 @@ const GlassMaterial=(()=>{
   try{const raw=localStorage.getItem(key);if(raw)saved=decode(JSON.parse(raw))}catch{}
   let draft=decode(saved),mode='初始化中',group='home';
   const panel=document.createElement('aside');panel.id='materialPanel';panel.hidden=true;panel.setAttribute('aria-label','玻璃材质');
-  panel.innerHTML='<header><b>Glass Material</b><output id="materialMode"></output><button type="button" id="materialFold" aria-expanded="true">收起</button></header><section><nav><button data-place="home">首页</button><button data-place="days">Our Days.</button></nav><label>组件 <select id="materialGroup"></select></label><div id="materialFields"></div><details><summary>底栏动态与排版</summary><div id="materialMotion"></div><label>英文标题字重 <select id="materialWeight"><option>400</option><option>500</option></select></label><small id="weightProbe"></small></details><div class="material-actions"><button id="materialReset">恢复默认</button><button id="materialImport">导入</button><button id="materialExport">导出</button><input id="materialFile" type="file" accept="application/json,.json" hidden><button id="materialCancel">取消</button><button id="materialSave">保存</button></div><small role="status" id="materialNote"></small></section>';
+  panel.innerHTML='<header><b>Glass Material</b><output id="materialMode"></output><button type="button" id="materialFold" aria-expanded="true">收起</button></header><section><nav><button data-place="home">首页</button><button data-place="days">Our Days.</button><button data-place="more">MORE</button></nav><label>组件 <select id="materialGroup"></select></label><div id="materialFields"></div><button id="materialGroupReset">恢复此组件默认值</button><details><summary>底栏动态与排版</summary><div id="materialMotion"></div><label>英文标题字重 <select id="materialWeight"><option>400</option><option>500</option></select></label><small id="weightProbe"></small></details><div class="material-actions"><button id="materialReset">恢复默认</button><button id="materialImport">导入</button><button id="materialExport">导出</button><input id="materialFile" type="file" accept="application/json,.json" hidden><button id="materialCancel">取消</button><button id="materialSave">保存</button></div><small role="status" id="materialNote"></small></section>';
   document.body.append(panel);
   const find=id=>panel.querySelector('#'+id);
   function apply(){
@@ -82,8 +82,9 @@ const GlassMaterial=(()=>{
     probe();apply();
   }
   document.addEventListener('click',e=>{if(e.target.closest('#glassOpen'))open()});
-  panel.querySelector('nav').onclick=e=>{const n=e.target.dataset.place;if(n){go('home');if(n==='days')go(n)}};
+  panel.querySelector('nav').onclick=e=>{const n=e.target.dataset.place;if(n){go('home');if(n!=='home')go(n)}};
   find('materialFold').onclick=e=>{const folded=panel.classList.toggle('folded');e.target.textContent=folded?'展开':'收起';e.target.setAttribute('aria-expanded',!folded);apply()};
+  find('materialGroupReset').onclick=()=>{draft.groups[group]=defaults().groups[group];refresh();apply();find('materialNote').textContent=labels[group]+'已恢复默认，保存后生效。'};
   find('materialReset').onclick=()=>{draft=defaults();refresh();apply()};
   find('materialCancel').onclick=()=>{draft=decode(saved);panel.hidden=true;apply()};
   find('materialSave').onclick=()=>{try{localStorage.setItem(key,JSON.stringify(draft));saved=decode(draft);panel.hidden=true;apply();toast('玻璃材质已保存')}catch{find('materialNote').textContent='存储失败，请先导出预设。'}};

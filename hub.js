@@ -1,34 +1,44 @@
 /* ===== 365 · hub.js · More、小圆点、顶部颜色 ===== */
 (()=>{
-document.head.insertAdjacentHTML('beforeend',`<style>
-.more-grid .card.sm{min-height:clamp(54px,7.8vh,74px)}
-#moreSm{margin-top:clamp(14px,2.4vh,26px)}
-</style>`);
 $('#tabbar').insertAdjacentHTML('beforebegin',`
 <section class="page" id="page-more"><div class="wrap">
   <div class="head">
     <button class="iconbtn glass" data-go="home" aria-label="返回"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <h2>More</h2>
   </div>
-  <div class="sub-line">更多的小房间。</div>
-  <div class="grid more-grid" id="moreGrid"></div>
-  <div class="grid more-grid" id="moreSm"></div>
+  <div id="moreGrid"></div>
 </div></section>`);
 const homeMore=$('#page-home .card[data-go="more"]');
 
-/* ---------- More：按这个顺序排，最后两个是小按钮 ---------- */
-const ORDER=['deep','todo','memo','wish','wx','cal','screen','phone','cards','secret'];
-const SM=['cards','secret'];
-const LIST=[{go:'library',cn:'图书馆',ce:'library'},{go:'capsule',cn:'时间胶囊',ce:'capsule'},
-  {go:'memory',cn:'记忆',ce:'memories'},{go:'cloud',cn:'词云',ce:'words'}];
+// Only exact destination matches are duplicates. The memory archive and Infinity have distinct routes.
+const catalog=new Map([
+  ['library',{cn:'图书馆',ce:'library'}],['capsule',{cn:'时间胶囊',ce:'capsule'}],
+  ['memory',{cn:'记忆',ce:'memories'}],['cloud',{cn:'词云',ce:'words'}]
+]);
+const sections=[
+  ['私人收藏',['library','capsule','cloud']],
+  ['对话与记忆',['deep','memory','secret']],
+  ['日常手记',['todo','memo','wx','game']]
+];
 function render(){
-  const rank=o=>{const i=ORDER.indexOf(o.go);return i<0?99:i};
-  const L=[...LIST].sort((a,b)=>rank(a)-rank(b));
-  const card=(o,sm)=>`<button class="card glass${sm?' sm':''}" data-go="${o.go}"><div class="cn">${esc(o.cn)}</div>${o.ce&&!sm?`<div class="ce">${esc(o.ce)}</div>`:''}<i class="ndot"></i></button>`;
-  $('#moreGrid').innerHTML=L.filter(o=>!SM.includes(o.go)).map(o=>card(o,false)).join('');
-  $('#moreSm').innerHTML=L.filter(o=>SM.includes(o.go)).map(o=>card(o,true)).join('');
-  dots()}
-window.addMore=o=>{LIST.push(o);render()};
+  const elsewhere=new Set(['him',...Array.from(document.querySelectorAll('.days-entry[data-go],#himGrid [data-go]'),el=>el.dataset.go)]);
+  const remaining=new Map([...catalog].filter(([route])=>!elsewhere.has(route)));
+  const groups=[];
+  function section(title,routes){
+    const cards=[];
+    for(const route of routes){
+      const item=remaining.get(route);if(!item)continue;
+      remaining.delete(route);
+      const cn=({deep:'深聊',todo:'待办'})[route]||item.cn;
+      const en=item.ce||({deep:'Deep Talk',todo:'to-do'})[route]||'';
+      cards.push(`<button class="card glass" data-go="${esc(route)}"><span class="cn">${esc(cn)}</span><em class="ce" lang="en">${esc(en)}</em><i class="ndot" aria-hidden="true"></i></button>`);
+    }
+    if(cards.length)groups.push(`<section class="more-section"><h3>${esc(title)}</h3><div class="more-entries">${cards.join('')}</div></section>`);
+  }
+  sections.forEach(([title,routes])=>section(title,routes));section('其他',Array.from(remaining.keys()));
+  $('#moreGrid').innerHTML=groups.join('');dots();
+}
+window.addMore=item=>{catalog.set(item.go,item);render()};
 
 /* ---------- 小圆点 ---------- */
 const LSG=k=>{try{return JSON.parse(localStorage.getItem('365-'+k))}catch(e){return null}};
@@ -42,7 +52,7 @@ function dots(){if(!ok)return;
   for(const go in CHECK){
     if(go===cur){LSS('seen-'+go,Date.now());try{SEEN[go]?.()}catch(e){}}
     let on=false;try{on=go!==cur&&!!CHECK[go](seen(go))}catch(e){}
-    if(on)any=true;
+    if(on&&document.querySelector('#moreGrid [data-go="'+go+'"]'))any=true;
     $$(`.card[data-go="${go}"]`).forEach(c=>c.classList.toggle('has-dot',on))}
   homeMore?.classList.toggle('has-dot',any)}
 
@@ -53,7 +63,7 @@ addDot('cal',s=>s<today().getTime()&&(DATA.marks||[]).some(m=>m.date===isoDate(t
 
 render();
 setInterval(()=>{if(!document.hidden)dots()},1500);
-HOOKS.ready.push(()=>{ok=true;dots()});
+HOOKS.ready.push(()=>{ok=true;render()});
 HOOKS.page.push(n=>{page=n;dots()});
 })();
 
