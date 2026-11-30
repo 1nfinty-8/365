@@ -48,3 +48,37 @@ class Contracts(unittest.TestCase):
         self.assertEqual(heartbeat(store,event,settings,model),"message")
         self.assertEqual(heartbeat(store,event,settings,model),"existing")
         self.assertEqual(heartbeat(store,dict(event,now=86401),settings,model),"skip")
+
+    def test_http_worker_recovers_without_open_client(self):
+        from threading import Thread
+        from urllib.request import Request, urlopen
+        from service import serve
+        import json
+        import queue
+        import time
+        with tempfile.TemporaryDirectory() as directory:
+            ready = queue.Queue()
+            def run():
+                with serve(Path(directory) / "demo.db") as server:
+                    ready.put(server)
+                    server.serve_forever(.01)
+                    server.jobs.db.close()
+            thread = Thread(target=run)
+            thread.start()
+            server = ready.get(timeout=3)
+            try:
+                url = f"http://127.0.0.1:{server.server_port}/jobs/client-1"
+                for _ in range(2):
+                    with urlopen(Request(url, method="PUT"), timeout=2) as response:
+                        self.assertEqual(response.status, 200)
+                for _ in range(100):
+                    with urlopen(url, timeout=2) as response:
+                        if json.load(response)["state"] == "complete":
+                            break
+                    time.sleep(.01)
+                else:
+                    self.fail("worker did not finish")
+                self.assertEqual(len(server.sent),1)
+            finally:
+                server.shutdown()
+                thread.join(3)

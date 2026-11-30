@@ -10,6 +10,8 @@ class Jobs:
         self.db = sqlite3.connect(path)
         self.db.row_factory = sqlite3.Row
         self.db.executescript("""
+            CREATE TABLE IF NOT EXISTS reviews(
+              event TEXT PRIMARY KEY, state TEXT NOT NULL, next_at INTEGER NOT NULL, matter_id TEXT);
             CREATE TABLE IF NOT EXISTS jobs(
               id TEXT PRIMARY KEY, body TEXT NOT NULL, state TEXT NOT NULL,
               attempts INTEGER NOT NULL DEFAULT 0, bell INTEGER NOT NULL);
@@ -64,6 +66,7 @@ class Jobs:
         with self.db:
             self.db.execute("UPDATE jobs SET state='unknown' WHERE state='generating'")
             self.db.execute("UPDATE notifications SET state='unknown' WHERE state='sending'")
+            self.db.execute("UPDATE reviews SET state='unknown' WHERE state='reviewing'")
 
     def notify(self, key, fake_adapter, settings):
         if not settings.get("notifications") or settings.get("paused"):
@@ -100,11 +103,32 @@ def heartbeat(store, event, settings, decide):
     key = "heartbeat/" + event["id"]
     if store.status(key):
         return "existing"
-    allowed = {k: event[k] for k in ("now", "zone", "dailySummary", "openMatter", "lastContact") if k in event}
-    decision = decide(allowed)
-    if decision["action"] == "message":
-        store.submit(key, decision["text"], bool(settings["notifications"] and decision.get("ring_bell")))
-    return decision["action"]
+    with store.db:
+        claim = store.db.execute("""INSERT INTO reviews VALUES (?,'reviewing',0,?)
+            ON CONFLICT(event) DO UPDATE SET state='reviewing'
+            WHERE reviews.state='later' AND reviews.next_at<=?""", (key, event.get("matterId"), now))
+        if not claim.rowcount:
+            return "existing"
+    allowed = {k: event[k] for k in ("now", "dailySummary", "openMatter", "lastContact") if k in event}
+    allowed["zone"] = settings["zone"]
+    try:
+        decision = decide(allowed)
+        action = decision["action"]
+        if action not in ("skip", "later", "message"):
+            raise ValueError("unsupported action")
+        next_at = int(decision.get("nextReview", 0))
+        if action == "later" and next_at <= now:
+            raise ValueError("next review must be in the future")
+        if action == "message":
+            store.submit(key, decision["text"], bool(settings["notifications"] and decision.get("ring_bell")))
+        with store.db:
+            store.db.execute("UPDATE reviews SET state=?,next_at=? WHERE event=?", (action, next_at, key))
+        return action
+    except Exception:
+        with store.db:
+            store.db.execute("UPDATE reviews SET state='failed' WHERE event=?", (key,))
+        raise
+
 
 
 def demonstration():
