@@ -27,8 +27,8 @@ const DB={db:null,
 };
 
 /* ---------- 照片、语音、铃声：每个文件一个键 img:xxx ---------- */
-const IMG={cache:new Map(),fresh:new Set(),
-  async put(d){const id='img:'+uid();await DB.set(id,d);this.cache.set(id,d);this.fresh.add(id);return id},
+const IMG={cache:new Map(),
+  async put(d){const id='img:'+uid();await DB.set(id,d);this.cache.set(id,d);return id},
   async putAll(list){const out=[];for(const v of list||[])out.push(String(v).startsWith('data:')?await this.put(v):v);return out},
   async get(id){id=String(id||'');if(!id)return '';if(id.startsWith('data:'))return id;if(this.cache.has(id))return this.cache.get(id);const d=await DB.get(id)||'';this.cache.set(id,d);return d},
   async many(ids){return (await Promise.all((ids||[]).map(i=>this.get(i)))).filter(Boolean)},
@@ -244,6 +244,77 @@ function initFold(){
       localStorage.setItem('365-open',JSON.stringify(open))}})}
 
 /* ---------- 备份 ---------- */
+const RESTORE_JOURNAL='restore-local-journal';
+const localBackupKeys=new Set(('2048 2048best 2048play dk dmopen dtcat giftchk incall inmiss last lib loc memdecay mmopen models open pulled purge1 qcache qcnt2 qcount qhist web white1 morning night recall seen move wx wish-keys').split(' ').map(k=>'365-'+k));
+function backupLocalKey(k){return localBackupKeys.has(k)||/^365-seen-[a-z0-9-]+$/.test(k)}
+function backupPlan(d){
+  const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+  function requireValue(ok,label){if(!ok)throw new Error('备份格式无效：'+label)}
+  requireValue(object(d)&&[4,5,6].includes(d.v)&&Number.isFinite(d.t),'版本或日期');
+  for(const k of ['settings','avatars','images'])requireValue(object(d[k]),k);
+  requireValue(Array.isArray(d.chat),'chat');
+  const entries=new Map([['settings',d.settings],['avatars',d.avatars]]);
+  const media=v=>typeof v==='string'&&/^data:(?:image|audio|video)\/[a-z0-9.+-]+(?:;[a-z0-9=.-]+)*;base64,[a-z0-9+/=\s]+$/i.test(v);
+  for(const src of Object.values(d.avatars))requireValue(src===''||media(src),'头像');
+  if('bg' in d){requireValue(!d.bg||media(d.bg),'背景');entries.set('bg',d.bg)}
+  const extra=d.extra??{};
+  requireValue(object(extra),'extra');
+  let collections=0;
+  for(const k of [...Object.keys(DATA),'tarot']){
+    if(!(Object.hasOwn(d,k)||Object.hasOwn(extra,k)))continue;
+    const v=Object.hasOwn(d,k)?d[k]:extra[k];
+    requireValue(Array.isArray(v)||(k==='anniv'&&v===null),k);
+    if(k==='chat')requireValue(v.every(m=>object(m)&&['user','model'].includes(m.role)&&Number.isFinite(m.t)),k);
+    if(k==='memory')requireValue(v.every(m=>object(m)&&typeof m.text==='string'),k);
+    entries.set(k,v);collections++;
+  }
+  for(const [id,src] of Object.entries(d.images)){
+    requireValue(/^img:[a-z0-9]+$/.test(id)&&media(src),'媒体');
+    entries.set(id,src);
+  }
+  function checkReferences(value){
+    if(!value||typeof value!=='object')return;
+    for(const [field,child] of Object.entries(value)){
+      if(field==='images'&&Array.isArray(child)){
+        for(const id of child)requireValue(media(id)||Object.hasOwn(d.images,id),'照片引用');
+      }else if(typeof child==='string'&&child.startsWith('img:')&&['id','audio','cover','bgDarkId','callRing'].includes(field)){
+        requireValue(Object.hasOwn(d.images,child),'媒体引用');
+      }else checkReferences(child);
+    }
+  }
+  for(const [key,value] of entries)if(!key.startsWith('img:'))checkReferences(value);
+  const ls=d.ls??{};
+  requireValue(object(ls),'ls');
+  const local=Object.entries(ls).filter(([k])=>backupLocalKey(k));
+  for(const [k,v] of local)requireValue(typeof v==='string',k);
+  return {entries,local,collections};
+}
+// A durable undo record covers a crash between localStorage and the IDB commit.
+async function recoverRestore(){
+  const previous=await DB.get(RESTORE_JOURNAL);
+  if(!previous)return false;
+  for(const [k,v] of previous){
+    if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);
+  }
+  await DB.del(RESTORE_JOURNAL);
+  return true;
+}
+async function restoreBackup({entries,local}){
+  const previous=local.map(([k])=>[k,localStorage.getItem(k)]);
+  await DB.set(RESTORE_JOURNAL,previous);
+  try{
+    for(const [k,v] of local)localStorage.setItem(k,v);
+    await new Promise((resolve,reject)=>{
+      const tx=DB.db.transaction('kv','readwrite'),store=tx.objectStore('kv');
+      tx.oncomplete=resolve;
+      tx.onabort=()=>reject(tx.error||new Error('事务已取消'));
+      try{
+        for(const [k,v] of entries)store.put(v,k);
+        store.delete(RESTORE_JOURNAL);
+      }catch(e){tx.abort();reject(e)}
+    });
+  }catch(e){await recoverRestore();throw e}
+}
 async function shareFile(file){
   if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click()}
@@ -252,23 +323,21 @@ $('#exportBtn').onclick=async()=>{
   try{
     const data={v:6,t:Date.now(),settings:S,avatars:AV,bg:await DB.get('bg'),images:{},ls:{}};
     for(const k of Object.keys(DATA))data[k]=strip(DATA[k]);
+    const tarot=await DB.get('tarot');if(tarot!==undefined)data.tarot=tarot;
     for(const k of await DB.keys())if(String(k).startsWith('img:'))data.images[k]=await DB.get(k);
-    for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('365-'))data.ls[k]=localStorage.getItem(k)}
+    for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&backupLocalKey(k))data.ls[k]=localStorage.getItem(k)}
     const file=new File([JSON.stringify(data)],`365-backup-${isoDate(new Date())}.json`,{type:'application/json'});
     const mb=(file.size/1048576).toFixed(1);
     sheet([[`保存备份文件（${mb} MB）`,()=>shareFile(file)]]);
   }catch(e){toast('打包失败：'+e.message)}};
 $('#importBtn').onclick=()=>$('#importFile').click();
 $('#importFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const d=JSON.parse(await f.text());if(!confirm('导入会覆盖现在的所有数据，确定吗？'))return;
-    toast('正在导入…');
-    await DB.set('settings',d.settings||{});await DB.set('avatars',d.avatars||{});await DB.set('bg',d.bg||null);
-    const ex=d.extra||{};
-    for(const k of Object.keys(DATA)){const v=d[k]!==undefined?d[k]:ex[k];await DB.set(k,v!==undefined?v:(k==='anniv'?null:[]))}
-    for(const k in (d.images||{}))await DB.set(k,d.images[k]);
-    for(const k in (d.ls||{}))localStorage.setItem(k,d.ls[k]);
-    location.reload()}
-  catch(err){toast('这个文件读不了')}};
+  try{
+    const plan=backupPlan(JSON.parse(await f.text()));
+    if(!confirm(`将恢复 ${plan.collections} 个数据集合。备份中缺少的集合会保留。请关闭其他 365 页面后继续。`))return;
+    await restoreBackup(plan);
+    location.reload();
+  }catch(err){toast('恢复失败：'+err.message)}};
 $('#clearChatBtn').onclick=async()=>{if(!confirm('真的要清空和'+S.hisName+'的聊天记录吗？清空就找不回来了。'))return;
   const ids=DATA.chat.flatMap(m=>[...(m.images||[]),...(m.voice?.id?[m.voice.id]:[])]);
   DATA.chat=[];await saveData('chat');await IMG.del(ids);refreshAll();toast('已清空')};
@@ -282,16 +351,11 @@ async function migrateImages(){
     for(const o of DATA[k]||[])if(Array.isArray(o.images))for(let i=0;i<o.images.length;i++){
       const v=o.images[i];if(typeof v==='string'&&v.startsWith('data:')){o.images[i]=await IMG.put(v);ch=true}}
     if(ch)await saveData(k)}}
-/* 所有数据和设置里提到的 img:xxx（照片、语音、铃声、壁纸）都算在用，只删真的没人用的 */
-async function cleanImages(){try{
-  const keys=(await DB.keys()).filter(k=>String(k).startsWith('img:'));
-  const used=new Set((JSON.stringify(DATA)+JSON.stringify(S)).match(/img:[a-z0-9]+/g)||[]);
-  for(const k of keys)if(!used.has(k)&&!IMG.fresh.has(k))await DB.del(k)}catch(e){}}
-
 /* ---------- 启动 ---------- */
 async function boot(){
   try{
     await DB.open();
+    if(await recoverRestore()){location.reload();return}
     S=Object.assign({},DEFAULT,await DB.get('settings')||{});
     for(const k of Object.keys(DATA)){const v=await DB.get(k);if(v!=null)DATA[k]=v}
     for(const k of Object.keys(DATA))if(k!=='anniv'&&!Array.isArray(DATA[k]))DATA[k]=[];
@@ -301,7 +365,7 @@ async function boot(){
     await migrateImages();
     for(const f of HOOKS.ready){try{await f()}catch(e){console.error(e)}}
     fit();navigator.storage?.persist?.();
-    setTimeout(cleanImages,3000);
+
   }catch(e){toast('启动出错：'+e.message)}
 }
 document.addEventListener('DOMContentLoaded',boot);
