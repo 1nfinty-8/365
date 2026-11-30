@@ -1,0 +1,125 @@
+"""Offline SQLite contract simulation. Both adapters are synthetic and perform no I/O."""
+import json
+import sqlite3
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+
+class Jobs:
+    def __init__(self, path):
+        self.db = sqlite3.connect(path)
+        self.db.row_factory = sqlite3.Row
+        self.db.executescript("""
+            CREATE TABLE IF NOT EXISTS jobs(
+              id TEXT PRIMARY KEY, body TEXT NOT NULL, state TEXT NOT NULL,
+              attempts INTEGER NOT NULL DEFAULT 0, bell INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS messages(id TEXT PRIMARY KEY, body TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS notifications(id TEXT PRIMARY KEY, state TEXT NOT NULL);
+        """)
+
+    def submit(self, key, body, bell=False):
+        if not key or not body:
+            raise ValueError("missing request")
+        with self.db:
+            self.db.execute("INSERT OR IGNORE INTO jobs VALUES (?,?,'waiting',0,?)", (key, body, bell))
+            row = self.status(key)
+            if (row["body"], row["bell"]) != (body, bell):
+                raise ValueError("idempotency key reused for different request")
+            return row
+
+    def status(self, key):
+        row = self.db.execute("SELECT * FROM jobs WHERE id=?", (key,)).fetchone()
+        return dict(row) if row else None
+
+    def claim(self, key):
+        with self.db:
+            return self.db.execute("""UPDATE jobs SET state='generating', attempts=attempts+1
+                WHERE id=? AND state='waiting' AND attempts<3
+                AND NOT EXISTS(SELECT 1 FROM jobs WHERE state='generating')""", (key,)).rowcount == 1
+
+    def finish(self, key, text):
+        with self.db:
+            if not self.db.execute("UPDATE jobs SET state='complete' WHERE id=? AND state='generating'", (key,)).rowcount:
+                return False
+            self.db.execute("INSERT INTO messages VALUES (?,?)", (key, text))
+            if self.status(key)["bell"]:
+                self.db.execute("INSERT INTO notifications VALUES (?,'waiting')", (key,))
+            return True
+
+    def fail(self, key, ambiguous=False):
+        with self.db:
+            self.db.execute("""UPDATE jobs SET state=? WHERE id=? AND state='generating'""",
+                            ("unknown" if ambiguous else "failed", key))
+
+    def retry(self, key):
+        with self.db:
+            return self.db.execute("UPDATE jobs SET state='waiting' WHERE id=? AND state='failed' AND attempts<3", (key,)).rowcount
+
+    def cancel(self, key):
+        with self.db:
+            return self.db.execute("UPDATE jobs SET state='cancelled' WHERE id=? AND state IN ('waiting','generating','failed')", (key,)).rowcount
+
+    def recover(self):
+        # With one worker, a surviving in-flight request may already have been billed.
+        with self.db:
+            self.db.execute("UPDATE jobs SET state='unknown' WHERE state='generating'")
+            self.db.execute("UPDATE notifications SET state='unknown' WHERE state='sending'")
+
+    def notify(self, key, fake_adapter, settings):
+        if not settings.get("notifications") or settings.get("paused"):
+            return False
+        with self.db:
+            if not self.db.execute("UPDATE notifications SET state='sending' WHERE id=? AND state='waiting'", (key,)).rowcount:
+                return False
+        payload = {"id": key, "route": "chat", "messageId": key}
+        if settings.get("show_content"):
+            payload["body"] = self.db.execute("SELECT body FROM messages WHERE id=?", (key,)).fetchone()[0]
+        try:
+            fake_adapter(payload)
+        except TimeoutError:
+            state = "unknown"
+        except ConnectionRefusedError:
+            state = "waiting"
+        else:
+            state = "sent"
+        with self.db:
+            self.db.execute("UPDATE notifications SET state=? WHERE id=?", (state, key))
+        return state == "sent"
+
+
+def heartbeat(store, event, settings, decide):
+    """Caller supplies a read-only daily-scene projection and a simulated decision."""
+    now = event["now"]
+    local = datetime.fromtimestamp(now, ZoneInfo(settings["zone"])).hour
+    start, end = settings["quiet"]
+    quiet = start <= local < end if start <= end else local >= start or local < end
+    if (not settings["enabled"] or settings["paused"] or quiet or event.get("resolved")
+            or now < event.get("nextReview", 0) or now - event["lastContact"] < settings["cooldown"]
+            or settings.get("budgetRemaining", 1) <= 0):
+        return "skip"
+    key = "heartbeat/" + event["id"]
+    if store.status(key):
+        return "existing"
+    allowed = {k: event[k] for k in ("now", "zone", "dailySummary", "openMatter", "lastContact") if k in event}
+    decision = decide(allowed)
+    if decision["action"] == "message":
+        store.submit(key, decision["text"], bool(settings["notifications"] and decision.get("ring_bell")))
+    return decision["action"]
+
+
+def demonstration():
+    store = Jobs(":memory:")
+    key = "synthetic-demo"
+    steps = [store.submit(key, "合成提问", True)["state"]]
+    store.claim(key)
+    steps.append(store.status(key)["state"])
+    store.finish(key, "合成回复")
+    steps.append(store.status(key)["state"])
+    sent = []
+    for _ in range(2):
+        store.notify(key, sent.append, {"notifications": True})
+    return {"states": steps, "messages": store.db.execute("SELECT count(*) FROM messages").fetchone()[0], "mockNotifications": sent}
+
+
+if __name__ == "__main__":
+    print(json.dumps(demonstration(), ensure_ascii=False))
