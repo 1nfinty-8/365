@@ -333,3 +333,61 @@ body .cal-d.pd .cal-m{background:var(--accent-t)}
 body .cal-d.pd .cal-a{color:var(--accent-t)}
 body .cal-lg span:first-child i{background:color-mix(in srgb,var(--pd) 22%,transparent)!important;box-shadow:inset 0 0 0 1px var(--pd)}
 body .cal-q .pill{background:color-mix(in srgb,var(--pd) 20%,rgba(255,255,255,.45));color:var(--ink);border:1px solid rgba(255,255,255,.75);box-shadow:inset 1px 1px 0 rgba(255,255,255,.8)}
+
+/* Appearance tokens are independent of the stored wallpaper. */
+html.lt, html.dk {
+  --surface-radius: 22px;
+  --surface-gap: clamp(12px, 2vw, 20px);
+  --nav-inset: max(12px, env(safe-area-inset-bottom));
+  --tbb: var(--nav-inset);
+  --nav: calc(60px + var(--nav-inset));
+  --rim: rgba(255,255,255,.78);
+  --glass-shadow: rgba(32,45,61,.13);
+  --readable-base: rgba(247,249,252,.88);
+  --surface-tone: var(--glass);
+  --wall-wash: rgba(248,249,251,.68);
+  --native-wall: radial-gradient(ellipse at 18% 14%,#fff 0,transparent 58%),linear-gradient(145deg,#dce5ec,#faf8f5 52%,#cfd8df);
+}
+html.dk {
+  --rim: rgba(224,233,249,.36);
+  --glass-shadow: rgba(0,0,0,.34);
+  --readable-base: rgba(32,36,44,.9);
+  --surface-tone: rgba(41,48,58,.16);
+  --wall-wash: rgba(15,18,23,.7);
+  --native-wall: radial-gradient(ellipse at 78% 20%,#303741 0,transparent 58%),linear-gradient(145deg,#16191d,#101215 65%,#222931);
+}
+html:is(.lt,.dk) #bg {background-image:var(--native-wall)}
+html[data-wall="native"] #bg {background-image:var(--native-wall)!important}
+html:is(.lt,.dk) #mask {background:transparent}
+html:not([data-wall="native"]) #bg[style*="url"] + #mask {background:linear-gradient(var(--wall-wash),var(--wall-wash));opacity:clamp(.82,calc(.82 + var(--dim)),1)}
+html:is(.lt,.dk) body .glass {
+  background:linear-gradient(145deg,rgba(255,255,255,.17),transparent 38%,rgba(255,255,255,.045)),var(--readable-base);
+  border:1px solid var(--rim);
+  box-shadow:inset 0 1px 1px var(--rim),inset 0 -1px 1px rgba(115,131,150,.18),0 6px 22px var(--glass-shadow);
+}
+@supports ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))) {
+  html:is(.lt,.dk) body .glass {
+    background:linear-gradient(135deg,rgba(255,255,255,.20),transparent 32%,transparent 78%,rgba(255,255,255,.09)),var(--surface-tone);
+    -webkit-backdrop-filter:blur(clamp(2px,var(--gblur),6px)) saturate(1.12);
+    backdrop-filter:blur(clamp(2px,var(--gblur),6px)) saturate(1.12);
+  }
+}
+#page-home {overflow-y:auto}
+#page-home .wrap {padding-inline:clamp(0px,2vw,22px)}
+#page-home .grid {gap:var(--surface-gap)}
+#page-home .grid > [data-go="chat"] {display:none}
+#page-home .grid > [data-go="library"] {grid-column:1/-1}
+#app :is(.card,.sec).glass {border-radius:var(--surface-radius)}
+#app .card .cn,#app .sec h3 {font-family:var(--ti);font-size:clamp(16px,2vw,19px);font-weight:500;line-height:1.4}
+#app .card .ce {font-size:12px;line-height:1.5}
+#app #tabbar {height:60px;max-width:420px;border-radius:999px;padding:4px 6px;isolation:isolate}
+#tabbar button {border-radius:999px}
+#tabbar button.on {background:rgba(128,137,149,.16);box-shadow:inset 0 1px 1px var(--rim);color:var(--ink)}
+@supports selector(:has(*)) {
+  #tabbar::before {content:'';position:absolute;z-index:-1;inset:4px auto 4px 6px;width:calc((100% - 12px)/4);border-radius:999px;background:rgba(128,137,149,.16);box-shadow:inset 0 1px 1px var(--rim);transition:transform .25s ease}
+  #tabbar:has(button:nth-child(2).on)::before {transform:translateX(100%)}
+  #tabbar:has(button:nth-child(3).on)::before {transform:translateX(200%)}
+  #tabbar:has(button:nth-child(4).on)::before {transform:translateX(300%)}
+  #tabbar button.on {background:transparent;box-shadow:none}
+}
+@media (prefers-reduced-motion:reduce){#tabbar::before{transition:none}}
