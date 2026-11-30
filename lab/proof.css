@@ -32,3 +32,15 @@ html[data-proof-wall="dark"] #page-home .quote{color:var(--sub)}
 @media(prefers-reduced-motion:reduce){#tabbar #lensGeometry{transition:none;transform:translateX(var(--lens-x))}}
 
 #page-home[data-digit-version="r2"] #dayNum{font:400 clamp(78px,14vh,148px)/1 var(--num);letter-spacing:-.055em}
+#lettering{width:min(94vw,460px);max-height:84dvh;overflow:auto;margin:auto;padding:16px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:20px}
+#lettering::backdrop{background:#251a233d}
+#lettering header,#lettering label{display:flex;align-items:center;justify-content:space-between}
+#lettering section{padding:14px 0;border-top:1px solid var(--line)}
+#lettering label{margin:6px 0;font:14px/1.4 var(--cn)}
+#lettering .native{font:18px var(--cn)}#lettering .songSample{font:18px MoreSong,serif}
+#lettering [lang=en],html.proof-me-en #app #page-me .head h2{font-family:var(--en)}
+#lettering button,#lettering select{min-height:44px;padding:4px 10px;color:inherit}
+#lettering .scriptSample{display:grid;grid-template-columns:1fr auto;align-items:center;margin:10px 0}
+.scriptSample small{grid-column:1/-1;color:var(--sub)}.scriptSample span{font-size:32px;line-height:1.5}
+html.proof-more-song #page-more :is(.more-section h3,.more-entries .cn),html.proof-me-song #app #page-me .head h2{font-family:MoreSong,serif}
+html[style*="--signature-proof"] .brand-note{font-family:var(--signature-proof);font-synthesis:none;font-size:24px;letter-spacing:0;font-style:normal}

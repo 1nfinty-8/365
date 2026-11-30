@@ -504,3 +504,21 @@ html[data-surface-tone=dark] #materialPanel{background-color:rgba(37,42,50,.96);
 #materialPanel section{min-height:0;overflow:auto;overscroll-behavior:contain}
 #materialPanel .gm-projection{opacity:.22}
 #materialPanel[hidden]{display:none}
+
+/* The scroll clearance follows the dock's actual bottom inset in both browser modes. */
+:root{--nav:calc(62px + max(10px,env(safe-area-inset-bottom)))}
+.page:has(> .wrap){scroll-padding-bottom:calc(var(--nav) + 24px)}
+body.has-dock:not(.kb) .page:has(> .wrap):not(#page-home){padding-bottom:calc(var(--nav) + 28px)}
+#tabbar button svg{transition:color .15s,opacity .15s}
+#tabbar[data-lens-state=dragging] button.on:not(.preselected) svg{opacity:.62}
+#tabbar button.preselected svg{color:var(--ink);filter:drop-shadow(0 .5px 1px rgba(255,255,255,.3))}
+#tabbar button.preselected[data-go=moments] path{fill:currentColor;fill-opacity:.4}
+#page-more .head h2{font:500 27px/1.2 var(--en)}
+#page-more .more-section{margin:24px 0 0}
+#page-more .more-section h3{margin:0 0 10px 2px;font:400 15px/1.4 var(--cn);letter-spacing:.12em;color:var(--sub)}
+#page-more .more-entries{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#page-more .more-entries .card{grid-column:auto;min-width:0;min-height:66px;padding:8px 3px;gap:2px}
+#page-more .more-entries .cn{font:400 15px/1.45 var(--cn)}
+#page-more .more-entries .ce{font:italic var(--english-weight,500) 14px/1.25 var(--en);font-synthesis:none;letter-spacing:.01em}
+#page-me .sec{font-family:var(--cn)}
+@media(prefers-reduced-motion:reduce){#tabbar button svg{transition:none}}
