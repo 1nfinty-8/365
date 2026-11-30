@@ -13,14 +13,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.goto('http://127.0.0.1:4173');await page.waitForFunction(()=>typeof S!=='undefined'&&S.model==='synthetic'&&DATA.chat.length);
  await page.waitForTimeout(350);
 
- await page.evaluate(async()=>{DATA.chat=Array.from({length:45},(_,i)=>({role:'user',text:'合成读书'+i,t:Date.now()+100000}));await saveData('chat');});
+ await page.evaluate(async()=>{const timestamp=Date.now()+100000;DATA.chat=Array.from({length:45},(_,i)=>({role:'user',text:'合成读书'+i,t:timestamp}));await saveData('chat');});
  const run=async()=>{await page.evaluate(()=>{document.querySelector('#mmSum').click();document.querySelector('#sheet [data-a="0"]').click()});await page.waitForTimeout(350)};
  await run();await run();
  let result=await page.evaluate(()=>[DATA.memProgress[0]?.ids.length,DATA.memory.length,DATA.memory[0]?.sourceIds.length]);console.log(result);assert.deepEqual(result,[45,1,30]);
  await page.evaluate(async()=>{
    DATA.chat.push({role:'user',text:'合成新增消息',t:DATA.chat.at(-1).t+1});
    await saveData('chat');
-   window.savedMock=window.fetch;
+   
    window.fetch=async()=>new Response(JSON.stringify({choices:[{message:{content:'无效返回'}}]}));
  });
  await run();
@@ -37,7 +37,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const check=await page.evaluate(async()=>{
  const m={id:'example',text:'合成读书',layer:'short',exp:Date.now()+999999,hits:2,scopes:['chat'],on:true,unresolved:true};
  DATA.memory.push(m);const hits=[];chatSystem({scene:'chat',hits});const before=m.hits;
- await recordMemoryHits(hits);const promoted=m.layer==='long';m.layer='short';m.unresolved=false;m.exp=1;const stale=memoryReadable(m,'chat');
+ await recordMemoryHits(hits);const promoted=m.layer==='long';await recordMemoryHits(hits);if(m.hits!==3)throw Error('cooldown');m.layer='short';m.unresolved=false;m.exp=1;m.unresolved=true;if(!memoryReadable(m,'chat'))throw Error('unresolved exemption');m.unresolved=false;const stale=memoryReadable(m,'chat');
  m.exp=null;m.layer='core';m.scopes=['secret'];return [before,promoted,stale,chatSystem({scene:'chat'}).includes('合成读书\n'),secretSystem('测试').includes('合成读书')];
  });console.log(check);assert.deepEqual(check,[2,true,false,false,true]);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
