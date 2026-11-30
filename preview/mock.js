@@ -1,5 +1,10 @@
 // Runs before application scripts in every preview document.
 (() => {
+  // Browser-provided speech recognition can use a network service outside fetch.
+  for (const name of ['SpeechRecognition','webkitSpeechRecognition'])
+    Object.defineProperty(window, name, {value:undefined});
+  for (const name of ['geolocation','mediaDevices'])
+    Object.defineProperty(navigator, name, {value:undefined});
   const pending = [];
   const json = value => new Response(JSON.stringify(value), {
     headers: {'Content-Type': 'application/json'}

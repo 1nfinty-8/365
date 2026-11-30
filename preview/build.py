@@ -37,7 +37,7 @@ for name in files:
         pos = s.lower().index("<head>") + 6
         s = s[:pos] + f'<meta http-equiv="Content-Security-Policy" content="{policy}"><script>{guard}</script><script src="mock.js"></script>' + s[pos:]
     if name == "push.js":
-        s = s.replace("async function enable(){", "async function enable(){return toast('模拟推送已开启');")
+        s = s.replace("async function enable(){", "async function enable(){S.pushOn=true;status();return toast('模拟推送已开启');")
     if name == "manifest.json":
         manifest = json.loads(s)
         manifest.update(name="365 合成预览", short_name="365 预览", id="./synthetic-preview")
