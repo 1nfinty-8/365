@@ -62,6 +62,51 @@ const DATA={chat:[],moments:[],anniv:null,diary:[],capsule:[],memory:[],library:
 const LISTS=['chat','moments','diary','capsule','wish','screen','phone','calls'];
 const strip=v=>Array.isArray(v)?v.map(o=>{if(!o||typeof o!=='object')return o;const c={};for(const k in o)if(k[0]!=='_')c[k]=o[k];return c}):v;
 const saveData=k=>DB.set(k,strip(DATA[k]));
+// Progress is backed up with the collections it describes. A stable ID disambiguates
+// messages that share a millisecond, including messages appended after a batch.
+DATA.memProgress=[];
+DATA.recapProgress=[];
+function pendingBatch(key,legacyTime,eligible){
+  const cursor=DATA[key][0];
+  return DATA.chat.filter(m=>eligible(m)&&(cursor
+    ? m.t>cursor.t || (m.t===cursor.t&&!cursor.ids.includes(m.batchId))
+    : m.t>(legacyTime||0))).sort((a,b)=>a.t-b.t);
+}
+function markBatch(messages){
+  for(const m of messages)if(!m.batchId)m.batchId=uid();
+}
+async function commitBatch(key,batch,changes,draining=false){
+  if(batch.some(m=>!DATA.chat.includes(m)))throw new Error('聊天已变化，请重新整理');
+  const previous=DATA[key],t=batch.at(-1).t;
+  const ids=previous[0]?.t===t?[...previous[0].ids]:[];
+  ids.push(...batch.filter(m=>m.t===t).map(m=>m.batchId));
+  const progress=[{t,ids,draining}];
+  const tx=DB.db.transaction('kv','readwrite'),store=tx.objectStore('kv');
+  const completed=new Promise((resolve,reject)=>{
+    tx.oncomplete=resolve;
+    tx.onabort=()=>reject(tx.error||new Error('数据已有变化，请重新打开后整理'));
+  });
+  // Compare source snapshots inside the same IDB transaction before writing.
+  const entries={...changes,[key]:progress};
+  const chat=strip(DATA.chat);
+  const reads=Object.keys(entries).map(k=>[k,store.get(k),JSON.stringify(strip(DATA[k]))]);
+  const last=store.get('chat');
+  last.onsuccess=()=>{
+    try{
+      if(reads.some(([,r,expected])=>JSON.stringify(r.result??[])!==expected))return tx.abort();
+      const disk=last.result||[];
+      const omitId=(k,v)=>k==='batchId'?undefined:v;
+      if(JSON.stringify(disk,omitId)!==JSON.stringify(chat,omitId))return tx.abort();
+      // A competing summarizer may already have assigned IDs for the same rows.
+      if(disk.some((m,i)=>m.batchId&&m.batchId!==chat[i].batchId))return tx.abort();
+      store.put(chat,'chat');
+      for(const [k,v] of Object.entries(entries))store.put(strip(v),k);
+    }catch{tx.abort()}
+  };
+  await completed;
+  Object.assign(DATA,entries);
+}
+
 let saveT;
 function saveSettings(){clearTimeout(saveT);saveT=setTimeout(()=>DB.set('settings',S),400)}
 
@@ -103,7 +148,7 @@ async function callAI(system,msgs,opt){
   if(!c.apiKey)throw new Error('还没有填 API Key，去「我的」里填一下');
   const full=[];
   for(const m of msgs){const im=m.images?.length?await IMG.many(m.images):[];full.push({role:m.role,text:m.text,images:im.length?im:undefined})}
-  const list=prep(full);let r,j;
+  const list=prep(full);const inspected=startInspection(c.model,system,list,opt?.sx,opt?.diagnostic);let r,j;
   try{
     if(c.provider==='gemini'){
       const contents=list.map(m=>{const parts=(m.images||[]).map(d=>({inlineData:{mimeType:d.slice(5,d.indexOf(';')),data:d.split(',')[1]}}));
@@ -112,7 +157,7 @@ async function callAI(system,msgs,opt){
       r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(c.model)}:generateContent?key=${encodeURIComponent(c.apiKey)}`,{
         method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,generationConfig:{temperature:1},safetySettings:cats.map(x=>({category:x,threshold:'BLOCK_NONE'}))})});
-      j=await r.json();
+      j=await r.json();inspected(j.usageMetadata||j.usage);
       if(!r.ok)throw new Error(j.error?.message||('请求失败 '+r.status));
       const cd=j.candidates?.[0];const t=(cd?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('').trim();
       if(!t)throw new Error('他没有回话（原因：'+(cd?.finishReason||j.promptFeedback?.blockReason||'未知')+'），再试一次');
@@ -120,7 +165,7 @@ async function callAI(system,msgs,opt){
     }else{
       const messages=[{role:'system',content:system},...list.map(m=>({role:m.role==='model'?'assistant':'user',content:(m.text||'')+(m.images?.length?'\n[发了照片]':'')}))];
       r=await fetch(String(c.baseUrl||'').replace(/\/+$/,'')+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+c.apiKey},body:JSON.stringify({model:c.model,messages,temperature:1})});
-      j=await r.json();
+      j=await r.json();inspected(j.usageMetadata||j.usage);
       if(!r.ok)throw new Error(j.error?.message||('请求失败 '+r.status));
       const t=(j.choices?.[0]?.message?.content||'').trim();
       if(!t)throw new Error('他没有回话，再试一次');
@@ -130,15 +175,17 @@ async function callAI(system,msgs,opt){
 }
 /* 秘密的模型：第二个参数可以是消息列表，也可以直接是一段话 */
 const sxAI=(system,msgs)=>callAI(system,typeof msgs==='string'?[{role:'user',text:msgs}]:msgs,{sx:true});
-function personaText(scope="ordinary"){let s=S.persona;
-  for(const f of HOOKS.persona){try{const x=f(scope);if(x)s+='\n\n'+x}catch(e){}}
+function personaText(context={scene:"other"}){
+  const reviewed=DATA.identities?.some(v=>v.active);
+  let s=reviewed?'【原有人格、关系与虚拟世界资料】其中的生活设定用于角色叙事；以用户启用的 Identity 描述现实身份。\n'+S.persona:S.persona;
+  for(const f of HOOKS.persona){try{const x=f(context);if(x)s+='\n\n'+x}catch(e){}}
   return s}
-function chatSystem(){
-  let s=personaText()+'\n\n'+nowLine();
+function chatSystem(context){
+  let s=personaText(context)+'\n\n'+nowLine();
   if(S.split)s+='\n【格式】像用手机发消息一样，一次可以发几条，每条单独一行。';
   for(const f of HOOKS.context){try{const x=f();if(x)s+='\n'+x}catch(e){}}
   return s}
-function sceneSystem(scene,scope){return personaText(scope)+'\n\n'+nowLine()+'\n【场景】'+scene}
+function sceneSystem(scene,scope='other'){return personaText({scene:scope})+'\n\n'+nowLine()+'\n【场景】'+scene}
 /* 秘密里的场景：会加上秘密设定 */
 function secretSystem(scene){let s=sceneSystem(scene,"secret");if((S.sxExtra||'').trim())s+='\n\n'+S.sxExtra.trim();return s}
 
@@ -295,8 +342,21 @@ function backupPlan(d){
     const v=Object.hasOwn(d,k)?d[k]:extra[k];
     requireValue(Array.isArray(v)||(k==='anniv'&&v===null),k);
     if(k==='chat')requireValue(v.every(m=>object(m)&&['user','model'].includes(m.role)&&Number.isFinite(m.t)),k);
+    if(k==='identities'){
+      const ids=new Set();
+      requireValue(v.every(x=>object(x)&&typeof x.id==='string'&&!ids.has(x.id)&&ids.add(x.id)
+        &&typeof x.text==='string'&&Number.isFinite(x.at)&&typeof x.active==='boolean'
+        &&(!x.layers||object(x.layers)&&Object.values(x.layers).every(y=>typeof y==='string')))
+        &&v.filter(x=>x.active).length<=1,k);
+    }
     if(k==='memory')requireValue(v.every(m=>object(m)&&typeof m.text==='string'),k);
     entries.set(k,v);collections++;
+  }
+  // Cursors always belong to the restored chat, including backups predating them.
+  for(const key of ['memProgress','recapProgress']){
+    if(!entries.has(key)){entries.set(key,[]);continue}
+    const cursor=entries.get(key);
+    requireValue(cursor.length<=1&&cursor.every(c=>object(c)&&Number.isFinite(c.t)&&Array.isArray(c.ids)&&c.ids.every(id=>typeof id==='string')),key);
   }
   for(const [id,src] of Object.entries(d.images)){
     requireValue(/^img:[a-z0-9]+$/.test(id)&&media(src),'媒体');
