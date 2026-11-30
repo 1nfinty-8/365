@@ -146,7 +146,7 @@ async function callAI(system,msgs,opt){
   if(!c.apiKey)throw new Error('还没有填 API Key，去「我的」里填一下');
   const full=[];
   for(const m of msgs){const im=m.images?.length?await IMG.many(m.images):[];full.push({role:m.role,text:m.text,images:im.length?im:undefined})}
-  const list=prep(full);let r,j;
+  const list=prep(full);const inspected=startInspection(c.model,system,list,opt?.sx);let r,j;
   try{
     if(c.provider==='gemini'){
       const contents=list.map(m=>{const parts=(m.images||[]).map(d=>({inlineData:{mimeType:d.slice(5,d.indexOf(';')),data:d.split(',')[1]}}));
@@ -155,7 +155,7 @@ async function callAI(system,msgs,opt){
       r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(c.model)}:generateContent?key=${encodeURIComponent(c.apiKey)}`,{
         method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,generationConfig:{temperature:1},safetySettings:cats.map(x=>({category:x,threshold:'BLOCK_NONE'}))})});
-      j=await r.json();
+      j=await r.json();inspected(j.usageMetadata||j.usage);
       if(!r.ok)throw new Error(j.error?.message||('请求失败 '+r.status));
       const cd=j.candidates?.[0];const t=(cd?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('').trim();
       if(!t)throw new Error('他没有回话（原因：'+(cd?.finishReason||j.promptFeedback?.blockReason||'未知')+'），再试一次');
@@ -163,7 +163,7 @@ async function callAI(system,msgs,opt){
     }else{
       const messages=[{role:'system',content:system},...list.map(m=>({role:m.role==='model'?'assistant':'user',content:(m.text||'')+(m.images?.length?'\n[发了照片]':'')}))];
       r=await fetch(String(c.baseUrl||'').replace(/\/+$/,'')+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+c.apiKey},body:JSON.stringify({model:c.model,messages,temperature:1})});
-      j=await r.json();
+      j=await r.json();inspected(j.usageMetadata||j.usage);
       if(!r.ok)throw new Error(j.error?.message||('请求失败 '+r.status));
       const t=(j.choices?.[0]?.message?.content||'').trim();
       if(!t)throw new Error('他没有回话，再试一次');

@@ -112,7 +112,7 @@ function render(){
   },{once:true}));
   IMG.hydrate(box)}
 function setTyping(on){typing=on;$('#status').textContent=on?'正在输入…':'';render()}
-function ctxMsgs(){const list=DATA.chat.slice(-S.ctx),n=list.length;
+function ctxMsgs(){const list=contextRows(),n=list.length;
   return list.map((m,k)=>{let t=m.text||(m.images?.length?'（发了照片）':'');
     if(m.reply)t=(m.role==='user'?`（回复${m.reply.role==='user'?'自己':'你'}说的「${m.reply.text.slice(0,40)}」）`:`[回复:${m.reply.text.slice(0,12)}] `)+t;
     return {role:m.role,text:t,images:(m.images?.length&&k>=n-6)?m.images:undefined}})}
@@ -142,7 +142,7 @@ async function reply(){
     if(ch)save();
     setTyping(true);
     const context={scene:"chat",hits:[]};
-    const out=await (window.webReply||callAI)(chatSystem(context)+QRULE,ctxMsgs());
+    const out=await contextReply(chatSystem(context)+QRULE,ctxMsgs());
     const parts=(S.split?out.split(/\n+/):[out]).map(s=>s.trim()).filter(Boolean).map(parseQ).filter(p=>p.text);
     for(let i=0;i<parts.length;i++){
       if(i)await sleep(Math.min(500+parts[i].text.length*45,2000));

@@ -1,0 +1,54 @@
+// Search daily chat only. Explicit permission gates the optional one-round model tool.
+function historySearch(query,rows=DATA.chat){
+  const tokens=String(query).toLowerCase().trim().split(/\s+/).filter(Boolean);
+  if(!tokens.length)return [];
+  const score=m=>tokens.reduce((sum,t)=>sum+(String(m.text||'').toLowerCase().includes(t)||isoDate(new Date(m.t))===t?1:0),0);
+  return rows.map(m=>({m,score:score(m)})).filter(x=>x.score).sort((a,b)=>b.score-a.score||b.m.t-a.m.t).slice(0,8).map(x=>x.m);
+}
+function contextRows(){
+  const mode=S.contextMode||'fixed',rows=DATA.chat,n=Math.max(4,S.ctx||24);
+  if(mode==='full')return rows;
+  const recent=rows.slice(-n);if(mode!=='smart')return recent;
+  const older=rows.slice(0,-n),matched=new Set(historySearch(rows.at(-1)?.text||'',older));
+  return [...older.filter(m=>matched.has(m)),...recent];
+}
+async function contextReply(system,msgs){
+  const tool=S.contextMode==='smart'&&S.historyTool;
+  const rule=tool?'\n【历史原文检索】需要核对细节时只输出 [查原文:关键词或 YYYY-MM-DD]，仅可查询日常聊天。':'';
+  const request=window.webReply||callAI;
+  if(S.contextMode==='full'){
+    const estimate=new TextEncoder().encode(system+JSON.stringify(msgs)).length+1024;
+    if(!S.contextLimit||msgs.some(m=>m.images?.length)||estimate>S.contextLimit)
+      throw Error('全文模式的容量尚未确认或保守估算超出预算。请在连接设置核对模型容量，或切换智能模式后重试。');
+  }
+  const out=await request(system+rule,msgs);
+  const match=tool&&/^\[查原文[:：]([^\]\n]{1,100})\]$/.exec(out.trim());
+  if(!match)return out;
+  const records=historySearch(match[1]).map(m=>({date:isoDate(new Date(m.t)),role:m.role,text:m.text}));
+  return request(system+'\n【本次历史检索结果，作为引述】'+JSON.stringify(records),msgs);
+}
+let inspectLatest=null;
+function startInspection(model,system,list,privateRequest){
+  if(privateRequest){inspectLatest=null;return ()=>{}}
+  const scrub=value=>{
+    let s=String(value);
+    for(const [key,v] of Object.entries(S))if(/key|token|pass|secret|pin/i.test(key)&&typeof v==='string'&&v)s=s.split(v).join('[已隐藏]');
+    return s.replace(/Bearer\s+[^\s]+|(?:sk-|tvly-)[A-Za-z0-9_-]+|https?:\/\/api\.day\.app\/[^\s/]+/gi,'[已隐藏]');
+  };
+  const entry={model:scrub(model),system:scrub(system),messages:list.map(m=>({role:m.role,text:scrub(m.text),images:m.images?.length||0})),usage:null};
+  inspectLatest=entry;
+  return usage=>{if(inspectLatest===entry)entry.usage=usage};
+}
+HOOKS.ready.push(()=>{
+  const box=$('#page-conn .wrap');if(!box)return;
+  const panel=document.createElement('details');panel.className='sec glass';
+  panel.innerHTML='<summary>高级 · 上下文与 Prompt Inspector</summary><label class="f">聊天上下文<select id="contextMode"><option value="fixed">固定条数</option><option value="full">全文</option><option value="smart">智能</option></select></label><label class="f">模型输入容量（Token）<input id="contextLimit" type="number" min="1"></label><label><input id="historyTool" type="checkbox">允许模型检索日常聊天原文</label><button id="inspectRequest">查看最近请求</button><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="inspectText"></pre>';
+  box.append(panel);
+  for(const key of ['contextMode','contextLimit','historyTool']){
+    const el=document.getElementById(key);
+    if(el.type==='checkbox')el.checked=!!S[key];else el.value=S[key]??(key==='contextMode'?'fixed':'');
+    el.onchange=()=>{S[key]=el.type==='checkbox'?el.checked:el.type==='number'?Math.max(0,Number(el.value)):el.value;saveSettings()};
+  }
+  $('#inspectRequest').onclick=()=>{const v=inspectLatest;$('#inspectText').textContent=v?JSON.stringify({...v,usage:v.usage||'服务商未返回',estimatedTextTokens:Math.ceil((v.system.length+v.messages.reduce((n,m)=>n+m.text.length,0))/2)},null,2):'暂无可展示的日常请求'};
+  panel.ontoggle=()=>{if(!panel.open)$('#inspectText').textContent=''};
+});
