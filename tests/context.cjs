@@ -17,7 +17,7 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict'),pat
     S.contextMode='smart';const smart=contextRows().length;
     S.contextMode='full';const full=contextRows().length;let blocked=false;
     try{await contextReply('system',contextRows())}catch(e){blocked=e.message.includes('容量')}
-    S.contextLimit=9999;await contextReply('fixture',contextRows());
+    S.contextLimits={[contextModelKey()]:9999};await contextReply('fixture',contextRows());
     const normal=inspectLatest;await sxAI('合成独立场景','样例');
     return [fixed,smart,full,blocked,normal.context.includedMessages,normal.system,inspectLatest];
   });

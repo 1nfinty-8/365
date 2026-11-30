@@ -24,8 +24,13 @@ async function contextReply(system,msgs,context={}){
   const request=window.webReply||callAI;
   if(S.contextMode==='full'){
     const estimate=new TextEncoder().encode(system+JSON.stringify(msgs)).length+1024;
-    if(!S.contextLimit||msgs.some(m=>m.images?.length)||estimate>S.contextLimit)
+    const capacity=S.contextLimits?.[contextModelKey()]||0;
+    if(!capacity||estimate>capacity)
       throw Error('全文模式的容量尚未确认或保守估算超出预算。请在连接设置核对模型容量，或切换智能模式后重试。');
+    if(msgs.some(m=>m.images?.length)){
+      if(S.provider!=='gemini')throw Error('当前兼容接口只发送照片提示，无法完整发送照片。请选择支持图片的模型或使用固定模式。');
+      if(!confirm('全文包含图片，其 Token 数取决于模型。按当前模型容量尝试发送全部原文与图片？'))throw Error('已取消全文发送');
+    }
   }
   const diagnostic={scene:'chat',mode:S.contextMode||'fixed',retrievedIds:[...(context.hits||[])],
     includedMessages:msgs.length,omittedMessages:Math.max(0,DATA.chat.length-msgs.length),tools:tool?['查原文']:[]};
@@ -35,17 +40,21 @@ async function contextReply(system,msgs,context={}){
   const records=historySearch(match[1]).map(m=>({date:isoDate(new Date(m.t)),role:m.role,text:m.text}));
   return request(system+'\n【本次历史检索结果，作为引述】'+JSON.stringify(records),msgs,{diagnostic});
 }
+function contextModelKey(){return JSON.stringify([S.provider,S.model])}
 let inspectLatest=null;
 function startInspection(model,system,list,privateRequest,diagnostic){
   if(privateRequest){inspectLatest=null;const shown=document.querySelector('#inspectText');if(shown)shown.textContent='';return ()=>{}}
   const scrub=value=>{
     let s=String(value);
     for(const [key,v] of Object.entries(S))if(/key|token|pass|secret|pin/i.test(key)&&typeof v==='string'&&v)s=s.split(v).join('[已隐藏]');
+    s=s.replace(/((?:api[ _-]?key|authorization|bark[ _-]?token|access[ _-]?token)\s*[:=：]\s*)[^\s,，;；]+/gi,'$1[已隐藏]');
     return s.replace(/Bearer\s+[^\s]+|(?:sk-|tvly-)[A-Za-z0-9_-]+|https?:\/\/api\.day\.app\/[^\s/]+/gi,'[已隐藏]');
   };
   const entry={context:diagnostic||{scene:'独立场景'},model:scrub(model),system:scrub(system),messages:list.map(m=>({role:m.role,text:scrub(m.text),images:m.images?.length||0})),usage:null};
   inspectLatest=entry;
-  return usage=>{if(inspectLatest===entry)entry.usage=usage};
+  return usage=>{
+    if(inspectLatest===entry&&usage)entry.usage=Object.fromEntries(Object.entries(usage).filter(([k,v])=>/token/i.test(k)&&Number.isFinite(v)));
+  };
 }
 HOOKS.ready.push(()=>{
   const box=$('#page-conn .wrap');if(!box)return;
@@ -57,6 +66,11 @@ HOOKS.ready.push(()=>{
     if(el.type==='checkbox')el.checked=!!S[key];else el.value=S[key]??(key==='contextMode'?'fixed':'');
     el.onchange=()=>{S[key]=el.type==='checkbox'?el.checked:el.type==='number'?Math.max(0,Number(el.value)):el.value;saveSettings()};
   }
+  const limit=$('#contextLimit');
+  const syncLimit=()=>{limit.value=S.contextLimits?.[contextModelKey()]||''};
+  syncLimit();limit.onchange=()=>{S.contextLimits={...S.contextLimits,[contextModelKey()]:Math.max(0,Number(limit.value))};saveSettings()};
+  HOOKS.page.push(n=>{if(n==='conn')syncLimit()});
+  document.addEventListener('change',e=>{if(['provider','model'].includes(e.target.dataset.k))syncLimit()});
   $('#inspectRequest').onclick=()=>{const v=inspectLatest;$('#inspectText').textContent=v?JSON.stringify({...v,usage:v.usage||'服务商未返回',estimatedTextTokens:Math.ceil((v.system.length+v.messages.reduce((n,m)=>n+m.text.length,0))/2)},null,2):'暂无可展示的日常请求'};
   panel.ontoggle=()=>{if(!panel.open)$('#inspectText').textContent=''};
 });

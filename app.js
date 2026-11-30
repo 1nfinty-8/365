@@ -175,7 +175,9 @@ async function callAI(system,msgs,opt){
 }
 /* 秘密的模型：第二个参数可以是消息列表，也可以直接是一段话 */
 const sxAI=(system,msgs)=>callAI(system,typeof msgs==='string'?[{role:'user',text:msgs}]:msgs,{sx:true});
-function personaText(context={scene:"other"}){let s=S.persona;
+function personaText(context={scene:"other"}){
+  const reviewed=DATA.identities?.some(v=>v.active);
+  let s=reviewed?'【原有人格、关系与虚拟世界资料】其中的生活设定用于角色叙事；以用户启用的 Identity 描述现实身份。\n'+S.persona:S.persona;
   for(const f of HOOKS.persona){try{const x=f(context);if(x)s+='\n\n'+x}catch(e){}}
   return s}
 function chatSystem(context){
