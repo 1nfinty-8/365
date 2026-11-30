@@ -51,6 +51,14 @@ function startInspection(model,system,list,privateRequest,diagnostic){
     return s.replace(/Bearer\s+[^\s]+|(?:sk-|tvly-)[A-Za-z0-9_-]+|https?:\/\/api\.day\.app\/[^\s/]+/gi,'[已隐藏]');
   };
   const entry={context:diagnostic||{scene:'独立场景'},model:scrub(model),system:scrub(system),messages:list.map(m=>({role:m.role,text:scrub(m.text),images:m.images?.length||0})),usage:null};
+  // Group the actual serialized instructions by their existing section headings.
+  // No prompt builder or recall hook runs during inspection.
+  entry.sections=[];let section;
+  for(const line of entry.system.split('\n')){
+    const title=/^【([^】]+)】/.exec(line);
+    if(title||!section){section={source:title?.[1]||'原有人设与说明',text:''};entry.sections.push(section)}
+    section.text+=(section.text?'\n':'')+line;
+  }
   inspectLatest=entry;
   return usage=>{
     if(inspectLatest===entry&&usage)entry.usage=Object.fromEntries(Object.entries(usage).filter(([k,v])=>/token/i.test(k)&&Number.isFinite(v)));

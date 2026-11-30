@@ -342,6 +342,13 @@ function backupPlan(d){
     const v=Object.hasOwn(d,k)?d[k]:extra[k];
     requireValue(Array.isArray(v)||(k==='anniv'&&v===null),k);
     if(k==='chat')requireValue(v.every(m=>object(m)&&['user','model'].includes(m.role)&&Number.isFinite(m.t)),k);
+    if(k==='identities'){
+      const ids=new Set();
+      requireValue(v.every(x=>object(x)&&typeof x.id==='string'&&!ids.has(x.id)&&ids.add(x.id)
+        &&typeof x.text==='string'&&Number.isFinite(x.at)&&typeof x.active==='boolean'
+        &&(!x.layers||object(x.layers)&&Object.values(x.layers).every(y=>typeof y==='string')))
+        &&v.filter(x=>x.active).length<=1,k);
+    }
     if(k==='memory')requireValue(v.every(m=>object(m)&&typeof m.text==='string'),k);
     entries.set(k,v);collections++;
   }
