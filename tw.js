@@ -101,10 +101,7 @@ $('#twMenu').onclick=()=>{if(open)sheet([['重新刷今天的时间线',()=>gen(
 function lock(){open=false;if($('#page-tw').classList.contains('active'))body()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)lock()});
 
-/* ---------- 删掉小手机留下的其他内容，只留推特 ---------- */
-HOOKS.ready.push(()=>{card();
-  const keep=DATA.phone.filter(x=>x.id==='tw');
-  if(keep.length!==DATA.phone.length){DATA.phone=keep;save()}});
+HOOKS.ready.push(card);
 HOOKS.page.push(n=>{document.body.classList.toggle('twb',n==='tw');
   if(n==='tw'){open=false;body();$('#twBody').scrollTop=0}else open=false});
 })();

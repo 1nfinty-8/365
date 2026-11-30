@@ -59,7 +59,7 @@ let S={},AV={him:'',me:''};
 const DATA={chat:[],moments:[],anniv:null,diary:[],capsule:[],memory:[],library:[],deep:[],dmem:[],period:[],marks:[],wish:[],screen:[],secret:[],
   sxlog:[],todo:[],memo:[],cards:[],recap:[],hday:[],hnote:[],phone:[],review:[],calls:[]};
 /* 里面会放照片的数据（旧照片搬家时要看这些） */
-const LISTS=['chat','moments','diary','capsule','wish','screen','phone'];
+const LISTS=['chat','moments','diary','capsule','wish','screen','phone','calls'];
 const strip=v=>Array.isArray(v)?v.map(o=>{if(!o||typeof o!=='object')return o;const c={};for(const k in o)if(k[0]!=='_')c[k]=o[k];return c}):v;
 const saveData=k=>DB.set(k,strip(DATA[k]));
 let saveT;
@@ -130,29 +130,54 @@ async function callAI(system,msgs,opt){
 }
 /* 秘密的模型：第二个参数可以是消息列表，也可以直接是一段话 */
 const sxAI=(system,msgs)=>callAI(system,typeof msgs==='string'?[{role:'user',text:msgs}]:msgs,{sx:true});
-function personaText(){let s=S.persona;
-  for(const f of HOOKS.persona){try{const x=f();if(x)s+='\n\n'+x}catch(e){}}
+function personaText(scope="ordinary"){let s=S.persona;
+  for(const f of HOOKS.persona){try{const x=f(scope);if(x)s+='\n\n'+x}catch(e){}}
   return s}
 function chatSystem(){
   let s=personaText()+'\n\n'+nowLine();
   if(S.split)s+='\n【格式】像用手机发消息一样，一次可以发几条，每条单独一行。';
   for(const f of HOOKS.context){try{const x=f();if(x)s+='\n'+x}catch(e){}}
   return s}
-function sceneSystem(scene){return personaText()+'\n\n'+nowLine()+'\n【场景】'+scene}
+function sceneSystem(scene,scope){return personaText(scope)+'\n\n'+nowLine()+'\n【场景】'+scene}
 /* 秘密里的场景：会加上秘密设定 */
-function secretSystem(scene){let s=sceneSystem(scene);if((S.sxExtra||'').trim())s+='\n\n'+S.sxExtra.trim();return s}
+function secretSystem(scene){let s=sceneSystem(scene,"secret");if((S.sxExtra||'').trim())s+='\n\n'+S.sxExtra.trim();return s}
 
 /* ---------- 导航 ---------- */
 const TABS=['home','chat','moments','me'];
-function go(name){
+const tabRoutes=new Map(TABS.map(tab=>[tab,[tab]]));
+const routeScroll=new Map();
+let activeTab='home';
+function go(name,action){
+  const trail=tabRoutes.get(activeTab);
+  const previous=trail.at(-1);
+  if(action==='back'&&trail.length>1)name=trail.at(-2);
+  if(!document.getElementById('page-'+name))return;
+  if(TABS.includes(name)){
+    activeTab=name;
+    if(action==='tab')name=tabRoutes.get(activeTab).at(-1);
+    else tabRoutes.set(activeTab,[name]);
+  }else{
+    const index=trail.indexOf(name);
+    if(index<0)trail.push(name);else trail.splice(index+1);
+  }
+  if(name===previous)return;
+  const oldPage=document.getElementById('page-'+previous);
+  const oldScroll=previous==='chat'?$('#msgs'):oldPage;
+  if(oldScroll)routeScroll.set(previous,oldScroll.scrollTop);
   $$('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+name));
-  const t=TABS.includes(name)?name:'home';
-  $$('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.go===t));
+  $$('#tabbar button').forEach(b=>{
+    const selected=b.dataset.go===activeTab;
+    b.classList.toggle('on',selected);b.setAttribute('aria-current',selected?'page':'false');
+  });
   closeReply();
   HOOKS.page.forEach(f=>{try{f(name)}catch(e){console.error(e)}});
+  const node=name==='chat'?$('#msgs'):document.getElementById('page-'+name);
+  if(routeScroll.has(name))requestAnimationFrame(()=>{
+    if(document.getElementById('page-'+name).classList.contains('active'))node.scrollTop=routeScroll.get(name);
+  });
 }
 document.addEventListener('click',e=>{const t=e.target;
-  const g=t.closest('[data-go]');if(g){go(g.dataset.go);return}
+  const g=t.closest('[data-go]');if(g){go(g.dataset.go,g.closest("#tabbar")?"tab":g.getAttribute("aria-label")==="返回"?"back":undefined);return}
   const c=t.closest('[data-close]');if(c){closeModal(c.dataset.close);return}
   if(t.classList.contains('modal')){closeModal(t.id);return}
   if(t.matches('img.zoom')&&t.src)viewImage(t.src);
@@ -348,7 +373,19 @@ $('#clearChatBtn').onclick=async()=>{if(!confirm('真的要清空和'+S.hisName+
   DATA.chat=[];await saveData('chat');await IMG.del(ids);refreshAll();toast('已清空')};
 
 /* ---------- 键盘适配 ---------- */
-function fit(){const v=window.visualViewport;if(!v)return;const r=document.documentElement.style;r.setProperty('--app-h',v.height+'px');r.setProperty('--app-top',v.offsetTop+'px')}
+function fit(){
+  const viewport=window.visualViewport;if(!viewport||viewport.scale!==1)return;
+  const style=document.documentElement.style;
+  const editing=document.activeElement?.matches('textarea,input:not([type=button]),[contenteditable=true]');
+  document.body.classList.toggle('kb',Boolean(editing&&innerHeight-viewport.height>100));
+  style.setProperty('--app-h',viewport.height+'px');style.setProperty('--app-top',viewport.offsetTop+'px');
+}
+let fitFrame=0;
+function queueFit(){if(!fitFrame)fitFrame=requestAnimationFrame(()=>{fitFrame=0;fit()})}
+window.visualViewport?.addEventListener('resize',queueFit);
+window.visualViewport?.addEventListener('scroll',queueFit);
+document.addEventListener('focusout',queueFit);
+window.addEventListener('pageshow',queueFit);
 
 /* ---------- 旧照片搬家 + 清理没用的文件 ---------- */
 async function migrateImages(){

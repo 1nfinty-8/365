@@ -30,6 +30,10 @@
   // Use the existing ready hook before scheduled background work runs.
   document.addEventListener('DOMContentLoaded', () => {
     if (typeof HOOKS === 'undefined') return;
+    const target=new URLSearchParams(location.search).get('labPage');
+    if(target&&/^[a-z]+$/.test(target))HOOKS.ready.push(()=>{
+      if(document.getElementById('page-'+target))go(target);
+    });
     HOOKS.ready.unshift(async () => {
       Object.assign(S, {provider:'compatible', model:'synthetic', apiKey:'fixture',
         baseUrl:'https://preview.invalid', pushUrl:'https://preview.invalid',

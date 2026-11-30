@@ -66,7 +66,6 @@ $('#app').insertAdjacentHTML('beforeend',`
     <label class="f"><span>模型</span><input data-k="sxModel" autocapitalize="off" autocomplete="off" placeholder="比如 gemini-2.5-pro"></label>
     <label class="f" id="sxBaseRow"><span>接口地址</span><input data-k="sxBase" autocapitalize="off" autocomplete="off" placeholder="比如 https://api.deepseek.com"></label>
   </div>
-  <label class="chk"><input type="checkbox" data-k="sxRemember"><span>平时聊天时，他记得秘密里的事</span></label>
   <div class="mbtns"><button class="pill ghost" id="sxTest">测试连接</button><button class="pill" data-close="sxSet">好</button></div>
 </div></div>`);
 
@@ -182,11 +181,6 @@ $('#sxMenu').onclick=()=>sheet([
   ['修改密码',()=>{S.sxPin='';saveSettings();lock();toast('设一个新密码')}],
   ['清空秘密记录',async()=>{if(!confirm('清空秘密里的所有记录？清空就找不回来了。'))return;DATA.secret=[];await save();render()}],
   ['锁上',lock]]);
-
-/* ---------- 平时记不记得 ---------- */
-HOOKS.context.push(()=>{if(!S.sxRemember)return '';
-  const L=DATA.secret.filter(m=>Date.now()-m.t<2*864e5).slice(-8);if(!L.length)return '';
-  return '【秘密里】你们最近在「秘密」里聊过这些。平时你可以心照不宣地暗示，不要直白复述：\n'+L.map(m=>(m.role==='user'?'她':'你')+'：'+m.text.slice(0,60)).join('\n')});
 
 addMore({go:'secret',cn:'秘密',ce:'secret'});
 HOOKS.ready.push(()=>{if(!Array.isArray(DATA.secret))DATA.secret=[];renderLock()});

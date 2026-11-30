@@ -92,7 +92,7 @@ function events(){const T0=isoDate(today()),L=[],G={};
 const recent=()=>DATA.chat.slice(-20).filter(m=>m.text).map(m=>({role:m.role,text:String(m.text).slice(0,1500)}));
 function payload(){return {
   cfg:{provider:S.provider,apiKey:S.apiKey,model:S.model,baseUrl:S.baseUrl,name:S.hisName,awayHours:S.awayHours,awayMax:S.awayMax,split:S.split!==false,
-    quietFrom:S.quietFrom,quietTo:S.quietTo,tz:-new Date().getTimezoneOffset(),momAuto:S.momAuto,callIn:S.callIn,
+    quietFrom:S.quietFrom,quietTo:S.quietTo,tz:-new Date().getTimezoneOffset(),momAuto:S.momAuto,callIn:false,
     lastMom:Math.max(0,...DATA.moments.filter(p=>p.author==='him').map(p=>p.t||0))},
   system:pushSys(),ev:events(),chat:recent()}}
 async function sync(sub){const j=await api('/sync',{...payload(),...(sub?{sub}:{})});last=j;sent=DATA.chat.length;status();return j}

@@ -151,7 +151,7 @@ async function write(r){
   delete r._busy;note()}
 
 /* ---------- 在长卡片里，他知道最近的打卡 ---------- */
-HOOKS.persona.push(()=>{const pg=$('#page-secret');
+HOOKS.persona.push(scope=>{if(scope!=='secret')return '';const pg=$('#page-secret');
   if(!pg||!pg.classList.contains('active')||pg.classList.contains('locked'))return '';
   const L=DATA.sxlog.filter(x=>x.date<=T()&&daysBetween(parseDate(x.date),today())<7).sort((a,b)=>a.date.localeCompare(b.date));
   if(!L.length)return '';

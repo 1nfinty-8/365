@@ -161,7 +161,7 @@ function renderTalk(goto,smooth){
       <textarea id="dtInput" placeholder="${d.cards.length?'接着说…':'想和他聊点什么…'}"></textarea>
       <div class="dt-btns">${!d.cards.length?`<button class="pill ghost" id="dtFirst">让${esc(S.hisName)}先开口</button>`:''}${lastMe?`<button class="pill ghost" id="dtAsk">让${esc(S.hisName)}回</button>`:''}<button class="pill" id="dtSend">发送</button></div></div></div>`}
   const tr=$('#dtTrack');tr.innerHTML=h;
-  const ta=$('#dtInput');if(ta){ta.value=d._draft||'';ta.oninput=()=>{d._draft=ta.value}}
+  const ta=$('#dtInput');if(ta){ta.value=d.draft||'';ta.oninput=()=>{d.draft=ta.value;save().catch(()=>toast('草稿未能保存'))}}
   const n=tr.children.length,i=Math.max(0,Math.min(n-1,goto??n-1));
   requestAnimationFrame(()=>{tr.scrollTo({left:i*tr.clientWidth,behavior:smooth?'smooth':'auto'});setTimeout(pos,smooth?400:0)})}
 $('#dtTrack').addEventListener('scroll',pos,{passive:true});
@@ -171,16 +171,19 @@ const sys=()=>sceneSystem(`这是你们的小窝「365」里的 deeptalk。这�
 async function send(){
   const d=cur,ta=$('#dtInput');if(!d||d._busy||!ta)return;
   const v=ta.value.trim();if(!v)return toast('写点什么吧');
-  ta.blur();d.cards.push({role:'user',text:v,t:Date.now()});d._draft='';d.at=Date.now();
+  ta.blur();d.cards.push({role:'user',text:v,t:Date.now()});d.draft='';d.at=Date.now();
   await save();reply(d)}
-async function reply(d,first){
+async function reply(d,first,original){
   if(!d||d._busy)return;d._busy=true;
   if(cur===d)renderTalk(d.cards.length,true);
   try{
-    const msgs=d.cards.slice(-12).map(c=>({role:c.role,text:c.text}));
+    const msgs=(original?d.cards.slice(0,-1):d.cards).map(c=>({role:c.role,text:c.text}));
     if(first||!msgs.length)msgs.push({role:'user',text:`（系统提示，不是她说的话：这是一场新的 deeptalk${catOf(d)?`，放在「${catOf(d)}」这个分类里`:''}，请你先开口。挑一个你们之间值得认真聊的话题，主动写给她。）`});
     const t=await callAI(sys(),msgs);
-    d.cards.push({role:'model',text:clean(t),t:Date.now()});d.at=Date.now();
+    const text=clean(t);if(!text)throw new Error('回复为空，请重试');
+    if(original&&d.cards.at(-1)!==original)throw new Error('卡片已变化，请重新打开');
+    const card={role:'model',text,t:Date.now()};
+    if(original)d.cards[d.cards.length-1]=card;else d.cards.push(card);d.at=Date.now();
     if(cur!==d||page!=='dtalk')toast(`${S.hisName}写好了一张给你`)}
   catch(e){toast(e.message)}
   delete d._busy;await save();
@@ -194,7 +197,7 @@ $('#dtTrack').addEventListener('click',e=>{const d=cur;if(!d)return;
   const b=e.target.closest('[data-dc]');if(!b)return;
   const i=+b.dataset.dc,c=d.cards[i];if(!c)return;
   const acts=[['复制',()=>navigator.clipboard?.writeText(c.text).then(()=>toast('已复制'))]];
-  if(c.role==='model'&&i===d.cards.length-1&&!d._busy)acts.push(['让他重新写这张',async()=>{d.cards.pop();await save();reply(d)}]);
+  if(c.role==='model'&&i===d.cards.length-1&&!d._busy)acts.push(['让他重新写这张',()=>reply(d,false,c)]);
   acts.push(['删除这张',async()=>{if(!confirm('删除这张卡片？'))return;d.cards.splice(i,1);await save();renderTalk(Math.min(i,d.cards.length))}]);
   sheet(acts)});
 
@@ -222,7 +225,7 @@ async function addMem(d,title){
   if(mBusy)return toast(`${S.hisName}还在整理上一场`);
   mBusy=true;renderMem();toast(`${S.hisName}在整理这一场…`);
   try{
-    const lines=d.cards.slice(-30).map(c=>`${c.role==='user'?'她':'你'}：${c.text.slice(0,800)}`).join('\n\n');
+    const lines=d.cards.map(c=>`${c.role==='user'?'她':'你'}：${c.text}`).join('\n\n');
     const t=await callAI(sceneSystem('你在回看你们在 deeptalk 里认真聊过的一场，要把它记下来，以后一直记得。'),
       [{role:'user',text:`这一场 deeptalk 叫「${title}」，${md(d.t)}开始：\n\n${lines}\n\n请以${S.hisName}的视角，把这一场写成一段回忆，120到250字。写清楚聊了什么、她说了哪些心里话和想法、你是怎么回答的、你们达成的共识或说好的事。用“小狗”指她，用“我”指你自己。不要用 emoji。只输出这段回忆。`}]);
     const old=memOf(d);

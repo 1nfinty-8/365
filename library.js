@@ -223,7 +223,7 @@ $('#lbAdd').onclick=()=>{$('#lbTitle').value='';$('#lbText').value='';openModal(
 $('#lbSave').onclick=async()=>{
   const title=$('#lbTitle').value.trim(),text=$('#lbText').value.trim();
   if(!title)return toast('给故事起个名字吧');
-  DATA.library.push({id:uid(),title,parts:text?[{id:uid(),text,t:Date.now()}]:[],t:Date.now()});
+  DATA.library.push({id:uid(),title,secretSource:false,parts:text?[{id:uid(),text,t:Date.now()}]:[],t:Date.now()});
   await save();closeModal('lbModal');render();toast('放上书架了 ♡')};
 
 /* ---------- 导入 epub / txt ---------- */
@@ -542,7 +542,7 @@ $('#lbImpOk').onclick=async()=>{
     s={id:uid(),title,parts:[],t:Date.now()};DATA.library.push(s)}
   else s=find(v);
   if(!s)return toast('没找到这本书');
-  s.sx=true;
+  s.sx=true;s.secretSource=true;
   const now=Date.now();
   if(impWay==='one')s.parts.push({id:uid(),text:texts.join('\n\n'),t:now});
   else texts.forEach((t,k)=>s.parts.push({id:uid(),text:t,t:now+k}));
@@ -551,7 +551,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)$('#lbImp')
 
 /* ---------- 聊天时，他知道你在读什么 ---------- */
 HOOKS.context.push(()=>{
-  const s=[...DATA.library].filter(x=>!x.sx&&x.readAt&&Date.now()-x.readAt<2*864e5&&x.parts.length).sort((a,b)=>b.readAt-a.readAt)[0];
+  const s=[...DATA.library].filter(x=>(x.src||x.secretSource===false)&&!x.secretSource&&!x.sx&&x.readAt&&Date.now()-x.readAt<2*864e5&&x.parts.length).sort((a,b)=>b.readAt-a.readAt)[0];
   if(!s)return '';const p=getPos(s.id),c=p?Math.min(p.c,s.parts.length-1):0,pt=s.parts[c];
   const q=pt?quotes(pt,'me').slice(-2):[];
   return `【她在读】她最近在图书馆读${s.src?'':'你们一起写的'}《${s.title}》，读到第 ${c+1} ${U(s)}${pt?.title?'「'+pt.title+'」':''}。${q.length?'她划了：'+q.map(x=>'「'+x.slice(0,50)+'」').join('、')+'。':''}可以自然地聊起，不用每句都提。`});

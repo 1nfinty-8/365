@@ -299,7 +299,7 @@ const om=$('#ifMenu').onclick;
 $('#ifMenu').onclick=e=>side?menu():(om&&om.call($('#ifMenu'),e));
 
 /* ---------- 他记得：秘密里一直记得；平时只有勾了「记得秘密里的事」才记得 ---------- */
-HOOKS.persona.push(()=>{if(!window.__sxBuild&&!S.sxRemember)return '';const L=DATA.dream.filter(f=>f.title).slice(-20);if(!L.length)return '';
+HOOKS.persona.push(scope=>{if(scope!=='secret')return '';const L=DATA.dream.filter(f=>f.title).slice(-20);if(!L.length)return '';
   return '【你们之间写过的事】这些是你在雾里写给她的，要记得，不要说错：\n'+L.map(f=>`- ${f.kind||''}：${f.title}——${f.sum||String(f.story).slice(0,40)}`).join('\n')});
 
 HOOKS.ready.push(()=>{if(!Array.isArray(DATA.dream))DATA.dream=[]});

@@ -44,7 +44,7 @@ mq.addEventListener?mq.addEventListener('change',apply):mq.addListener(apply);
 
 function mount(){if($('#lkSec'))return apply();
   const w=$('#page-me .wrap');if(!w)return;
-  const h='<div class="sec glass" id="lkSec"><h3>外观<em>appearance</em></h3><div class="lk-seg" id="lkSeg"><button data-lk="auto">跟随系统</button><button data-lk="light">浅色</button><button data-lk="dark">深色</button></div></div>';
+  const h='<div class="sec glass" id="lkSec"><h3>外观<em>appearance</em></h3><a class="lab-entry" href="lab/">Glass Lab ↗</a><div class="lk-seg" id="lkSeg"><button data-lk="auto">跟随系统</button><button data-lk="light">浅色</button><button data-lk="dark">深色</button></div></div>';
   const first=w.querySelector('.sec');if(first)first.insertAdjacentHTML('beforebegin',h);else w.insertAdjacentHTML('beforeend',h);
   $('#lkSeg').onclick=e=>{const b=e.target.closest('[data-lk]');if(!b)return;S.look=b.dataset.lk;saveSettings();apply()};
   apply()}

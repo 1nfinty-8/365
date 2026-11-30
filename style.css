@@ -333,3 +333,39 @@ body .cal-d.pd .cal-m{background:var(--accent-t)}
 body .cal-d.pd .cal-a{color:var(--accent-t)}
 body .cal-lg span:first-child i{background:color-mix(in srgb,var(--pd) 22%,transparent)!important;box-shadow:inset 0 0 0 1px var(--pd)}
 body .cal-q .pill{background:color-mix(in srgb,var(--pd) 20%,rgba(255,255,255,.45));color:var(--ink);border:1px solid rgba(255,255,255,.75);box-shadow:inset 1px 1px 0 rgba(255,255,255,.8)}
+
+/* Same optical parameters as the accepted eco preset in Glass Lab.
+   Blur and saturation are bypassed together in the eco renderer. */
+#app{--alpha:0;--blur-radius:0;--sat:.3;--tint-rgb:0,0,0;--shine:.54;--edge:.75;--disp:1;--shadow:.19;--radius:37;--gloss:.25;--duration:240ms;--spring:.5;--damping:.5;--press:.95}
+
+html[data-wall="native"] #bg{background:linear-gradient(150deg,#faf8f1,#dedfd8 64%,#c5cbd0)!important;filter:none}
+html.dk[data-wall="native"] #bg{background:linear-gradient(150deg,#282b30,#191c21 64%,#101419)!important}
+html[data-wall="native"] #mask{background:none}
+#app :is(#page-home,#page-days,#page-me,[id^="page-mp"],#page-msgset,#page-conn,#page-more) .glass,#app #tabbar{
+  background:rgba(var(--tint-rgb),var(--alpha));
+  -webkit-backdrop-filter:none;backdrop-filter:none;border:calc(var(--edge)*1px) solid rgba(255,255,255,var(--shine));
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.54),inset 0 -1px 1px #50445333,0 5px 16px rgba(12,24,34,var(--shadow));
+}
+#page-home .top{height:auto;align-items:center}
+#page-home .brand{display:flex;align-items:baseline;gap:.65em;color:var(--ink)}
+.brand strong,#dayNum{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;font-style:normal;font-weight:300;letter-spacing:-.07em}
+.brand strong{font-size:clamp(54px,10vh,100px);line-height:1.1}
+#page-home #dayNum{margin-top:auto;font-size:clamp(24px,4vh,42px)}
+.home-links{display:flex;justify-content:center;gap:8px;margin:clamp(18px,5vh,60px) auto auto;width:min(100%,510px)}
+#page-home .home-links button{flex:1;min-width:0;min-height:44px;height:auto;padding:8px 2px;border-radius:37px;font:clamp(13px,3.8vw,20px) var(--en);color:var(--ink)}
+#page-home{overflow-y:auto}
+#app #qtTips{position:fixed;top:var(--st);right:max(8px,env(safe-area-inset-right));z-index:8;max-width:min(62vw,320px);border-radius:18px;background:var(--bg);box-shadow:0 2px 10px #0002}
+#app #tabbar{touch-action:pan-y;isolation:isolate;overflow:visible;border-radius:37px;bottom:max(10px,env(safe-area-inset-bottom));--lens-x:0px;--stretch:1}
+#tabbar::before{content:"";pointer-events:none;position:absolute;left:6px;top:-1px;bottom:-1px;width:calc((100% - 12px)/4);border-radius:37px;
+  background:radial-gradient(ellipse at var(--light,25%) 0%,rgba(255,255,255,var(--gloss)),transparent 48%);
+  border:.75px solid #ffffff8a;box-shadow:inset 1px 1px 2px #fff9,inset -1px -1px 2px #8cc6d6aa,inset 1px 0 1px rgba(254,185,144,var(--disp)),inset -1px 0 1px rgba(138,212,236,var(--disp)),0 3px 10px rgba(0,0,0,var(--shadow));
+  transform:translateX(var(--lens-x)) scaleX(var(--stretch));transition:transform var(--duration) cubic-bezier(.22,1.34,.4,1)}
+#tabbar.tracking::before{transition:none;transform:translateX(var(--lens-x)) scale(var(--stretch),1.045)}
+#tabbar button:active,.home-links button:active{transform:scale(var(--press))}
+#tabbar button.on[data-go="moments"] path{fill:currentColor}
+.lab-entry{display:inline-block;color:var(--ink);margin:4px 0 12px}
+@media(prefers-reduced-motion:reduce){#tabbar::before{transition:none}#tabbar.tracking::before{transform:translateX(var(--lens-x))}#tabbar button:active,.home-links button:active{transform:none}}
+@media(orientation:landscape){
+  #app .page{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  #app #tabbar{left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right))}
+}
