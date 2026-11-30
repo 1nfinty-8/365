@@ -9,7 +9,7 @@ const origin='http://127.0.0.1:4173';
       const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true});
       const errors=[];page.on('pageerror',e=>errors.push(e.message));
       await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
-      const ready=()=>page.waitForFunction(()=>typeof DB!=='undefined'&&DB.db?.name==='preview-home365'&&S.model==='synthetic'&&document.getElementById('lkSec'));
+      const ready=()=>page.waitForFunction(()=>typeof DB!=='undefined'&&DB.db?.name==='preview-home365'&&S.model==='synthetic'&&document.documentElement.dataset.previewReady==='true');
       await page.goto(origin);await ready();
       const links=page.locator('.home-links button');
       assert.deepEqual(await links.allTextContents(),['About him.','Our Days.','MORE']);

@@ -34,6 +34,7 @@
     if(target&&/^[a-z]+$/.test(target))HOOKS.ready.push(()=>{
       if(document.getElementById('page-'+target))go(target);
     });
+    HOOKS.ready.push(()=>{document.documentElement.dataset.previewReady='true'});
     HOOKS.ready.unshift(async () => {
       Object.assign(S, {provider:'compatible', model:'synthetic', apiKey:'fixture',
         baseUrl:'https://preview.invalid', pushUrl:'https://preview.invalid',
