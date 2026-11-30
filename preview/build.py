@@ -1,7 +1,7 @@
 """Build an isolated, static preview from tracked application assets."""
 import json
 import os
-import subprocess
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -13,7 +13,16 @@ policy = ("default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'sel
           "img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; "
           "frame-src 'self'; worker-src 'self'; manifest-src 'self'; connect-src 'none'; "
           "object-src 'none'; form-action 'none'; base-uri 'none'")
-files = subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).splitlines()
+files = set(re.findall(r'<script src="([a-z]+\.js)"', (ROOT / 'index.html').read_text()))
+files.update({'index.html', 'infinity.html', 'check.html', 'style.css', 'manifest.json', 'apple-touch-icon.png'})
+host = os.environ.get("VERCEL_URL") if os.environ.get("VERCEL") else None
+if os.environ.get("VERCEL") and not host:
+    raise SystemExit("Preview deployment hostname is required")
+origins = ["https://" + host] if host else ["http://127.0.0.1:4173", "http://localhost:4173"]
+guard = ("if(!" + json.dumps(origins) + ".includes(location.origin)){"
+         "const meta=document.createElement('meta');meta.httpEquiv='Content-Security-Policy';"
+         "meta.content=\"default-src 'none'; script-src 'none'; style-src 'none'\";"
+         "document.head.append(meta);document.title='请从独立预览地址打开';}")
 for name in files:
     p = ROOT / name
     if "/" in name or p.suffix not in {".html", ".js", ".css", ".json", ".png"}:
@@ -26,7 +35,7 @@ for name in files:
     s = p.read_text().replace("home365", "preview-home365").replace("365-", "preview365-")
     if p.suffix == ".html":
         pos = s.lower().index("<head>") + 6
-        s = s[:pos] + f'<meta http-equiv="Content-Security-Policy" content="{policy}"><script src="mock.js"></script>' + s[pos:]
+        s = s[:pos] + f'<meta http-equiv="Content-Security-Policy" content="{policy}"><script>{guard}</script><script src="mock.js"></script>' + s[pos:]
     if name == "push.js":
         s = s.replace("async function enable(){", "async function enable(){return toast('模拟推送已开启');")
     if name == "manifest.json":
