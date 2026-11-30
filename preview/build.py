@@ -1,0 +1,47 @@
+"""Build an isolated, static preview from tracked application assets."""
+import json
+import os
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / ".preview"
+if os.environ.get("VERCEL") and os.environ.get("VERCEL_ENV") != "preview":
+    raise SystemExit("Only Vercel Preview deployments are supported")
+OUT.mkdir(exist_ok=True)
+policy = ("default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+          "img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; "
+          "frame-src 'self'; worker-src 'self'; manifest-src 'self'; connect-src 'none'; "
+          "object-src 'none'; form-action 'none'; base-uri 'none'")
+files = set(re.findall(r'<script src="([a-z]+\.js)"', (ROOT / 'index.html').read_text()))
+files.update({'index.html', 'infinity.html', 'check.html', 'style.css', 'manifest.json', 'apple-touch-icon.png'})
+host = os.environ.get("VERCEL_URL") if os.environ.get("VERCEL") else None
+if os.environ.get("VERCEL") and not host:
+    raise SystemExit("Preview deployment hostname is required")
+origins = ["https://" + host] if host else ["http://127.0.0.1:4173", "http://localhost:4173"]
+guard = ("if(!" + json.dumps(origins) + ".includes(location.origin)){"
+         "const meta=document.createElement('meta');meta.httpEquiv='Content-Security-Policy';"
+         "meta.content=\"default-src 'none'; script-src 'none'; style-src 'none'\";"
+         "document.head.append(meta);document.title='请从独立预览地址打开';}")
+for name in files:
+    p = ROOT / name
+    if "/" in name or p.suffix not in {".html", ".js", ".css", ".json", ".png"}:
+        continue
+    if name == "sw.js":
+        continue
+    if p.suffix == ".png":
+        (OUT / name).write_bytes(p.read_bytes())
+        continue
+    s = p.read_text().replace("home365", "preview-home365").replace("365-", "preview365-")
+    if p.suffix == ".html":
+        pos = s.lower().index("<head>") + 6
+        s = s[:pos] + f'<meta http-equiv="Content-Security-Policy" content="{policy}"><script>{guard}</script><script src="mock.js"></script>' + s[pos:]
+    if name == "push.js":
+        s = s.replace("async function enable(){", "async function enable(){S.pushOn=true;status();return toast('模拟推送已开启');")
+    if name == "manifest.json":
+        manifest = json.loads(s)
+        manifest.update(name="365 合成预览", short_name="365 预览", id="./synthetic-preview")
+        s = json.dumps(manifest, ensure_ascii=False)
+    (OUT / name).write_text(s)
+(OUT / "mock.js").write_bytes((ROOT / "preview/mock.js").read_bytes())
+(OUT / "sw.js").write_text("// Preview worker has no fetch or push handlers.\n")
