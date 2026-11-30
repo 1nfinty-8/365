@@ -185,6 +185,7 @@ document.addEventListener('click',e=>{const t=e.target;
 
 /* ---------- 首页 ---------- */
 function renderHome(){const n=dayCount();
+  $('#daysCount').textContent=n+' 天';$('#daysSince').textContent='since '+(S.startDate||'').replace(/-/g,'.');
   $('#dayNum').textContent=n;$('#dayLabel').textContent=`和${S.hisName}在一起的第 ${n} 天`;
   $('#since').textContent='since '+(S.startDate||'').replace(/-/g,'.');$('#quote').textContent=S.quote;
   $$('.hisName').forEach(e=>e.textContent=S.hisName)}
@@ -274,7 +275,7 @@ async function withRestoreLock(action){
   if(navigator.locks)return navigator.locks.request('365-backup-restore',action);
   return action();
 }
-const localBackupKeys=new Set(('2048 2048best 2048play dk dmopen dtcat giftchk incall inmiss last lib loc memdecay mmopen models open pulled purge1 qcache qcnt2 qcount qhist web white1 morning night recall seen move wx wish-keys').split(' ').map(k=>'365-'+k));
+const localBackupKeys=new Set(('glass-material-v1 2048 2048best 2048play dk dmopen dtcat giftchk incall inmiss last lib loc memdecay mmopen models open pulled purge1 qcache qcnt2 qcount qhist web white1 morning night recall seen move wx wish-keys').split(' ').map(k=>'365-'+k));
 function backupLocalKey(k){return localBackupKeys.has(k)||/^365-seen-[a-z0-9-]+$/.test(k)}
 function backupPlan(d){
   const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);

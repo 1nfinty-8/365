@@ -51,17 +51,23 @@ html.dk{--accent:#B4B7BE!important;--acct:#111214!important;--accent-t:#C9CCD2!i
       <button class="card glass" data-go="days">Our Days.</button>
       <button class="card glass" data-go="more">MORE<i class="ndot"></i></button>
     </div>
+    <footer class="brand-note">luv is infinity.</footer>
   </div></section>
   <section class="page" id="page-days"><div class="wrap">
-    <div class="head"><button class="iconbtn glass" data-go="home" aria-label="返回">‹</button><h2>Our Days.</h2></div>
-    <div class="grid">
-      <button class="card big glass" data-go="library"><div class="cn">图书馆</div><div class="ce">our stories</div></button>
-      <button class="card glass" data-go="anniv"><div class="cn">纪念日</div><div class="ce">anniversary</div></button>
-      <button class="card glass" data-go="capsule"><div class="cn">时间胶囊</div><div class="ce">capsule</div></button>
-      <button class="card glass" data-go="diary"><div class="cn">小狗日记</div><div class="ce">diary</div></button>
-      <button class="card sm glass" data-go="memory"><div class="cn">记忆 ✦</div></button>
-      <button class="card sm glass" data-go="cloud"><div class="cn">词云</div></button>
-    </div>
+    <div class="head"><button class="iconbtn glass" data-go="home" aria-label="返回"><svg class="i" viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button><h2 lang="en">Our Days.</h2></div>
+    <div class="days-intro"><span id="daysCount"></span><small id="daysSince"></small></div>
+    <div class="days-grid">
+      <button class="glass days-entry" data-go="anniv"><span>纪念日</span><em lang="en">anniversary</em></button>
+      <button class="glass days-entry" data-go="cal"><span>日历</span><em lang="en">calendar</em></button>
+      <button class="glass days-entry" data-go="diary"><span>小狗日记</span><em lang="en">diary</em></button>
+      <button class="glass days-entry" data-go="wish"><span>心愿单</span><em lang="en">wishlist</em></button>
+      <button class="glass days-entry" data-go="reading"><span>共读回顾</span><em lang="en">reading</em></button>
+      <button class="glass days-entry" data-go="review"><span>月度回顾</span><em lang="en">monthly</em></button>
+    </div><footer class="brand-note">luv is infinity.</footer>
+  </div></section>
+  <section class="page" id="page-reading"><div class="wrap">
+    <div class="head"><button class="iconbtn glass" data-go="days" aria-label="返回"><svg class="i" viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button><h2>共读回顾</h2><em>reading</em></div>
+    <button class="pill ghost" data-go="library">图书馆</button><div id="readingList"></div>
   </div></section>
 
   <section class="page" id="page-chat">
@@ -319,6 +325,9 @@ html.dk{--accent:#B4B7BE!important;--acct:#111214!important;--accent-t:#C9CCD2!i
 <script src="fog.js"></script>
 <script src="wall.js"></script>
 <script src="disc.js"></script>
+<script src="material.js"></script>
+<script src="lab/optics-engine.js"></script>
+<script src="lab/home-optics.js"></script>
 <script>
 (()=>{
   const splash=document.getElementById('splash'),title=splash.querySelector('span');

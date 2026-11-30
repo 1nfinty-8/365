@@ -351,8 +351,8 @@ html[data-wall="native"] #mask{background:none}
 #page-home .brand strong{font:inherit}
 #page-home #dayNum{margin-top:auto}
 #page-home .quote{margin:clamp(8px,2.4vh,26px) auto}
-.home-links{display:grid;gap:clamp(12px,1.65vh,16px);width:min(calc(100% - 8px),460px);margin:0 auto auto}
-#app #page-home .home-links button{min-height:clamp(68px,8.3vh,76px);padding:8px 22px;border-radius:40px;
+.home-links{display:grid;gap:clamp(12px,1.65vh,16px);width:min(calc(100% - 20px),438px);margin:0 auto auto}
+#app #page-home .home-links button{min-height:clamp(60px,7.5vh,68px);padding:8px 22px;border-radius:40px;
   font:400 20px/1.25 var(--en);letter-spacing:.025em;color:var(--ink);background:transparent;
   border:1px solid rgba(150,134,132,.2);box-shadow:inset 0 1px 0 #ffffff38,0 2px 7px #28232a09}
 #page-home{overflow-y:auto}
@@ -372,7 +372,7 @@ html[data-wall="native"] #mask{background:none}
   content:"";pointer-events:none;position:absolute;z-index:-1;left:6px;top:1px;bottom:1px;
   width:calc((100% - 12px)/4);box-sizing:border-box;border-radius:inherit;
   transform:translateX(var(--lens-x)) scale(var(--sx,1),var(--sy,1));
-  transition:transform calc(var(--snap-ms)*1ms) cubic-bezier(.22,1.25,.32,1),opacity .2s ease
+  transition:transform calc(var(--snap-ms)*1ms) var(--snap-ease,cubic-bezier(.22,1.25,.32,1)),opacity .2s ease
 }
 #tabbar::before{border:1px solid rgba(146,135,139,var(--idle-edge));
   background:rgba(130,119,125,.034);box-shadow:0 1px 4px rgba(20,18,22,var(--idle-shadow))}
@@ -414,3 +414,93 @@ html.dk #splash{background:#1b2530;color:#eee9e4}
 @keyframes intro-mark{0%{opacity:0}30%{opacity:1;transform:none}100%{opacity:1;transform:translate(var(--travel-x),var(--travel-y))}}
 @keyframes intro-reveal{to{opacity:0}}
 @media(prefers-reduced-motion:reduce){#splash{display:none}}
+
+#opticalScene{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#opticalScene[hidden],#surfaceCanvas[hidden]{display:none}
+#wallSourceCanvas{position:absolute;left:-40px;top:-120px;width:calc(100% + 80px);height:calc(100% + 240px)}
+#surfaceCanvas{position:absolute;inset:0;width:100%;height:100%}
+#lensGeometry{pointer-events:none;position:absolute;left:6px;top:1px;bottom:1px;width:calc((100% - 12px)/4);border-radius:inherit;
+ transform:translateX(var(--lens-x)) scale(var(--sx,1),var(--sy,1));transition:transform calc(var(--snap-ms)*1ms) var(--snap-ease,cubic-bezier(.22,1.25,.32,1))}
+#tabbar[data-lens-state="dragging"] #lensGeometry{transition:none}
+html[data-optics="gl"] #tabbar::before,html[data-optics="gl"] #tabbar::after{opacity:0}
+html[data-optics="gl"] #app #page-home .home-links button,html[data-optics="gl"] #app #tabbar{border-color:transparent;box-shadow:none}
+
+
+/* Editorial type and shared surfaces. The accepted day count and watermark keep their original rules. */
+:root{--english-weight:500}
+#app #page-home .home-links button,.days-entry em,.head h2[lang=en],.card .ce{font-family:var(--en);font-weight:var(--english-weight);font-synthesis:none}
+#app .head h2:lang(zh-CN),#page-days .days-entry span,#page-reading summary{font-family:var(--cn)}
+.page .head .iconbtn[aria-label="返回"]{width:44px;height:44px;min-width:44px;border-radius:50%;font-size:30px}
+.page .head .iconbtn[aria-label="返回"] svg{width:24px;height:24px}
+.days-intro{display:grid;justify-items:center;gap:6px;margin:clamp(24px,6vh,66px) 0 clamp(28px,5vh,60px)}
+#daysCount{font:italic 300 clamp(38px,7vh,66px)/1.12 var(--num)}
+#daysSince,.brand-note{font:italic 15px/1.5 var(--en);letter-spacing:.08em;color:var(--sub);text-align:center}
+.brand-note{margin:clamp(14px,3vh,30px) 0}
+.days-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:530px;margin:0 auto}
+.days-entry{min-height:clamp(72px,10vh,98px);display:grid;align-content:center;gap:5px;transition:transform .19s cubic-bezier(.22,1.3,.35,1)}
+.days-entry span{font-size:17px;letter-spacing:.08em}
+.days-entry em{font-size:16px;line-height:1.2;color:var(--sub)}
+.days-entry:active{transform:scale(.97)}
+#readingList{margin-top:24px}
+#readingList details{padding:16px 0;border-bottom:1px solid var(--line)}
+#readingList summary{font-size:18px;cursor:pointer}
+#readingList summary small{display:block;font-size:13px;color:var(--sub)}
+#readingList p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+#materialPanel{position:fixed;z-index:151;right:max(10px,env(safe-area-inset-right));bottom:calc(var(--nav) + 14px);
+ width:min(355px,calc(100vw - 24px));max-height:52vh;max-height:52dvh;overflow:auto;overscroll-behavior:contain;
+ padding:10px 14px;color:var(--ink);background:color-mix(in srgb,var(--bg) 88%,transparent);
+ border:1px solid var(--line);border-radius:var(--gm-tool-radius,22px);font:14px/1.5 var(--cn)}
+#materialPanel[hidden],#materialPanel.folded section{display:none}
+#materialPanel.folded{width:auto}
+#materialPanel header,#materialPanel nav,.material-actions,#materialPanel label{display:flex;align-items:center;gap:8px}
+#materialPanel header{justify-content:space-between}
+#materialPanel b{font:500 20px var(--en)}
+#materialPanel button{padding:8px 6px;color:inherit}
+#materialPanel label{justify-content:space-between;padding:4px 0}
+#materialPanel input[type=range]{width:38%;margin-left:auto}#materialPanel output{min-width:2em}
+#materialPanel summary{padding:10px 0;cursor:pointer}
+.material-actions{flex-wrap:wrap;border-top:1px solid var(--line)}
+#materialPanel nav button,#materialSave{text-decoration:underline;text-underline-offset:4px}
+#app .days-entry,#app .page .card.glass,#app .sec.me-go{--corner:var(--gm-card-radius);--depth:var(--gm-card-shadow);--shine:var(--gm-card-shine)}
+#app #page-home .home-links button{--corner:var(--gm-home-radius);--depth:var(--gm-home-shadow);--shine:var(--gm-home-shine)}
+#app #tabbar{border-radius:var(--gm-base-radius);box-shadow:0 3px 10px rgba(18,22,26,var(--gm-base-shadow))}
+#app #tabbar #lensGeometry{border-radius:var(--gm-idle-radius)}
+#app #tabbar:not([data-lens-state=idle]) #lensGeometry{border-radius:var(--gm-moving-radius)}
+#app :is(.days-entry,.card.glass,.sec.me-go),#app #page-home .home-links button{
+ border-radius:var(--corner,24px);box-shadow:0 3px 12px rgba(22,21,24,var(--depth,.07));}
+html[data-optics=gl] #app :is(.days-entry,.card.glass,.sec.me-go){background:transparent;border-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-optics=gl] #app #tabbar{box-shadow:0 3px 12px rgba(18,22,26,var(--gm-base-shadow));border-color:transparent}
+#sheet .sh-group,.modal .mbox{border-radius:var(--gm-tool-radius,22px);box-shadow:0 6px 20px rgba(22,21,24,var(--gm-tool-shadow,.07))}
+@media(prefers-reduced-motion:reduce){#tabbar #lensGeometry,.days-entry{transition:none}.days-entry:active{transform:none}#tabbar #lensGeometry{transform:translateX(var(--lens-x))}}
+#materialPanel,.sh-group,.mbox{isolation:isolate}
+.sh-group,.mbox{position:relative}
+.gm-projection{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none;z-index:-1;opacity:.58}
+html[data-optics=css] .gm-projection{display:none}
+#app .head em,#app .sec h3 em{font:italic var(--english-weight) 15px/1.45 var(--en);font-synthesis:none}
+
+html[data-optics=css] #app #page-home .home-links button{--fallback-alpha:var(--gm-home-alpha);--fallback-shadow:var(--gm-home-shadow);--fallback-radius:var(--gm-home-radius);--fallback-shine:var(--gm-home-shine);--fallback-edge:var(--gm-home-edge);--fallback-blur:var(--gm-home-blur);--fallback-width:var(--gm-home-width);--fallback-angle:var(--gm-home-angle);--fallback-tint:var(--gm-home-tint)}
+html[data-optics=css] #app :is(.days-entry,.card.glass,.sec.me-go){--fallback-alpha:var(--gm-card-alpha);--fallback-shadow:var(--gm-card-shadow);--fallback-radius:var(--gm-card-radius);--fallback-shine:var(--gm-card-shine);--fallback-edge:var(--gm-card-edge);--fallback-blur:var(--gm-card-blur);--fallback-width:var(--gm-card-width);--fallback-angle:var(--gm-card-angle);--fallback-tint:var(--gm-card-tint)}
+html[data-optics=css] #app #tabbar{--fallback-alpha:var(--gm-base-alpha);--fallback-shadow:var(--gm-base-shadow);--fallback-radius:var(--gm-base-radius);--fallback-shine:var(--gm-base-shine);--fallback-edge:var(--gm-base-edge);--fallback-blur:var(--gm-base-blur);--fallback-width:var(--gm-base-width);--fallback-angle:var(--gm-base-angle);--fallback-tint:var(--gm-base-tint)}
+html[data-optics=css] #app #tabbar::before{--fallback-alpha:var(--gm-idle-alpha);--fallback-shadow:var(--gm-idle-shadow);--fallback-radius:var(--gm-idle-radius);--fallback-shine:var(--gm-idle-shine);--fallback-edge:var(--gm-idle-edge);--fallback-blur:var(--gm-idle-blur);--fallback-width:var(--gm-idle-width);--fallback-angle:var(--gm-idle-angle);--fallback-tint:var(--gm-idle-tint)}
+html[data-optics=css] #app #tabbar:not([data-lens-state=idle])::before{--fallback-alpha:var(--gm-moving-alpha);--fallback-shadow:var(--gm-moving-shadow);--fallback-radius:var(--gm-moving-radius);--fallback-shine:var(--gm-moving-shine);--fallback-edge:var(--gm-moving-edge);--fallback-blur:var(--gm-moving-blur);--fallback-width:var(--gm-moving-width);--fallback-angle:var(--gm-moving-angle);--fallback-tint:var(--gm-moving-tint)}
+html[data-optics=css] :is(#app .head [aria-label="返回"],#sheet .sh-group,.modal .mbox,#materialPanel){--fallback-alpha:var(--gm-tool-alpha);--fallback-shadow:var(--gm-tool-shadow);--fallback-radius:var(--gm-tool-radius);--fallback-shine:var(--gm-tool-shine);--fallback-edge:var(--gm-tool-edge);--fallback-blur:var(--gm-tool-blur);--fallback-width:var(--gm-tool-width);--fallback-angle:var(--gm-tool-angle);--fallback-tint:var(--gm-tool-tint)}
+html[data-optics=css] #app #page-home .home-links button,
+html[data-optics=css] #app :is(.days-entry,.card.glass,.sec.me-go),
+html[data-optics=css] #app #tabbar,
+html[data-optics=css] #app #tabbar::before,
+html[data-optics=css] #app #tabbar:not([data-lens-state=idle])::before,
+html[data-optics=css] :is(#app .head [aria-label="返回"],#sheet .sh-group,.modal .mbox,#materialPanel){
+ border-radius:var(--fallback-radius);border:1px solid rgba(115,114,120,calc(var(--fallback-edge)*var(--fallback-alpha)));
+ background:linear-gradient(var(--fallback-angle),rgba(255,255,255,calc(var(--fallback-shine)*var(--fallback-alpha))),transparent 32%),rgba(120,137,151,var(--fallback-tint));
+ box-shadow:inset 0 var(--fallback-width) 1px rgba(255,255,255,calc(var(--fallback-shine)*var(--fallback-alpha))),0 3px 12px rgba(30,25,29,var(--fallback-shadow));
+ -webkit-backdrop-filter:blur(var(--fallback-blur));backdrop-filter:blur(var(--fallback-blur))}
+html[data-optics=css] #materialPanel{background-color:color-mix(in srgb,var(--bg) 91%,transparent)}
+html[data-surface-tone=dark] :is(#page-home,#tabbar,#page-days,#page-reading,#page-anniv,#page-cal,#page-diary,#page-dycal,#page-wish,#page-review,#page-rv,#page-library,#page-shelf,#page-more,#page-me,#materialPanel){
+ --ink:#f2ece6;--sub:#d2c8c4;--line:#e8dcd82b;color:var(--ink)}
+html[data-surface-tone=light] :is(#page-days,#page-reading){--ink:#372f30;--sub:#60585a;color:var(--ink)}
+html[data-surface-tone=dark] #materialPanel{background-color:rgba(37,42,50,.96);color-scheme:dark}
+#materialPanel{overflow:hidden;display:flex;flex-direction:column}
+#materialPanel header{flex:none;gap:6px}
+#materialPanel section{min-height:0;overflow:auto;overscroll-behavior:contain}
+#materialPanel .gm-projection{opacity:.22}
+#materialPanel[hidden]{display:none}

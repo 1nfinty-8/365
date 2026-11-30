@@ -8,7 +8,7 @@
   const dialog=document.createElement('dialog');dialog.id='proof';dialog.setAttribute('aria-labelledby','proofTitle');
   dialog.innerHTML=`<header><h2 id="proofTitle">Typography Lab</h2><button id="proofClose">返回首页</button></header>
     <div class="proofControls">
-    <label>首页壁纸 <select id="proofWall"><option value="">当前背景</option><option value="light">浅色</option><option value="dark">深色</option><option value="stripes">高对比条纹</option><option value="sample">复杂壁纸 · 样图</option><option value="custom" disabled>本地图片</option></select></label>
+    <label>首页壁纸 <select id="proofWall"><option value="">当前背景</option><option value="light">浅色</option><option value="dark">深色</option><option value="solid">纯色</option><option value="stripes">高对比条纹</option><option value="sample">复杂壁纸 · 样图</option><option value="custom" disabled>本地图片</option></select></label>
     <label>本地壁纸 <input type="file" accept="image/*" id="proofImage"></label>
     <label>光学模式 <select id="opticsMode"><option value="gl">WebGL</option><option value="css">CSS 对照</option></select></label><output id="opticsStatus"></output>
     <label>数字排版 <select id="digitVersion"><option value="original">原版 64d6908 · 当前默认</option><option value="r2">上一轮 6a0eea8</option></select></label><label>首页字体 <select id="proofFont"><option value="">原版系统衬线</option></select></label>
@@ -96,6 +96,10 @@
   opener.onclick=()=>{samples();dialog.showModal()};
   find('proofClose').onclick=()=>{dialog.close();go('home')};
   const params=new URLSearchParams(location.search);
-  if(['light','dark','sample','stripes'].includes(params.get('wall'))){wall.value=params.get('wall');wall.onchange()}
+  const renderer=find('opticsMode');renderer.value=params.get('renderer')==='css'?'css':'gl';
+  renderer.onchange=()=>document.dispatchEvent(new CustomEvent('glass-renderer',{detail:renderer.value}));
+  find('opticsStatus').textContent='实际渲染 · '+(document.documentElement.dataset.optics||'初始化中');
+
+  if(['light','dark','sample','stripes','solid'].includes(params.get('wall'))){wall.value=params.get('wall');wall.onchange()}
   if(params.has('typeLab'))opener.click();
 })();

@@ -556,6 +556,37 @@ HOOKS.context.push(()=>{
   const q=pt?quotes(pt,'me').slice(-2):[];
   return `【她在读】她最近在图书馆读${s.src?'':'你们一起写的'}《${s.title}》，读到第 ${c+1} ${U(s)}${pt?.title?'「'+pt.title+'」':''}。${q.length?'她划了：'+q.map(x=>'「'+x.slice(0,50)+'」').join('、')+'。':''}可以自然地聊起，不用每句都提。`});
 
+// The public retrospective reads existing annotations on demand, with no generation or writes.
+function readingBooks(){
+  return all().filter(s=>(s.src||s.secretSource===false)&&!s.sx&&!s.secretSource&&
+    (s.readAt||getPos(s.id)||s.parts.some(p=>arr(p.marks).length||arr(p.after).length||arr(p.notes).length)));
+}
+function readingList(){
+  const list=$('#readingList');list.replaceChildren();
+  for(const book of readingBooks()){
+    const details=document.createElement('details'),summary=document.createElement('summary');
+    summary.textContent=book.title;
+    const info=document.createElement('small');
+    info.textContent=[book.author,book.readAt?'最近阅读 '+fmtDate(book.readAt):'',getPos(book.id)?pctOf(book)+'%':''].filter(Boolean).join(' · ');
+    summary.append(info);details.append(summary);list.append(details);
+    details.ontoggle=()=>{
+      if(!details.open||details.children.length>1)return;
+      const body=document.createElement('div');details.append(body);
+      for(const [i,part] of book.parts.entries()){
+        const records=[...quotes(part,'me').map(text=>'划线 · '+text),...quotes(part,'him').map(text=>'他的划线 · '+text),
+          ...arr(part.notes).map(x=>(x.who==='me'?'我的批注':'他的批注')+' · '+x.text),
+          ...arr(part.after).map(x=>(x.who==='me'?'我的读后感':'他的读后感')+' · '+x.text)];
+        if(!records.length)continue;
+        const heading=document.createElement('h3');heading.textContent=part.title||'第 '+(i+1)+' '+U(book);body.append(heading);
+        for(const text of records){const line=document.createElement('p');line.textContent=text;body.append(line)}
+      }
+      const open=document.createElement('button');open.className='pill ghost';open.textContent='打开作品';
+      open.onclick=()=>{go('library');showBook(book)};body.append(open);
+    };
+  }
+  if(!list.children.length)list.textContent='共读记录会出现在这里。';
+}
+HOOKS.page.push(name=>{if(name==='reading')readingList()});
 HOOKS.ready.push(render);
 HOOKS.page.push(n=>{
   if(n!=='secret')$('#lbImp').classList.remove('show');

@@ -39,7 +39,7 @@ for name in files:
         s = s[:pos] + f'<meta http-equiv="Content-Security-Policy" content="{policy}"><script>{guard}</script><script src="mock.js"></script>' + s[pos:]
     if name == "index.html":
         s = s.replace('</head>', '<link rel="stylesheet" href="lab/proof.css"></head>')
-        s = s.replace('</body>', '<script src="lab/proof.js"></script><script src="lab/optics-engine.js"></script><script src="lab/home-optics.js"></script></body>')
+        s = s.replace('</body>', '<script src="lab/proof.js"></script></body>')
     if name == "push.js":
         s = s.replace("async function enable(){", "async function enable(){S.pushOn=true;status();return toast('模拟推送已开启');")
     if name == "manifest.json":
@@ -60,7 +60,7 @@ if host:
     from html import escape
     links = {'home': '', 'light': '?wall=light', 'dark': '?wall=dark',
              'wallpaper': '?wall=sample', 'stripes-gl': '?wall=stripes&renderer=gl',
-             'stripes-css': '?wall=stripes&renderer=css', 'settings': '?typeLab=1'}
+             'stripes-css': '?wall=stripes&renderer=css', 'settings': '?typeLab=1', 'days': '?labPage=days', 'solid': '?wall=solid'}
     (OUT / 'open').mkdir(exist_ok=True)
     for name, query in links.items():
         url = escape(origins[0] + '/' + query, quote=True)

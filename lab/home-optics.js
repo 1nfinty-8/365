@@ -1,4 +1,4 @@
-// Preview-only adapter. No application data access: the wallpaper comes from the painted background.
+// Shared application adapter. No application data access: the wallpaper comes from the painted background.
 (()=>{
   const home=document.querySelector('#page-home'),bg=document.querySelector('#bg'),bar=document.querySelector('#tabbar');
   const layer=document.createElement('div');layer.id='opticalScene';
@@ -6,25 +6,34 @@
   source.id='wallSourceCanvas';output.id='surfaceCanvas';layer.append(source,output);
   document.querySelector('#app').before(layer);layer.setAttribute('aria-hidden','true');
   const lens=document.createElement('span');lens.id='lensGeometry';lens.setAttribute('aria-hidden','true');bar.prepend(lens);
-  const badge=document.createElement('small');badge.id='opticalMode';home.querySelector('.top .tsp').replaceWith(badge);
   const ctx=source.getContext('2d');
-  const slots=[...home.querySelectorAll('.home-links button')];
-  let image=null,src='',engine=null,alive=true;
-  // Independent optical gains for dock, resting lens, and moving lens.
-  const baseline={refract:26,wobble:15,edge:25,shine:13,phase:0,radius:37,tint:0,blur:0};
-  const panel=document.createElement('details');panel.innerHTML='<summary>WebGL · 光学参数</summary>';
-  document.querySelector('#proofSamples').before(panel);
-  for(const [key,label,max] of [['refract','折射',60],['wobble','内部扰动',40],['edge','边缘宽度',60],['shine','高光',40],['tint','染色 %',15],['blur','采样模糊 px',4]]){
-    const row=document.createElement('label'),slider=document.createElement('input'),value=document.createElement('output');
-    slider.type='range';slider.min=0;slider.max=max;slider.value=baseline[key];value.value=slider.value;
-    slider.oninput=()=>{baseline[key]=Number(slider.value);value.value=slider.value;engine.animate(0)};
-    row.append(label,slider,value);panel.append(row);
-  }
+  let image=null,src='',engine=null,alive=true,pressed=null,complexity=0;
+  const visible=node=>node&&node.getClientRects().length;
+  const projections=new WeakMap();
   const surfaces=()=>{
-    const state=bar.dataset.lensState;
-    const gain=({idle:.55,pressed:1.05,dragging:1.55,settling:.85,cancelled:.75})[state]||.55;
-    const dynamic={...baseline,phase:matchMedia('(prefers-reduced-motion: reduce)').matches?0:lens.getBoundingClientRect().left*.012};
-    return [...slots.map(node=>({node,gain:.82,material:baseline})),{node:bar,gain:.36,material:baseline},{node:lens,gain,material:dynamic}];
+    const state=bar.dataset.lensState,groups=GlassMaterial.groups;
+    const result=[];
+    function put(node,id,feedback=1){
+      if(!visible(node))return;
+      const rect=node.getBoundingClientRect();
+      if(rect.bottom<0||rect.top>innerHeight)return;
+      const phase=id==='moving'&&!matchMedia('(prefers-reduced-motion: reduce)').matches?rect.left*.012:0;
+      let projection=null;
+      if(id==='tool'&&node.matches('#materialPanel,.sh-group,.mbox')){
+        projection=projections.get(node);
+        if(!projection){projection=document.createElement('canvas');projection.className='gm-projection';
+          projection.setAttribute('aria-hidden','true');node.prepend(projection);projections.set(node,projection)}
+      }
+      result.push({node,projection,gain:feedback*(1-.40*complexity),material:{...groups[id],phase}});
+    }
+    const page=document.querySelector('.page.active');
+    page?.querySelectorAll('.home-links button,.days-entry,.card.glass,.sec.me-go,.head [aria-label="返回"]').forEach(node=>{
+      const id=node.closest('.home-links')?'home':node.matches('.head button')?'tool':'card';
+      put(node,id,node===pressed?1.22:1);
+    });
+    put(bar,'base');put(lens,state==='idle'?'idle':'moving');
+    for(const node of document.querySelectorAll('#sheet.show .sh-group,.modal.show .mbox,#materialPanel:not([hidden])'))put(node,'tool');
+    return result;
   };
   function paint(){
     const r=source.getBoundingClientRect(),pixel=Math.min(1.5,devicePixelRatio,2048/Math.max(1,r.width,r.height));
@@ -37,9 +46,11 @@
       if(url){const img=new Image();img.onload=()=>{if(src===url&&alive){image=img;engine.refresh()}};img.src=url}
     }
     const dark=kind==='dark'||(!kind&&document.documentElement.classList.contains('dk'));
+    let onDark=dark;
     const gradient=ctx.createLinearGradient(0,0,w*.86,h);
     for(const [at,color] of (dark?[[0,'#334356'],[.5,'#1b293b'],[1,'#101824']]:[[0,'#fcfaf4'],[.54,'#eee8e1'],[1,'#e0dcd6']]))gradient.addColorStop(at,color);
-    ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
+    ctx.fillStyle=kind==='solid'?'#e9e5df':gradient;ctx.fillRect(0,0,w,h);
+    complexity=kind==='stripes'?1:0;
     if(kind==='stripes'){
       ctx.fillStyle='#eeeae1';ctx.fillRect(0,0,w,h);ctx.fillStyle='#282e38';
       ctx.save();ctx.scale(pixel,pixel);ctx.rotate(-.22);
@@ -52,33 +63,45 @@
       const offset=(position,space)=>position.endsWith('%')?space*parseFloat(position)/100:parseFloat(position)*pixel||0;
       ctx.drawImage(image,offset(style.backgroundPositionX,w-iw),offset(style.backgroundPositionY,h-ih),iw,ih);
       if(!kind){ctx.fillStyle=getComputedStyle(document.querySelector('#mask')).backgroundColor;ctx.fillRect(0,0,w,h)}
+      const thumb=document.createElement('canvas');thumb.width=thumb.height=24;
+      const probe=thumb.getContext('2d');probe.drawImage(source,0,0,24,24);
+      const data=probe.getImageData(0,0,24,24).data;let variation=0;
+      for(let i=4;i<data.length;i+=4)variation+=Math.abs(data[i]-data[i-4])+Math.abs(data[i+1]-data[i-3]);
+      complexity=Math.min(1,variation/(24*24*48));
+      let luminance=0;
+      for(let i=0;i<data.length;i+=4)luminance+=.2126*data[i]+.7152*data[i+1]+.0722*data[i+2];
+      onDark=luminance/(24*24)<142;
     }
+    document.documentElement.dataset.surfaceTone=onDark?'dark':'light';
   }
-  const active=()=>home.classList.contains('active');
-  engine=createOptics(output,{wall:{source,home,paint},surfaces,active,onMode(mode){
-    badge.textContent=mode.startsWith('WebGL')?'WebGL':'CSS';
-    badge.title=mode;document.querySelector('#opticsStatus').textContent='首页实际渲染 · '+mode;
-    document.documentElement.dataset.optics=mode==='WebGL'?'gl':'css';
+  const active=()=>true;
+  let useGL=new URLSearchParams(location.search).get('renderer')!=='css';
+  const app=document.querySelector('#app');
+  engine=createOptics(output,{wall:{source,home:app,paint},surfaces,active,onMode(mode){
+    GlassMaterial.setMode(mode);document.documentElement.dataset.optics=mode==='WebGL'?'gl':'css';
+    const status=document.querySelector('#opticsStatus');if(status)status.textContent='实际渲染 · '+mode;
   }});
-  const modeSelect=document.querySelector('#opticsMode');
-  modeSelect.value=new URLSearchParams(location.search).get('renderer')==='css'?'css':'gl';
-  modeSelect.onchange=()=>engine.setMode(modeSelect.value==='gl');
-  function page(){layer.hidden=!active();if(active)modeSelect.onchange()}
-  HOOKS.page.push(page);page();
+  document.addEventListener('glass-renderer',event=>{useGL=event.detail==='gl';engine.setMode(useGL)});
+  document.addEventListener('glass-material-change',()=>engine.animate(0));
+  document.addEventListener('pointerdown',event=>{pressed=event.target.closest('.days-entry,.home-links button');if(pressed)engine.animate(180)},true);
+  for(const type of ['pointerup','pointercancel'])document.addEventListener(type,()=>{if(pressed){pressed=null;engine.animate(200)}},true);
+  HOOKS.page.push(()=>engine.animate(280));engine.setMode(useGL);
   const wallObserver=new MutationObserver(()=>engine.refresh());
   wallObserver.observe(document.documentElement,{attributes:true,attributeFilter:['class','data-wall','data-proof-wall','style']});
   wallObserver.observe(bg,{attributes:true,attributeFilter:['style']});
   const motion=new MutationObserver(()=>engine.animate(parseFloat(getComputedStyle(bar).getPropertyValue('--snap-ms'))+40));
   motion.observe(bar,{attributes:true,attributeFilter:['style','data-lens-state']});
-  const layout=new ResizeObserver(()=>engine.refresh());layout.observe(home);slots.forEach(node=>layout.observe(node));
+  const layout=new ResizeObserver(()=>engine.refresh());layout.observe(app);layout.observe(document.querySelector('#materialPanel'));
   const sizes=new ResizeObserver(()=>engine.animate(40));sizes.observe(home.querySelector('.wrap'));sizes.observe(bar);
   const changes=new MutationObserver(()=>engine.animate(0));
-  changes.observe(home,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['style','data-digit-version']});
+  changes.observe(app,{subtree:true,childList:true,attributes:true,attributeFilter:['class','data-digit-version']});
+  const layerChanges=new MutationObserver(()=>engine.animate(240));
+  for(const el of document.querySelectorAll('#sheet,.modal,#materialPanel'))layerChanges.observe(el,{attributes:true,attributeFilter:['class','hidden']});
   const fontDone=()=>engine.refresh();
   document.fonts.addEventListener('loadingdone',fontDone);
   window.addEventListener('pagehide',event=>{
     if(event.persisted)return;
-    alive=false;changes.disconnect();document.fonts.removeEventListener('loadingdone',fontDone);motion.disconnect();layout.disconnect();sizes.disconnect();wallObserver.disconnect();engine.dispose();
+    alive=false;layerChanges.disconnect();changes.disconnect();document.fonts.removeEventListener('loadingdone',fontDone);motion.disconnect();layout.disconnect();sizes.disconnect();wallObserver.disconnect();engine.dispose();
   });
   window.addEventListener('pageshow',()=>engine.refresh());
 })();
