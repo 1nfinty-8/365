@@ -20,7 +20,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.evaluate(async()=>{
    DATA.chat.push({role:'user',text:'合成新增消息',t:Math.max(...DATA.chat.map(m=>m.t))+1});
    await saveData('chat');
-   
+
    window.fetch=async()=>new Response(JSON.stringify({choices:[{message:{content:'无效返回'}}]}));
  });
  await run();

@@ -250,7 +250,7 @@ function curve(m){
 }
 HOOKS.ready.push(()=>{
   if(!Array.isArray(DATA.memory))DATA.memory=[];if(!Array.isArray(DATA.mcand))DATA.mcand=[];
-  
+
   ready=true;render();return decay()});
 document.addEventListener('visibilitychange',()=>{if(ready&&!document.hidden){decay();render()}});
 HOOKS.refresh.push(render);
