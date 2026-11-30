@@ -27,7 +27,10 @@ const {chromium}=require('playwright');
     await page.evaluate(()=>go('chat'));await page.locator('#chatInput').fill('合成草稿');
     await page.waitForFunction(async()=>await DB.get('chatComposerDraft')==='合成草稿');
     await page.reload();await page.waitForFunction(()=>document.querySelector('#chatInput').value==='合成草稿');
-    console.log('Chat draft survived reload');
+    await page.evaluate(()=>go('chat'));await page.locator('#msgs .bubble').first().click();
+    await page.getByRole('button',{name:'删除这条',exact:true}).click();await page.locator('.chat-undo button').click();
+    assert(await page.locator('#msgs .bubble').count()>0);
+    console.log('Chat draft survived reload and message deletion was undone');
     console.log('Synthetic PIN setup, unlock, relock, erase, cancel and category confirm/cancel passed');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
