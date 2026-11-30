@@ -218,7 +218,7 @@ HOOKS.context.push(()=>lastTodo&&Date.now()-lastTodo.t<10*6e4?`【todo】你刚�
 
 /* ---------- 用进废退：每天一次 ---------- */
 function accrue(m,now){
-  if(tier(m)==='core'||m.unresolved&&!m.resolved)return false;
+  if(['secret','dream'].includes(m.source)||tier(m)==='core'||m.unresolved&&!m.resolved)return false;
   const legacy=Date.parse(localStorage.getItem('365-memdecay')||'')||0;
   const base=m.decayAt??Math.max(legacy,m.lastHit||0,m.t||now);
   const days=Math.floor((now-base)/DAY);if(days<1)return false;

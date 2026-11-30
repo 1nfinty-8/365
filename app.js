@@ -97,6 +97,8 @@ async function commitBatch(key,batch,changes,draining=false){
       const disk=last.result||[];
       const omitId=(k,v)=>k==='batchId'?undefined:v;
       if(JSON.stringify(disk,omitId)!==JSON.stringify(chat,omitId))return tx.abort();
+      // A competing summarizer may already have assigned IDs for the same rows.
+      if(disk.some((m,i)=>m.batchId&&m.batchId!==chat[i].batchId))return tx.abort();
       store.put(chat,'chat');
       for(const [k,v] of Object.entries(entries))store.put(strip(v),k);
     }catch{tx.abort()}
