@@ -46,7 +46,7 @@ function mk(o){const t=Date.now();return {decayAt:t,history:[{at:t,type:'形成'
 function item(m){const un=m.unresolved&&!m.resolved;
   return `<div class="mm-item glass${on(m)?'':' off'}" data-mm="${m.id}"><div class="mm-l"><div class="mm-text">${un?'<b class="mm-un">未完成</b>':''}${esc(m.text)}</div>
   <div class="mm-meta">${lname(tier(m))} · ${dotDate(new Date(m.t))}${m.src==='him'?' · '+esc(S.hisName)+'记的':''}${m.layer==='short'&&m.exp&&!m.resolved?' · '+Math.max(0,Math.ceil((m.exp-Date.now())/DAY))+' 天后忘记':''}${m.resolved?' · 已解决':''}</div></div>
-  ${curve(m)}<button class="mm-sw${on(m)?' on':''}" data-mmsw="${m.id}" aria-label="开关"></button></div>`}
+  <details data-curve><summary>Memory Curve</summary></details><button class="mm-sw${on(m)?' on':''}" data-mmsw="${m.id}" aria-label="开关"></button></div>`}
 function cand(c){return `<div class="mm-item glass" data-mc="${c.id}"><div class="mm-l"><div class="mm-text">${esc(c.text)}</div>
   <div class="mm-meta">${lname(c.layer)}${c.unresolved?' · 未完成':''} · ${esc(S.hisName)}拿不准，要你点头</div>
   <div class="mm-cb"><button class="pill" data-mca="ok">记住</button><button class="pill ghost" data-mca="no">不要</button></div></div></div>`}
@@ -83,12 +83,18 @@ function openForm(m){editing=m||null;$('#mmTitle').textContent=m?'改一改':'�
 $('#mmAdd').onclick=()=>openForm();
 $('#mmSave').onclick=async()=>{const text=$('#mmText').value.trim();if(!text)return toast('写一句要记住的事');
   const un=$('#mmUn').checked,was=editing;
+  if(was&&(tier(was)!==layer||!!was.unresolved!==un)){was.decayAt=Date.now();event({...was,layer,history:was.history??=[]},'手动调整',was.decayAt)}
   if(was)Object.assign(was,{text,layer,unresolved:un,exp:layer==='short'?(was.exp||Date.now()+30*DAY):null});
   else DATA.memory.push(mk({text,layer,unresolved:un,src:'me'}));
   Object.assign(was||DATA.memory.at(-1),{nature:$('#memNature').value,scopes:[...$$('#memScopes input:checked')].map(el=>el.value)});
   await save();closeModal('mmModal');render();toast(was?'改好了':'记住了 ♡')};
 
 /* ---------- 列表操作 ---------- */
+$('#mmList').addEventListener('toggle',e=>{
+  const d=e.target;if(!d.matches('[data-curve]')||!d.open||d.children.length>1)return;
+  const m=DATA.memory.find(x=>x.id===d.closest('[data-mm]').dataset.mm);
+  if(m)d.insertAdjacentHTML('beforeend',curve(m));
+},true);
 $('#mmList').onclick=async e=>{
   if(e.target.closest('details'))return;
   const s=e.target.closest('[data-mmsw]');
@@ -103,7 +109,7 @@ $('#mmList').onclick=async e=>{
   const m=DATA.memory.find(x=>x.id===c.dataset.mm);if(!m)return;
   const acts=[['编辑',()=>openForm(m)]];
   LAY.filter(x=>x[0]!==m.layer).forEach(([k,n])=>acts.push([`移到${n}`,async()=>{m.layer=k;m.decayAt=Date.now();event(m,'手动更改层级',m.decayAt);m.exp=k==='short'?Date.now()+30*DAY:null;await save();render()}]));
-  if(m.unresolved)acts.push([m.resolved?'标回没完成':'标为已解决',async()=>{m.resolved=!m.resolved;m.resolvedAt=m.resolved?Date.now():null;await save();render();toast(m.resolved?'解决了 ♡':'标回去了')}]);
+  if(m.unresolved)acts.push([m.resolved?'标回没完成':'标为已解决',async()=>{m.decayAt=Date.now();m.resolved=!m.resolved;m.resolvedAt=m.resolved?Date.now():null;await save();render();toast(m.resolved?'解决了 ♡':'标回去了')}]);
   else acts.push(['标成还没完成的事',async()=>{m.unresolved=true;m.resolved=false;await save();render()}]);
   acts.push(['复制',()=>navigator.clipboard?.writeText(m.text).then(()=>toast('已复制'))],
     ['删除这条记忆',async()=>{if(!confirm('删除这条记忆？'))return;DATA.memory=DATA.memory.filter(x=>x!==m);await save();render()}]);
@@ -187,6 +193,9 @@ window.recordMemoryHits=async (ids,answer)=>{
     changed=true;
   }
   if(!changed)return;
+  await commitWeights(snapshot,next);
+};
+async function commitWeights(snapshot,next){
   const tx=DB.db.transaction('kv','readwrite'),store=tx.objectStore('kv'),read=store.get('memory');
   const wrote=await new Promise((resolve,reject)=>{
     let written=false;tx.oncomplete=()=>resolve(written);tx.onabort=()=>reject(tx.error);
@@ -194,7 +203,7 @@ window.recordMemoryHits=async (ids,answer)=>{
       store.put(next,'memory');written=true};
   });
   if(wrote&&JSON.stringify(strip(DATA.memory))===JSON.stringify(snapshot))DATA.memory=next;
-};
+}
 HOOKS.persona.push(({scene,hits})=>{
   const A=DATA.memory.filter(m=>readable(m,scene)),core=A.filter(m=>tier(m)==='core');
   const un=A.filter(m=>tier(m)!=='core'&&m.unresolved).sort((a,b)=>b.t-a.t).slice(0,4);
@@ -217,12 +226,27 @@ function accrue(m,now){
   m.weight=Math.max(floor,(m.weight??1)*factor**days);m.decayAt=base+days*DAY;
   event(m,'衰减 '+days+' 天',m.decayAt);return true;
 }
-async function decay(){let changed=false;for(const m of DATA.memory)if(accrue(m,Date.now()))changed=true;if(changed)await save()}
+async function decay(){
+  const snapshot=strip(DATA.memory),next=snapshot.map(m=>({...m,history:[...(m.history||[])]}));
+  let changed=false;for(const m of next)if(accrue(m,Date.now()))changed=true;
+  if(changed)await commitWeights(snapshot,next);
+}
 function curve(m){
-  const rows=m.history||[],points=rows.filter(x=>Number.isFinite(x.at)&&Number.isFinite(x.weight));
+  const rows=m.history||[],points=[];
+  for(const row of rows){
+    if(!Number.isFinite(row.at)||!Number.isFinite(row.weight))continue;
+    const prior=points.at(-1),days=Number(/^衰减 (\d+) 天$/.exec(row.type)?.[1]);
+    if(prior&&days>1){
+      const [factor,floor]=row.layer==='short'?[.95,.05]:[.995,.3];
+      // Sample the applied decay function; preserve endpoints on very long gaps.
+      const base=row.at-days*DAY,step=Math.max(1,Math.ceil(days/150));
+      for(let d=1;d<days;d+=step){const at=base+d*DAY;if(at>prior.at)points.push({at,weight:Math.max(floor,prior.weight*factor**d)})}
+    }
+    points.push(row);
+  }
   const x=t=>5+190*(t-points[0].at)/Math.max(1,points.at(-1).at-points[0].at);
   const graph=points.length>1?'<svg viewBox="0 0 200 52" role="img" aria-label="已记录强度变化"><polyline fill="none" stroke="currentColor" points="'+points.map(e=>x(e.at)+','+(50-46*e.weight)).join(' ')+'"/></svg>':'';
-  return '<details><summary>Memory Curve</summary>'+graph+'<p>形成 '+esc(fmtDate(m.t))+' · 强度 '+(m.weight??1).toFixed(2)+' · 回忆 '+(m.hits||0)+' 次 · 最近 '+(m.lastHit?esc(fmtDate(m.lastHit)):'无记录')+(expired(m)?' · 已归档':'')+'</p>'+(!rows.some(e=>e.type==='形成')?'旧记录缺少完整历史。':'')+rows.map(e=>'<div>'+esc(fmtDate(e.at))+' · '+esc(e.type)+' · '+esc(e.layer)+'</div>').join('')+'</details>';
+  return graph+'<p>形成 '+esc(fmtDate(m.t))+' · 强度 '+(m.weight??1).toFixed(2)+' · 回忆 '+(m.hits||0)+' 次 · 最近 '+(m.lastHit?esc(fmtDate(m.lastHit)):'无记录')+(expired(m)?' · 已归档':'')+'</p>'+(!rows.some(e=>e.type==='形成')?'旧记录缺少完整历史。':'')+rows.map(e=>'<div>'+esc(fmtDate(e.at))+' · '+esc(e.type)+' · '+esc(e.layer)+'</div>') .join('');
 }
 HOOKS.ready.push(()=>{
   if(!Array.isArray(DATA.memory))DATA.memory=[];if(!Array.isArray(DATA.mcand))DATA.mcand=[];
