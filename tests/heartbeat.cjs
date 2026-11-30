@@ -9,6 +9,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await page.locator('[data-pref=enabled]').check();await page.locator('[data-pref=start]').fill('00:00');await page.locator('[data-pref=end]').fill('00:00');
   await bell.click();assert.match(await bell.locator('..').innerText(),/模拟锁屏提示/);
   await page.locator('[data-pref=paused]').check();await bell.click();assert.match(await bell.locator('..').innerText(),/模拟已暂停/);
+  const sync=page.getByRole('button',{name:'取回合成任务回复'});
+  await sync.click();await sync.click();await page.getByText('这条合成回复已经取回。').waitFor();
+  assert.equal(await page.evaluate(async()=>(await DB.get('chat')).filter(m=>m.serverMessageId).length),1);
   await page.reload();assert(await page.locator('[data-pref=paused]').isChecked());
   console.log('Isolated bell settings, lock-screen privacy, pause and preference reload passed');
  }finally{await browser.close()}

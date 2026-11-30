@@ -52,7 +52,11 @@ class Handler(BaseHTTPRequestHandler):
 
 class Worker(HTTPServer):
     def service_actions(self):
-        self.jobs.expire(int(time.time()))
+        now = int(time.time())
+        self.jobs.expire(now)
+        self.jobs.tick(now, self.preferences,
+                       lambda matter: {"openMatter":matter, "lastContact":0},
+                       self.fixture_decision)
         job = self.jobs.db.execute("SELECT id FROM jobs WHERE state='waiting' ORDER BY rowid LIMIT 1").fetchone()
         if job and self.jobs.claim(job[0]):
             self.jobs.finish(job[0], "模拟后台已完成")
@@ -66,6 +70,9 @@ def serve(database, port=0):
     server.jobs = Jobs(database)
     server.jobs.recover()
     server.sent = []
+    server.preferences = dict(enabled=False,paused=False,zone="UTC",quiet=(22,7),
+                              frequency="natural",notifications=False)
+    server.fixture_decision = lambda context: {"action":"skip"}
     return server
 
 
