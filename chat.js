@@ -233,8 +233,27 @@ function menu(i,el){
       m.voice.tx=v.trim();m.text=vlabel(m.voice.dur,m.voice.tx);await save();render()}]);
     acts.push([S.voiceAsr===false?'打开自动转文字':'关闭自动转文字',()=>{S.voiceAsr=S.voiceAsr===false;saveSettings();toast(S.voiceAsr?'自动转文字打开了':'自动转文字关掉了')}])}
   if(m.role==='model'&&!busy&&DATA.chat.slice(i).every(x=>x.role==='model'))acts.push(['让他重新说',reroll]);
-  acts.push(['删除这条',async()=>{if(m.voice&&playId===m.voice.id)stopV();const x=DATA.chat.splice(i,1)[0];await save();await IMG.del(x?.images);if(x?.voice)await IMG.del([x.voice.id]);render()}]);
+  acts.push(['删除这条',()=>stageRemoval(m)]);
   sheet(acts)}
+
+// Delay destructive work until the undo window closes. Keep attachments intact
+// during the grace period and resolve the message by object, even if indices shift.
+function stageRemoval(message){
+  const bar=document.createElement('aside');bar.className='chat-undo glass';
+  bar.setAttribute('role','status');bar.textContent='即将删除这条消息 ';
+  const undo=document.createElement('button');undo.textContent='撤销';bar.append(undo);
+  document.querySelector('#page-chat').append(bar);
+  const timer=setTimeout(async()=>{
+    bar.remove();const index=DATA.chat.indexOf(message);if(index<0)return;
+    if(message.voice&&playId===message.voice.id)stopV();
+    DATA.chat.splice(index,1);
+    try{await save()}catch{DATA.chat.splice(index,0,message);render();toast('删除未保存');return}
+    render();
+    // Shared media can also belong to another message or another collection.
+    // Leave orphan reclamation to the existing reference-aware storage utilities.
+  },5000);
+  undo.onclick=()=>{clearTimeout(timer);bar.remove();toast('已保留消息')};
+}
 
 /* 长按任何一条都出菜单 */
 let lpT=null,lpFired=false;
