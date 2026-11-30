@@ -61,11 +61,20 @@ $('#rqX').addEventListener('pointerdown',e=>e.preventDefault());
 $('#rqX').onclick=clearQ;
 
 /* ---------- 显示 ---------- */
-function scrollChat(){const b=$('#msgs');requestAnimationFrame(()=>b.scrollTop=b.scrollHeight)}
+const messageList=$('#msgs');
+let followLatest=true;
+messageList.addEventListener('scroll',()=>{
+  if(messageList.clientHeight)followLatest=messageList.scrollHeight-messageList.clientHeight-messageList.scrollTop<48;
+},{passive:true});
 function needRetry(){const L=DATA.chat.at(-1);
   return !busy&&!typing&&!pendT&&!!L&&L.role==='user'&&!L.call&&!L.missed&&(failed||L.status==='read')}
 function render(){
   const box=$('#msgs'),C=DATA.chat;
+  const previousTop=box.scrollTop;
+  const follow=box.clientHeight?box.scrollHeight-box.clientHeight-previousTop<48:followLatest;
+  const edge=box.getBoundingClientRect().top;
+  const anchor=follow?null:[...box.querySelectorAll('.row[data-i]')].find(row=>row.getBoundingClientRect().bottom>edge);
+  const index=anchor?.dataset.i,offset=anchor?anchor.getBoundingClientRect().top-edge:0;
   if(!C.length&&!typing){box.innerHTML=`<div class="empty">和${esc(S.hisName)}说点什么吧</div>`;return}
   let lastUser=-1;for(let i=C.length-1;i>=0;i--)if(C[i].role==='user'){lastUser=i;break}
   const rt=needRetry();
@@ -91,8 +100,17 @@ function render(){
   }
   if(typing){const l=C.at(-1);h+=`<div class="row him${l&&l.role==='model'?'':' gs'}">${avatarHTML('him')}<div class="stack"><div class="bubble tail typing"><i></i><i></i><i></i></div></div></div>`}
   box.innerHTML=h;
-  box.querySelectorAll('img').forEach(i=>i.addEventListener('load',scrollChat,{once:true}));
-  IMG.hydrate(box);scrollChat()}
+  followLatest=follow;
+  if(follow)box.scrollTop=box.scrollHeight;
+  else{
+    box.scrollTop=previousTop;
+    const row=index!=null&&box.querySelector('.row[data-i="'+index+'"]');
+    if(row)box.scrollTop+=row.getBoundingClientRect().top-edge-offset;
+  }
+  box.querySelectorAll('img').forEach(img=>img.addEventListener('load',()=>{
+    if(followLatest&&box.clientHeight)box.scrollTop=box.scrollHeight;
+  },{once:true}));
+  IMG.hydrate(box)}
 function setTyping(on){typing=on;$('#status').textContent=on?'正在输入…':'';render()}
 function ctxMsgs(){const list=DATA.chat.slice(-S.ctx),n=list.length;
   return list.map((m,k)=>{let t=m.text||(m.images?.length?'（发了照片）':'');
@@ -191,7 +209,7 @@ async function playV(id){
   au.onended=stopV;au.play().catch(()=>{stopV();toast('播放不了这条语音')})}
 
 $('#chatInput').addEventListener('input',e=>{autoGrow(e.target);if(pendT){clearTimeout(pendT);pendT=setTimeout(fire,3500)}});
-$('#chatInput').addEventListener('focus',()=>setTimeout(scrollChat,400));
+
 $('#sendBtn').addEventListener('pointerdown',e=>e.preventDefault());
 $('#sendBtn').onclick=send;
 $('#micBtn').addEventListener('pointerdown',e=>e.preventDefault());

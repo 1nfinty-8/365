@@ -377,13 +377,30 @@ function fit(){
   const viewport=window.visualViewport;if(!viewport||viewport.scale!==1)return;
   const style=document.documentElement.style;
   const editing=document.activeElement?.matches('textarea,input:not([type=button]),[contenteditable=true]');
-  document.body.classList.toggle('kb',Boolean(editing&&innerHeight-viewport.height>100));
-  style.setProperty('--app-h',viewport.height+'px');style.setProperty('--app-top',viewport.offsetTop+'px');
+  const chat=$('#page-chat').classList.contains('active');
+  if(chat){
+    style.removeProperty('--app-h');style.removeProperty('--app-top');
+    const list=$('#msgs'),top=list.scrollTop;
+    const atEnd=list.scrollHeight-list.clientHeight-top<48;
+    const covered=Math.max(0,$('#app').getBoundingClientRect().bottom-viewport.height-viewport.offsetTop);
+    // Keep the inset through keyboard dismissal, including the frames after blur.
+    const open=covered>72&&(editing||document.body.classList.contains('chat-keyboard'));
+    document.body.classList.toggle('chat-keyboard',open);
+    document.body.classList.toggle('kb',open);
+    style.setProperty('--chat-covered',open?covered+'px':'0px');
+    list.scrollTop=atEnd?list.scrollHeight:top;
+  }else{
+    document.body.classList.remove('chat-keyboard');
+    document.body.classList.toggle('kb',Boolean(editing&&innerHeight-viewport.height>100));
+    style.setProperty('--app-h',viewport.height+'px');style.setProperty('--app-top',viewport.offsetTop+'px');
+  }
 }
 let fitFrame=0;
 function queueFit(){if(!fitFrame)fitFrame=requestAnimationFrame(()=>{fitFrame=0;fit()})}
 window.visualViewport?.addEventListener('resize',queueFit);
 window.visualViewport?.addEventListener('scroll',queueFit);
+HOOKS.page.push(queueFit);
+document.addEventListener('focusin',queueFit);
 document.addEventListener('focusout',queueFit);
 window.addEventListener('pageshow',queueFit);
 

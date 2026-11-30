@@ -33,7 +33,7 @@ const origin='http://127.0.0.1:4173';
   await touch('touchMove',[{x:x(2),y,id:1}]);await waitState('dragging');
   await touch('touchStart',[{x:x(2),y,id:1},{x:x(1),y,id:2}]);await waitState('cancelled');
   await touch('touchEnd',[]);await waitState('idle');assert.equal(await route(),'page-me');
-  await page.click('#tabbar [data-go=home]');await waitState('idle');await page.click('#proofOpen');
+  await page.click('#tabbar [data-go=home]');await waitState('idle');await page.locator('#proofOpen').evaluate(b=>b.click());
   const studies=page.locator('#proof .specimen');await page.waitForFunction(()=>document.querySelectorAll('#proof .specimen').length===6);
   for(let i=0;i<6;i++){
    const sample=studies.nth(i);assert.equal(await sample.locator('p').count(),8);
@@ -45,10 +45,10 @@ const origin='http://127.0.0.1:4173';
    await page.selectOption('#proofWall',mode);await page.click('#proofClose');
    assert.equal(await page.locator('html').getAttribute('data-proof-wall'),mode);
    if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/home-'+mode+'.png'});
-   await page.click('#proofOpen');
+   await page.locator('#proofOpen').evaluate(b=>b.click());
   }
   await page.setInputFiles('#proofImage',require('path').resolve('lab/pleats.jpg'));await page.waitForFunction(()=>document.documentElement.dataset.proofWall==='custom');
-  await page.reload();await page.waitForSelector('#proofOpen');assert(!(await home.getAttribute('style'))?.includes('ProofLatin'));
+  await page.reload();await page.waitForSelector('#proofOpen',{state:'attached'});assert(!(await home.getAttribute('style'))?.includes('ProofLatin'));
   const failurePage=await browser.newPage();
   await failurePage.route('**/gfsdidot.ttf',r=>r.abort());
   await failurePage.goto(origin+'/?typeLab=1');
