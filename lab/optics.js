@@ -8,20 +8,11 @@ function wallpaperOptics(stage,wall,lens){
   function init(){
     gl=gpu.getContext('webgl',{antialias:false,alpha:false,powerPreference:'low-power'});
     if(!gl)return false;
-    function compile(type,code){const shader=gl.createShader(type);gl.shaderSource(shader,code);gl.compileShader(shader);if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error('shader');return shader}
-    program=gl.createProgram();
-    gl.attachShader(program,compile(gl.VERTEX_SHADER,'attribute vec2 p; varying vec2 uv;void main(){uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}'));
-    gl.attachShader(program,compile(gl.FRAGMENT_SHADER,`precision mediump float;varying vec2 uv;uniform sampler2D wallTex;uniform vec4 rect;uniform float bend;
+    const pipe=wallpaperPipeline(gl,`precision mediump float;varying vec2 uv;uniform sampler2D wallTex;uniform vec4 rect;uniform float bend;
       void main(){vec2 q=vec2(uv.x,1.-uv.y);vec2 n=q*2.-1.;float edge=smoothstep(.30,1.,length(n));vec2 def=n*edge*bend*.075;
       vec2 at=rect.xy+(q-def)*rect.zw;vec2 rgb=def*rect.zw*.065;
-      gl_FragColor=vec4(texture2D(wallTex,at+rgb).r,texture2D(wallTex,at).g,texture2D(wallTex,at-rgb).b,1.);}`));
-    gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('link');
-    gl.useProgram(program);const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
-    const pos=gl.getAttribLocation(program,'p');gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
-    tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
-    for(const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE);
-    for(const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,key,gl.LINEAR);
+      gl_FragColor=vec4(texture2D(wallTex,at+rgb).r,texture2D(wallTex,at).g,texture2D(wallTex,at-rgb).b,1.);}`);
+    program=pipe.program;tex=pipe.texture;
     for(const key of ['rect','bend'])uniforms[key]=gl.getUniformLocation(program,key);
     return true;
   }

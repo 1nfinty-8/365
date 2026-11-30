@@ -349,10 +349,10 @@ html[data-wall="native"] #mask{background:none}
 #page-home .top{height:44px;flex:none}
 #page-home .brand{font:italic 15px var(--en);color:var(--sub);letter-spacing:.13em}
 #page-home .brand strong{font:inherit}
-#page-home #dayNum{margin-top:auto;font:400 clamp(78px,14vh,148px)/1 var(--num);letter-spacing:-.055em}
+#page-home #dayNum{margin-top:auto}
 #page-home .quote{margin:clamp(8px,2.4vh,26px) auto}
-.home-links{display:grid;gap:clamp(8px,1.4vh,14px);width:min(84%,360px);margin:0 auto auto}
-#app #page-home .home-links button{min-height:46px;padding:8px 22px;border-radius:40px;
+.home-links{display:grid;gap:clamp(12px,1.65vh,16px);width:min(calc(100% - 8px),460px);margin:0 auto auto}
+#app #page-home .home-links button{min-height:clamp(68px,8.3vh,76px);padding:8px 22px;border-radius:40px;
   font:400 20px/1.25 var(--en);letter-spacing:.025em;color:var(--ink);background:transparent;
   border:1px solid rgba(150,134,132,.2);box-shadow:inset 0 1px 0 #ffffff38,0 2px 7px #28232a09}
 #page-home{overflow-y:auto}
@@ -391,3 +391,26 @@ html[data-wall="native"] #mask{background:none}
   #app .page{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
   #app #tabbar{left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right))}
 }
+
+#page-chat.active{min-height:0}
+#msgs{min-height:0}
+#chatInput{font-size:16px}
+body.chat-keyboard #page-chat{bottom:var(--chat-covered,0px);padding-bottom:0}
+body.chat-keyboard #page-chat .inputbar{margin-bottom:2px}
+
+html:has(#page-chat.active),body:has(#page-chat.active){min-height:100%}
+
+#splash{position:fixed;inset:0;z-index:99;pointer-events:none;display:grid;place-items:center;
+  background:#f7f4ef;color:#493f40}
+html.dk #splash{background:#1b2530;color:#eee9e4}
+#splash svg,#splash span{grid-area:1/1}
+#splash svg{width:min(48vw,210px)}
+#splash path{stroke-dasharray:1;stroke-dashoffset:1}
+#splash span{opacity:0;font:italic 15px var(--en);letter-spacing:.13em}
+#splash.drawing path{animation:intro-curve 1.2s ease both}
+#splash.drawing span{animation:intro-mark 1s 1s both}
+#splash.drawing{animation:intro-reveal .35s 1.85s both}
+@keyframes intro-curve{0%{stroke-dashoffset:1}70%,83%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes intro-mark{0%{opacity:0}30%{opacity:1;transform:none}100%{opacity:1;transform:translate(var(--travel-x),var(--travel-y))}}
+@keyframes intro-reveal{to{opacity:0}}
+@media(prefers-reduced-motion:reduce){#splash{display:none}}

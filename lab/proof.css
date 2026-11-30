@@ -1,5 +1,5 @@
 #proofOpen{width:44px;min-height:44px;color:var(--sub);font:italic 16px Georgia,serif}
-#page-home #dayNum,#page-home .brand,#app #page-home .home-links button{font-family:var(--proof-face,var(--num)),var(--ti)}
+#page-home[style*="--proof-face"] #dayNum,#page-home[style*="--proof-face"] .brand,#app #page-home[style*="--proof-face"] .home-links button{font-family:var(--proof-face),var(--ti)}
 #proof{position:fixed;inset:0;width:min(100%,540px);max-height:84vh;max-height:84dvh;overflow:auto;overscroll-behavior:contain;
   margin:auto;border:1px solid #89797155;border-radius:22px;background:#faf6ef;color:#342f2b;padding:0 18px max(20px,env(safe-area-inset-bottom));box-sizing:border-box}
 #proof::backdrop{background:#241b1c45}
@@ -25,3 +25,20 @@ html[data-proof-wall="dark"] #page-home .quote{color:var(--sub)}
 #app [data-proof-tone="dark"]{--ink:#faf4e9;--sub:#f0e9e1;--accent-t:#fff;color:var(--ink);text-shadow:0 1px 2px #2519235c}
 #app [data-proof-tone="light"]{--ink:#342e30;--sub:#453c3c;--accent-t:#231e22;color:var(--ink);text-shadow:0 1px 2px #fff5}
 #page-home[data-proof-tone="dark"] .quote{color:var(--sub)}
+#opticalScene{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#opticalScene[hidden],#surfaceCanvas[hidden]{display:none}
+#wallSourceCanvas{position:absolute;left:-40px;top:-120px;width:calc(100% + 80px);height:calc(100% + 240px)}
+#surfaceCanvas{position:absolute;inset:0;width:100%;height:100%}
+#lensGeometry{pointer-events:none;position:absolute;left:6px;top:1px;bottom:1px;width:calc((100% - 12px)/4);border-radius:inherit;
+ transform:translateX(var(--lens-x)) scale(var(--sx,1),var(--sy,1));transition:transform calc(var(--snap-ms)*1ms) cubic-bezier(.22,1.25,.32,1)}
+#tabbar[data-lens-state="dragging"] #lensGeometry{transition:none}
+html[data-optics="gl"] body:has(#page-home.active) #tabbar::before,html[data-optics="gl"] body:has(#page-home.active) #tabbar::after{opacity:0}
+html[data-optics="gl"] #app #page-home .home-links button,html[data-optics="gl"] body:has(#page-home.active) #app #tabbar{border-color:transparent;box-shadow:none}
+#opticalMode{font:10px/1.4 system-ui,sans-serif;letter-spacing:.03em;width:44px;color:var(--sub)}
+#proofOpen{width:auto;display:block}
+#numberComparison .days,#numberComparison .previousDigits{text-align:left;margin:4px 0 16px;font-family:var(--num)}
+#numberComparison .days{font-size:clamp(42px,10vw,70px)}
+.previousDigits{font-style:normal;font-weight:400;letter-spacing:-.055em;font-size:clamp(42px,10vw,70px);line-height:1}
+@media(prefers-reduced-motion:reduce){#tabbar #lensGeometry{transition:none;transform:translateX(var(--lens-x))}}
+
+#page-home[data-digit-version="r2"] #dayNum{font:400 clamp(78px,14vh,148px)/1 var(--num);letter-spacing:-.055em}

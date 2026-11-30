@@ -3,15 +3,17 @@
   const home=document.querySelector('#page-home'),bar=document.querySelector('#tabbar');
   const opener=document.createElement('button');
   opener.id='proofOpen';opener.type='button';opener.textContent='Aa';opener.setAttribute('aria-label','字体与透镜实验室');
-  home.querySelector('.tsp').replaceWith(opener);
+  opener.textContent='首页光学与字体对照';
+  HOOKS.ready.push(()=>document.querySelector('#lkSec')?.append(opener));
   const dialog=document.createElement('dialog');dialog.id='proof';dialog.setAttribute('aria-labelledby','proofTitle');
   dialog.innerHTML=`<header><h2 id="proofTitle">Typography Lab</h2><button id="proofClose">返回首页</button></header>
     <div class="proofControls">
-    <label>首页壁纸 <select id="proofWall"><option value="">当前背景</option><option value="light">浅色</option><option value="dark">深色</option><option value="sample">复杂壁纸 · 样图</option><option value="custom" disabled>本地图片</option></select></label>
+    <label>首页壁纸 <select id="proofWall"><option value="">当前背景</option><option value="light">浅色</option><option value="dark">深色</option><option value="stripes">高对比条纹</option><option value="sample">复杂壁纸 · 样图</option><option value="custom" disabled>本地图片</option></select></label>
     <label>本地壁纸 <input type="file" accept="image/*" id="proofImage"></label>
-    <label>首页字体 <select id="proofFont"><option value="">原版系统衬线</option></select></label>
+    <label>光学模式 <select id="opticsMode"><option value="gl">WebGL</option><option value="css">CSS 对照</option></select></label><output id="opticsStatus"></output>
+    <label>数字排版 <select id="digitVersion"><option value="original">原版 64d6908 · 当前默认</option><option value="r2">上一轮 6a0eea8</option></select></label><label>首页字体 <select id="proofFont"><option value="">原版系统衬线</option></select></label>
     </div><p id="proofStatus" role="status"></p><details><summary>底座与透镜 · CSS 参数</summary><div id="proofTuning"></div></details>
-    <div id="proofSamples"></div>`;
+    <section id="numberComparison"><h3>同机数字对照</h3><small>原版 64d6908 · 本轮恢复</small><p class="days">365 · 228</p><small>上一轮 6a0eea8</small><p class="previousDigits">365 · 228</p></section><div id="proofSamples"></div>`;
   document.body.append(dialog);
   const find=id=>dialog.querySelector('#'+id);
   const fonts=[
@@ -34,6 +36,7 @@
     status.textContent=select.value?'首页试排 · '+select.selectedOptions[0].textContent:'首页使用原版系统衬线';
   }
   select.onchange=apply;
+  find('digitVersion').onchange=e=>{home.dataset.digitVersion=e.target.value;select.value='';apply()};
   function samples(){
     if(started)return;started=true;
     const song=load('ProofSong','song.woff','一封写给明天的信').then(()=>true,()=>false);
@@ -46,7 +49,7 @@
         option.disabled=false;note.textContent='已加载本地字库'+(hasSong?' · 中文宋体已加载':' · 中文组件加载失败');
         const specimens=document.createElement('div');specimens.className='specimen';specimens.style.fontFamily='"'+family+'", ProofSong, serif';
         for(const line of (hasSong?lines:lines.slice(0,-1))){const row=document.createElement('p');row.textContent=line;specimens.append(row)}
-        const use=document.createElement('button');use.textContent='在首页试排';use.onclick=()=>{select.value=family;apply();dialog.close()};
+        const use=document.createElement('button');use.textContent='在首页试排';use.onclick=()=>{select.value=family;apply();dialog.close();go('home')};
         article.append(specimens,use);
       }).catch(()=>{note.textContent='加载失败 · 样张不可用'});
     }
@@ -91,8 +94,8 @@
     }catch{URL.revokeObjectURL(url);status.textContent='图片未能解码'}
   };
   opener.onclick=()=>{samples();dialog.showModal()};
-  find('proofClose').onclick=()=>dialog.close();
+  find('proofClose').onclick=()=>{dialog.close();go('home')};
   const params=new URLSearchParams(location.search);
-  if(['light','dark','sample'].includes(params.get('wall'))){wall.value=params.get('wall');wall.onchange()}
+  if(['light','dark','sample','stripes'].includes(params.get('wall'))){wall.value=params.get('wall');wall.onchange()}
   if(params.has('typeLab'))opener.click();
 })();

@@ -39,7 +39,7 @@ for name in files:
         s = s[:pos] + f'<meta http-equiv="Content-Security-Policy" content="{policy}"><script>{guard}</script><script src="mock.js"></script>' + s[pos:]
     if name == "index.html":
         s = s.replace('</head>', '<link rel="stylesheet" href="lab/proof.css"></head>')
-        s = s.replace('</body>', '<script src="lab/proof.js"></script></body>')
+        s = s.replace('</body>', '<script src="lab/proof.js"></script><script src="lab/optics-engine.js"></script><script src="lab/home-optics.js"></script></body>')
     if name == "push.js":
         s = s.replace("async function enable(){", "async function enable(){S.pushOn=true;status();return toast('模拟推送已开启');")
     if name == "manifest.json":
@@ -54,3 +54,19 @@ for name in files:
 shutil.copytree(ROOT / "lab", OUT / "lab", dirs_exist_ok=True)
 lab = OUT / "lab/index.html"
 lab.write_text(lab.read_text().replace("<head>", f'<head><meta http-equiv="Content-Security-Policy" content="{policy}"><script>{guard}</script>', 1))
+
+# A branch alias may hand off to the immutable deployment. No application or storage runs here.
+if host:
+    from html import escape
+    links = {'home': '', 'light': '?wall=light', 'dark': '?wall=dark',
+             'wallpaper': '?wall=sample', 'stripes-gl': '?wall=stripes&renderer=gl',
+             'stripes-css': '?wall=stripes&renderer=css', 'settings': '?typeLab=1'}
+    (OUT / 'open').mkdir(exist_ok=True)
+    for name, query in links.items():
+        url = escape(origins[0] + '/' + query, quote=True)
+        (OUT / 'open' / (name + '.html')).write_text(
+            '<!doctype html><html lang="zh-CN"><meta charset="utf-8">'
+            '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; base-uri \'none\'">'
+            '<meta name="referrer" content="no-referrer">'
+            f'<meta http-equiv="refresh" content="0;url={url}">'
+            f'<title>打开独立预览</title><a href="{url}">打开独立预览</a></html>')
