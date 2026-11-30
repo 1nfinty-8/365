@@ -28,14 +28,16 @@ const {chromium}=require('playwright');
   await p.locator('#readingList button').click();assert(await p.locator('#page-library').isVisible());
   await p.click('#tabbar [data-go=me]');await p.locator('#page-me').waitFor({state:'visible'});
   await p.locator('#page-me .me-go').filter({hasText:'外观'}).click();await p.click('#glassOpen');
-  assert.equal(await p.locator('#materialGroup option').count(),6);assert.equal(await p.locator('#materialFields input').count(),12);
+  assert.equal(await p.locator('#materialGroup option').count(),6);assert.equal(await p.locator('#materialFields input').count(),13);
   await p.locator('#materialPanel [data-place=days]').click();await p.locator('#page-days').waitFor({state:'visible'});
   const set=async(group,k,v)=>{
    await p.selectOption('#materialGroup',group);
    await p.locator('#materialFields [data-parameter='+k+']').evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('input'))},v);
   };
   const read=()=>p.evaluate(()=>JSON.parse(JSON.stringify(GlassMaterial.groups)));
-  const defaults=await read();await set('card','radius','16');
+  const defaults=await read();await set('card','saturation','72');
+  assert.match(await p.locator('.days-entry').first().evaluate(n=>getComputedStyle(n).backdropFilter),/saturate\(0.72\)/);
+  await set('card','saturation','100');await set('card','radius','16');
   assert.equal((await read()).card.radius,16);assert.equal((await read()).home.radius,defaults.home.radius);
   assert.equal(await p.locator('.days-entry').first().evaluate(n=>getComputedStyle(n).borderRadius),'16px');
   await p.click('#materialCancel');assert.deepEqual(await read(),defaults);

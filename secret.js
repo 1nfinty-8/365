@@ -75,18 +75,30 @@ function renderLock(){
   const first=!S.sxPin;
   $('#sxLock').innerHTML=`<div class="ic glass">${LOCK}</div>
     <h3>${first?(step?'再输一次':'设一个密码'):'输入密码'}</h3>
-    <input class="sx-pin" id="sxPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">
-    ${first?'<p class="hint">4 位数字，只存在这台手机上</p>':'<button class="sx-forgot" id="sxForgot">忘记密码</button>'}`;
-  const i=$('#sxPin');
-  i.oninput=()=>{i.value=i.value.replace(/\D/g,'').slice(0,4);if(i.value.length===4)tryPin(i.value)}}
-async function tryPin(v){
+    <output class="pin-dots" aria-live="polite">○ ○ ○ ○</output>
+    <div class="pin-grid">${Array.from('123456789',n=>key(n)).join('')}<button type="button" data-cancel>取消</button>${key('0')}<button type="button" data-erase>删除</button></div>
+    <small>本机界面锁 · 存档未加密</small>
+    ${first?'':'<button class="sx-forgot" id="sxForgot">忘记密码</button>'}`;
+  function key(n){return '<button type="button" class="glass" data-digit="'+n+'">'+n+'</button>'}
+  const grid=$('.pin-grid'),dots=$('.pin-dots');let digits='',checking=false;
+  grid.onclick=async e=>{
+    if(e.target.closest('[data-cancel]')){step=null;go('more');return}
+    if(checking)return;
+    if(e.target.closest('[data-erase]'))digits=digits.slice(0,-1);
+    else if(e.target.dataset.digit!=null)digits+=e.target.dataset.digit;
+    dots.textContent=Array.from({length:4},(_,i)=>i<digits.length?'●':'○').join(' ');
+    if(digits.length===4){checking=true;await tryPin(digits,grid)}
+  };
+}
+async function tryPin(v,grid){
   const h=await hash(v);
+  if(!grid.isConnected||!$('#page-secret').classList.contains('active'))return;
   if(!S.sxPin){
     if(!step){step=h;renderLock();return}
     if(step!==h){step=null;toast('两次不一样，重新设一次');renderLock();return}
     S.sxPin=h;step=null;saveSettings();toast('密码设好了');unlock();return}
-  if(h===S.sxPin)unlock();else{toast('密码不对');$('#sxPin').value=''}}
-function unlock(){open=true;$('#sxPin')?.blur();$('#page-secret').classList.remove('locked');render()}
+  if(h===S.sxPin)unlock();else{toast('密码不对');renderLock()}}
+function unlock(){open=true;$('#page-secret').classList.remove('locked');render()}
 function lock(){open=false;step=null;$('#page-secret').classList.add('locked');$('#sxMsgs').innerHTML='';$('#sxInput').value='';renderLock();fitKb()}
 $('#sxLock').addEventListener('click',async e=>{
   if(!e.target.closest('#sxForgot'))return;

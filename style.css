@@ -478,12 +478,12 @@ html[data-optics=gl] #app #tabbar{box-shadow:0 3px 12px rgba(18,22,26,var(--gm-b
 html[data-optics=css] .gm-projection{display:none}
 #app .head em,#app .sec h3 em{font:italic var(--english-weight) 15px/1.45 var(--en);font-synthesis:none}
 
-html[data-optics=css] #app #page-home .home-links button{--fallback-alpha:var(--gm-home-alpha);--fallback-shadow:var(--gm-home-shadow);--fallback-radius:var(--gm-home-radius);--fallback-shine:var(--gm-home-shine);--fallback-edge:var(--gm-home-edge);--fallback-blur:var(--gm-home-blur);--fallback-width:var(--gm-home-width);--fallback-angle:var(--gm-home-angle);--fallback-tint:var(--gm-home-tint)}
-html[data-optics=css] #app :is(.days-entry,.card.glass,.sec.me-go){--fallback-alpha:var(--gm-card-alpha);--fallback-shadow:var(--gm-card-shadow);--fallback-radius:var(--gm-card-radius);--fallback-shine:var(--gm-card-shine);--fallback-edge:var(--gm-card-edge);--fallback-blur:var(--gm-card-blur);--fallback-width:var(--gm-card-width);--fallback-angle:var(--gm-card-angle);--fallback-tint:var(--gm-card-tint)}
-html[data-optics=css] #app #tabbar{--fallback-alpha:var(--gm-base-alpha);--fallback-shadow:var(--gm-base-shadow);--fallback-radius:var(--gm-base-radius);--fallback-shine:var(--gm-base-shine);--fallback-edge:var(--gm-base-edge);--fallback-blur:var(--gm-base-blur);--fallback-width:var(--gm-base-width);--fallback-angle:var(--gm-base-angle);--fallback-tint:var(--gm-base-tint)}
-html[data-optics=css] #app #tabbar::before{--fallback-alpha:var(--gm-idle-alpha);--fallback-shadow:var(--gm-idle-shadow);--fallback-radius:var(--gm-idle-radius);--fallback-shine:var(--gm-idle-shine);--fallback-edge:var(--gm-idle-edge);--fallback-blur:var(--gm-idle-blur);--fallback-width:var(--gm-idle-width);--fallback-angle:var(--gm-idle-angle);--fallback-tint:var(--gm-idle-tint)}
-html[data-optics=css] #app #tabbar:not([data-lens-state=idle])::before{--fallback-alpha:var(--gm-moving-alpha);--fallback-shadow:var(--gm-moving-shadow);--fallback-radius:var(--gm-moving-radius);--fallback-shine:var(--gm-moving-shine);--fallback-edge:var(--gm-moving-edge);--fallback-blur:var(--gm-moving-blur);--fallback-width:var(--gm-moving-width);--fallback-angle:var(--gm-moving-angle);--fallback-tint:var(--gm-moving-tint)}
-html[data-optics=css] :is(#app .head [aria-label="返回"],#sheet .sh-group,.modal .mbox,#materialPanel){--fallback-alpha:var(--gm-tool-alpha);--fallback-shadow:var(--gm-tool-shadow);--fallback-radius:var(--gm-tool-radius);--fallback-shine:var(--gm-tool-shine);--fallback-edge:var(--gm-tool-edge);--fallback-blur:var(--gm-tool-blur);--fallback-width:var(--gm-tool-width);--fallback-angle:var(--gm-tool-angle);--fallback-tint:var(--gm-tool-tint)}
+html[data-optics=css] #app #page-home .home-links button{--fallback-alpha:var(--gm-home-alpha);--fallback-shadow:var(--gm-home-shadow);--fallback-radius:var(--gm-home-radius);--fallback-shine:var(--gm-home-shine);--fallback-edge:var(--gm-home-edge);--fallback-blur:var(--gm-home-blur);--fallback-saturation:var(--gm-home-saturation);--fallback-width:var(--gm-home-width);--fallback-angle:var(--gm-home-angle);--fallback-tint:var(--gm-home-tint)}
+html[data-optics=css] #app :is(.days-entry,.card.glass,.sec.me-go){--fallback-alpha:var(--gm-card-alpha);--fallback-shadow:var(--gm-card-shadow);--fallback-radius:var(--gm-card-radius);--fallback-shine:var(--gm-card-shine);--fallback-edge:var(--gm-card-edge);--fallback-blur:var(--gm-card-blur);--fallback-saturation:var(--gm-card-saturation);--fallback-width:var(--gm-card-width);--fallback-angle:var(--gm-card-angle);--fallback-tint:var(--gm-card-tint)}
+html[data-optics=css] #app #tabbar{--fallback-alpha:var(--gm-base-alpha);--fallback-shadow:var(--gm-base-shadow);--fallback-radius:var(--gm-base-radius);--fallback-shine:var(--gm-base-shine);--fallback-edge:var(--gm-base-edge);--fallback-blur:var(--gm-base-blur);--fallback-saturation:var(--gm-base-saturation);--fallback-width:var(--gm-base-width);--fallback-angle:var(--gm-base-angle);--fallback-tint:var(--gm-base-tint)}
+html[data-optics=css] #app #tabbar::before{--fallback-alpha:var(--gm-idle-alpha);--fallback-shadow:var(--gm-idle-shadow);--fallback-radius:var(--gm-idle-radius);--fallback-shine:var(--gm-idle-shine);--fallback-edge:var(--gm-idle-edge);--fallback-blur:var(--gm-idle-blur);--fallback-saturation:var(--gm-idle-saturation);--fallback-width:var(--gm-idle-width);--fallback-angle:var(--gm-idle-angle);--fallback-tint:var(--gm-idle-tint)}
+html[data-optics=css] #app #tabbar:not([data-lens-state=idle])::before{--fallback-alpha:var(--gm-moving-alpha);--fallback-shadow:var(--gm-moving-shadow);--fallback-radius:var(--gm-moving-radius);--fallback-shine:var(--gm-moving-shine);--fallback-edge:var(--gm-moving-edge);--fallback-blur:var(--gm-moving-blur);--fallback-saturation:var(--gm-moving-saturation);--fallback-width:var(--gm-moving-width);--fallback-angle:var(--gm-moving-angle);--fallback-tint:var(--gm-moving-tint)}
+html[data-optics=css] :is(#app .head [aria-label="返回"],#sheet .sh-group,.modal .mbox,#materialPanel){--fallback-alpha:var(--gm-tool-alpha);--fallback-shadow:var(--gm-tool-shadow);--fallback-radius:var(--gm-tool-radius);--fallback-shine:var(--gm-tool-shine);--fallback-edge:var(--gm-tool-edge);--fallback-blur:var(--gm-tool-blur);--fallback-saturation:var(--gm-tool-saturation);--fallback-width:var(--gm-tool-width);--fallback-angle:var(--gm-tool-angle);--fallback-tint:var(--gm-tool-tint)}
 html[data-optics=css] #app #page-home .home-links button,
 html[data-optics=css] #app :is(.days-entry,.card.glass,.sec.me-go),
 html[data-optics=css] #app #tabbar,
@@ -493,7 +493,7 @@ html[data-optics=css] :is(#app .head [aria-label="返回"],#sheet .sh-group,.mod
  border-radius:var(--fallback-radius);border:1px solid rgba(115,114,120,calc(var(--fallback-edge)*var(--fallback-alpha)));
  background:linear-gradient(var(--fallback-angle),rgba(255,255,255,calc(var(--fallback-shine)*var(--fallback-alpha))),transparent 32%),rgba(120,137,151,var(--fallback-tint));
  box-shadow:inset 0 var(--fallback-width) 1px rgba(255,255,255,calc(var(--fallback-shine)*var(--fallback-alpha))),0 3px 12px rgba(30,25,29,var(--fallback-shadow));
- -webkit-backdrop-filter:blur(var(--fallback-blur));backdrop-filter:blur(var(--fallback-blur))}
+ -webkit-backdrop-filter:blur(var(--fallback-blur)) saturate(var(--fallback-saturation,1));backdrop-filter:blur(var(--fallback-blur)) saturate(var(--fallback-saturation,1))}
 html[data-optics=css] #materialPanel{background-color:color-mix(in srgb,var(--bg) 91%,transparent)}
 html[data-surface-tone=dark] :is(#page-home,#tabbar,#page-days,#page-reading,#page-anniv,#page-cal,#page-diary,#page-dycal,#page-wish,#page-review,#page-rv,#page-library,#page-shelf,#page-more,#page-me,#materialPanel){
  --ink:#f2ece6;--sub:#d2c8c4;--line:#e8dcd82b;color:var(--ink)}
@@ -522,3 +522,34 @@ body.has-dock:not(.kb) .page:has(> .wrap):not(#page-home){padding-bottom:calc(va
 #page-more .more-entries .ce{font:italic var(--english-weight,500) 14px/1.25 var(--en);font-synthesis:none;letter-spacing:.01em}
 #page-me .sec{font-family:var(--cn)}
 @media(prefers-reduced-motion:reduce){#tabbar button svg{transition:none}}
+
+:root{--type-heading:500 clamp(24px,6vw,31px)/1.18 var(--en),var(--cn);--type-inner:500 21px/1.28 var(--cn);--type-caption:var(--english-weight,500) 14px/1.4 var(--en)}
+#app .page .head h2{font:var(--type-inner)}
+#app :is(#page-more,#page-me,#page-him,#page-days) .head h2{font:var(--type-heading)}
+#page-more .more-section h3{letter-spacing:.055em}
+#page-secret #sxLock{overflow:auto;justify-content:safe center;padding:12px 16px max(16px,env(safe-area-inset-bottom));gap:10px}
+.pin-grid{display:grid;grid-template-columns:repeat(3,54px);gap:9px 18px}
+.pin-grid button{min-height:48px;font:16px var(--cn)}
+.pin-grid [data-digit]{border-radius:50%;font-size:23px}
+.pin-grid button:active{transform:scale(.94)}
+.pin-dots{font:18px var(--cn);letter-spacing:.12em}
+#sheet.show{overflow:auto;overscroll-behavior:contain}
+#sheet .sh-group{flex-shrink:0}
+.category-sheet{position:fixed;inset:auto 0 0;margin:0 auto;max-height:80%;width:min(100%,440px);padding:14px 20px max(18px,env(safe-area-inset-bottom));background:var(--sys-bg);color:var(--ink);border:0;border-radius:24px 24px 0 0}
+.category-sheet header{text-align:center;touch-action:none}.category-sheet header span{display:block;margin:auto;width:42px;height:4px;border-radius:4px;background:var(--sub)}
+.category-options{overflow:auto;max-height:36dvh;overscroll-behavior:contain}
+.category-sheet label{display:flex;gap:12px;align-items:center;min-height:44px}
+.category-sheet input{font-size:16px}.category-sheet footer{display:flex;justify-content:space-between}.category-sheet footer button{min-height:44px}
+
+#sheet.show > .sh-group:first-child{margin-top:auto}
+#sheet.show{justify-content:flex-start}
+
+.chat-undo{position:absolute;z-index:6;bottom:calc(var(--chat-covered,0px) + 82px);left:50%;transform:translateX(-50%);padding:4px 16px;border-radius:24px;background:var(--sys-bg);white-space:nowrap}.chat-undo button{min-height:44px;color:var(--accent-t)}
+
+html[data-optics=gl][data-saturate-home] #app #page-home .home-links button{-webkit-backdrop-filter:saturate(var(--gm-home-saturation))!important;backdrop-filter:saturate(var(--gm-home-saturation))!important}
+html[data-optics=gl][data-saturate-card] #app :is(.days-entry,.card.glass,.sec.me-go):not(.home-links button){-webkit-backdrop-filter:saturate(var(--gm-card-saturation))!important;backdrop-filter:saturate(var(--gm-card-saturation))!important}
+html[data-optics=gl][data-saturate-base] #app #tabbar{-webkit-backdrop-filter:saturate(var(--gm-base-saturation))!important;backdrop-filter:saturate(var(--gm-base-saturation))!important}
+html[data-optics=gl][data-saturate-idle] #app #tabbar[data-lens-state=idle] #lensGeometry{-webkit-backdrop-filter:saturate(var(--gm-idle-saturation))!important;backdrop-filter:saturate(var(--gm-idle-saturation))!important}
+html[data-optics=gl][data-saturate-moving] #app #tabbar:not([data-lens-state=idle]) #lensGeometry{-webkit-backdrop-filter:saturate(var(--gm-moving-saturation))!important;backdrop-filter:saturate(var(--gm-moving-saturation))!important}
+html[data-optics=gl][data-saturate-tool] #app .head button[aria-label="返回"]{-webkit-backdrop-filter:saturate(var(--gm-tool-saturation))!important;backdrop-filter:saturate(var(--gm-tool-saturation))!important}
+html[data-optics=gl][data-saturate-tool] .gm-projection{filter:saturate(var(--gm-tool-saturation))!important}

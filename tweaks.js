@@ -15,6 +15,7 @@ document.addEventListener('touchend',e=>{if(sx==null)return;const t=e.changedTou
 document.addEventListener('touchcancel',()=>{sx=null},{passive:true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented)back()});
 function back(){
+  const dialog=document.querySelector('dialog[open]');if(dialog){dialog.close();return}
   if($('#sheet.show'))return $('#sheet .sh-cancel button').click();
   if($('#callUI.show'))return;
   const m=$('.modal.show');if(m){closeModal(m.id);return}
