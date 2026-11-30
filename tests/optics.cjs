@@ -17,7 +17,7 @@ const origin='http://127.0.0.1:4173';
   const read=()=>page.evaluate(()=>window.opticalDraws);
   await page.waitForTimeout(450);const count=await read();await page.waitForTimeout(180);assert.equal(await read(),count);
   const rect=await page.locator('.home-links button').first().boundingBox();
-  assert.equal(rect.x,20);assert(rect.height>=68&&rect.height<=76);
+  assert.equal(rect.x,26);assert(rect.height>=60&&rect.height<=68);
   const inside={x:Math.round(rect.x+rect.width*.21),y:Math.round(rect.y+rect.height*.34),width:30,height:23};
   const outside={x:35,y:90,width:20,height:18};
   const capture=clip=>page.screenshot({clip});

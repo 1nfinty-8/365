@@ -19,7 +19,8 @@ const homeMore=$('#page-home .card[data-go="more"]');
 /* ---------- More：按这个顺序排，最后两个是小按钮 ---------- */
 const ORDER=['deep','todo','memo','wish','wx','cal','screen','phone','cards','secret'];
 const SM=['cards','secret'];
-const LIST=[];
+const LIST=[{go:'library',cn:'图书馆',ce:'library'},{go:'capsule',cn:'时间胶囊',ce:'capsule'},
+  {go:'memory',cn:'记忆',ce:'memories'},{go:'cloud',cn:'词云',ce:'words'}];
 function render(){
   const rank=o=>{const i=ORDER.indexOf(o.go);return i<0?99:i};
   const L=[...LIST].sort((a,b)=>rank(a)-rank(b));

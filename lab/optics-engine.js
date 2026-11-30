@@ -28,7 +28,7 @@ const opticalFragment=`precision highp float;
 varying vec2 uv;
 uniform sampler2D wall;
 uniform vec2 size,origin,scene;
-uniform float radius,bend,gloss,wave,phase,edgeWidth,tint,blur;
+uniform float radius,bend,gloss,wave,phase,edgeWidth,tint,blur,opacity,thickness,angle,dispersion,shade;
 float roundBox(vec2 p,vec2 halfSize,float r){
   vec2 q=abs(p)-halfSize+r;
   return length(max(q,0.))+min(max(q.x,q.y),0.)-r;
@@ -40,11 +40,10 @@ vec2 radialBoundary(vec2 p,vec2 halfSize){
 vec2 interiorWave(vec2 p){
   return vec2(sin(p.y*.045+phase)+.4*cos(p.x*.026-phase),sin(p.x*.031-phase)*cos(p.y*.024+phase));
 }
-float edgeGlint(float dist,float ang){
-  float hairline=exp(-pow(abs((dist+.55)/edgeWidth),2.));
-  float upperLeft=exp(-pow(abs((ang+2.38)/.60),2.));
-  float lowerRight=exp(-pow(abs((ang-.76)/.62),2.));
-  return hairline*(upperLeft*.66+lowerRight*.48);
+float edgeGlint(float dist,vec2 normal){
+  float band=exp(-pow(abs((dist+.35)/edgeWidth),2.));
+  float direction=dot(normal,vec2(cos(angle),sin(angle)));
+  return band*(.68*pow(max(direction,0.),2.)+.46*pow(max(-direction,0.),2.));
 }
 void main(){
   vec2 local=vec2(uv.x,1.-uv.y)*size,p=local-size*.5;
@@ -54,15 +53,23 @@ void main(){
   vec2 ray=radialBoundary(p,size*.5)*bend+interiorWave(p)*wave;
   vec2 at=(origin+local-ray)/scene;
   vec3 color=texture2D(wall,at).rgb;
+  vec2 normal=normalize((max(abs(p)-size*.5+radius,vec2(.001))*sign(p))+vec2(.00001));
+  vec2 split=normal*dispersion*exp(-abs(d)/3.)/scene;
+  color.r=texture2D(wall,at+split).r;color.b=texture2D(wall,at-split).b;
   if(blur>.01){
     vec2 off=vec2(blur)/scene;
     color=.5*color+.125*(texture2D(wall,at+vec2(off.x,0.)).rgb+texture2D(wall,at-vec2(off.x,0.)).rgb
         +texture2D(wall,at+vec2(0.,off.y)).rgb+texture2D(wall,at-vec2(0.,off.y)).rgb);
   }
   color=mix(color,vec3(.58,.65,.73),tint);
-  float glint=edgeGlint(d,atan(p.y,p.x));
+  vec2 lamp=vec2(cos(angle),sin(angle));
+  float position=dot(p/max(size*.5,vec2(1.)),lamp);
+  float glossEnvelope=.38+.62*pow(min(1.,abs(position)*.76),1.6);
+  float glint=edgeGlint(d,normal)*glossEnvelope;
+  float rim=exp(-abs(d+thickness)/max(.35,thickness));
+  color*=1.-rim*shade*(.42+.28*normal.y);
   color=mix(color,vec3(1.),clamp(glint*gloss,0.,.76));
-  gl_FragColor=vec4(color*alpha,alpha);
+  alpha*=opacity;gl_FragColor=vec4(color*alpha,alpha);
 }`;
 
 // The scene owns the visible wallpaper and texture. Every surface uses its screen-space rect.
@@ -79,7 +86,7 @@ function createOptics(target,{wall,surfaces,active,onMode}){
     gl=target.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:true,powerPreference:'low-power'});
     if(!gl)throw Error('WebGL 不可用');
     pipeline=wallpaperPipeline(gl,opticalFragment);
-    for(const key of ['size','origin','scene','radius','bend','gloss','wave','phase','edgeWidth','tint','blur'])u[key]=gl.getUniformLocation(pipeline.program,key);
+    for(const key of ['size','origin','scene','radius','bend','gloss','wave','phase','edgeWidth','tint','blur','opacity','thickness','angle','dispersion','shade'])u[key]=gl.getUniformLocation(pipeline.program,key);
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   }
   function frame(now=performance.now()){
@@ -98,7 +105,7 @@ function createOptics(target,{wall,surfaces,active,onMode}){
       if(dirty){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);dirty=false}
       gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(u.scene,bg.width,bg.height);
-      for(const {node,gain,material} of surfaces()){
+      for(const {node,gain,material,projection} of surfaces()){
         const rect=node.getBoundingClientRect();if(!rect.width||!rect.height)continue;
         const x=rect.left-screen.left,y=screen.bottom-rect.bottom;
         gl.viewport(Math.round(x*ratio),Math.round(y*ratio),Math.round(rect.width*ratio),Math.round(rect.height*ratio));
@@ -107,10 +114,21 @@ function createOptics(target,{wall,surfaces,active,onMode}){
         gl.uniform1f(u.radius,Math.min(rect.height/2,rect.width/2,material.radius));
         gl.uniform1f(u.bend,material.refract*.35*gain);
         gl.uniform1f(u.wave,material.wobble*.075*gain);
-        gl.uniform1f(u.edgeWidth,.32+material.edge*.012);
+        gl.uniform1f(u.edgeWidth,material.width);gl.uniform1f(u.thickness,.16+material.edge*.034);
+        gl.uniform1f(u.opacity,1-material.opacity*.01);gl.uniform1f(u.angle,material.angle*Math.PI/180);
+        gl.uniform1f(u.dispersion,material.dispersion);gl.uniform1f(u.shade,material.shadow);
         gl.uniform1f(u.gloss,material.shine*.065*gain);
         gl.uniform1f(u.phase,material.phase);gl.uniform1f(u.tint,material.tint*.01);gl.uniform1f(u.blur,material.blur);
+        if(projection)gl.disable(gl.BLEND);
         gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+        if(projection)gl.enable(gl.BLEND);
+        if(projection){
+          const px=Math.round(rect.width*ratio),py=Math.round(rect.height*ratio);
+          if(projection.width!==px)projection.width=px;if(projection.height!==py)projection.height=py;
+          const context=projection.getContext('2d');
+          context.clearRect(0,0,px,py);
+          context.drawImage(target,Math.round(x*ratio),Math.round((rect.top-screen.top)*ratio),px,py,0,0,px,py);
+        }
       }
       if(now<until)request();
     }catch(e){failure=e.message||'初始化失败';mode('CSS · '+failure)}
