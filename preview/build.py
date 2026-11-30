@@ -37,6 +37,9 @@ for name in files:
     if p.suffix == ".html":
         pos = s.lower().index("<head>") + 6
         s = s[:pos] + f'<meta http-equiv="Content-Security-Policy" content="{policy}"><script>{guard}</script><script src="mock.js"></script>' + s[pos:]
+    if name == "index.html":
+        s = s.replace('</head>', '<link rel="stylesheet" href="lab/proof.css"></head>')
+        s = s.replace('</body>', '<script src="lab/proof.js"></script></body>')
     if name == "push.js":
         s = s.replace("async function enable(){", "async function enable(){S.pushOn=true;status();return toast('模拟推送已开启');")
     if name == "manifest.json":

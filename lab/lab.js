@@ -23,7 +23,7 @@ function sliders(parent,defs){for(const [key,[name,min,max,step]] of Object.entr
 }}
 sliders(mat,materials);sliders(mot,motion);
 walls.innerHTML='<label>壁纸 <select id="wallChoice"><option value="pleats">褶光 · 色彩纹理</option><option value="light">原生浅色</option><option value="dark">原生深色</option><option value="custom">本地图片</option></select></label><input id="photo" type="file" accept="image/*"><p>图片仅在当前页面解码。上下滚动预览可观察背景采样变化。</p>';
-type.innerHTML='<h3 style="font-size:38px">365 / Infinity</h3><h3>一封写给明天的信</h3><p id="fonts"></p>';
+type.innerHTML='<h3 style="font-size:38px">365 / Infinity</h3><h3>一封写给明天的信</h3><p id="fonts"></p><a href="../?typeLab=1">比较六套字体 · 在首页试排</a>';
 icons.innerHTML=[...navIcons,'disc','library','letter','gift','diary','capsule'].map(icon).join('');
 Promise.allSettled([document.fonts.load('32px Bodoni','365 Infinity'),document.fonts.load('24px Song','一封写给明天的信')]).then(res=>{
  $('fonts').textContent=res.every(r=>r.status==='fulfilled'&&r.value.length)?'已加载本地 Bodoni Moda 与思源系 Noto Serif CJK SC 字体子集。':'部分字体加载失败，已使用系统衬线回退。';

@@ -1,48 +1,78 @@
-/* Movable CSS lens. Only pointer movement and tab changes update the compositor. */
+// Each pointer owns a single gesture. Page selection changes only after snap completion.
 (()=>{
   const bar=document.getElementById('tabbar');
   const buttons=[...bar.querySelectorAll('button')];
-  let pointer=null,suppress=false;
-  function geometry(){
-    const first=buttons[0];
-    return {left:first.getBoundingClientRect().left,width:first.offsetWidth};
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let pointer=null,timer=0,pending=null,internalCommit=false;
+  const selected=()=>Math.max(0,buttons.findIndex(b=>b.classList.contains('on')));
+  const state=name=>bar.dataset.lensState=name;
+  const parameter=key=>parseFloat(getComputedStyle(bar).getPropertyValue(key));
+  function position(index,width=buttons[0].getBoundingClientRect().width){
+    bar.style.setProperty('--lens-x',index*width+'px');
   }
-  function snap(){
-    const index=Math.max(0,buttons.findIndex(button=>button.classList.contains('on')));
-    bar.style.setProperty('--lens-x',index*geometry().width+'px');
-    bar.style.setProperty('--stretch','1');bar.style.removeProperty('--light');
-    bar.classList.remove('tracking');
+  function reset(){
+    clearTimeout(timer);pending=null;
+    state('idle');position(selected());bar.style.removeProperty('--stretch');
+    bar.style.removeProperty('--light');
   }
-  function end(event,cancelled){
-    if(!pointer||event.pointerId!==pointer.id)return;
-    const drag=pointer;pointer=null;
-    if(drag.moved){
-      suppress=true;
-      setTimeout(()=>{suppress=false},0);
-      if(!cancelled)go(buttons[drag.index].dataset.go,'tab');
-    }
-    snap();
+  function settle(index,cancelled){
+    clearTimeout(timer);pending=index;
+    state(cancelled?'cancelled':'settling');position(index);
+    bar.style.removeProperty('--stretch');
+    timer=setTimeout(()=>{
+      if(!cancelled&&index!==selected()){
+        internalCommit=true;
+        try{go(buttons[index].dataset.go,'tab')}finally{internalCommit=false}
+      }
+      reset();
+    },reduced.matches?0:parameter('--snap-ms'));
   }
+  function cancel(){
+    const current=pointer;pointer=null;
+    if(current&&bar.hasPointerCapture(current.id))bar.releasePointerCapture(current.id);
+    settle(selected(),true);
+  }
+  const clamp=value=>Math.max(0,Math.min(buttons.length-1,value));
   bar.addEventListener('pointerdown',event=>{
-    if(!event.isPrimary||event.button!==0||pointer)return;
-    pointer={id:event.pointerId,start:event.clientX,last:event.clientX,time:event.timeStamp,moved:false};
+    if(pointer){if(event.pointerId!==pointer.id)cancel();return}
+    const button=event.target.closest('button');
+    if(!event.isPrimary||event.button!==0||!button)return;
+    clearTimeout(timer);pending=null;
+    const first=buttons[0].getBoundingClientRect();
+    pointer={id:event.pointerId,start:event.clientX,last:event.clientX,time:event.timeStamp,
+      left:first.left,width:first.width,index:buttons.indexOf(button)};
+    state('pressed');position(pointer.index,first.width);
+    bar.setPointerCapture(event.pointerId);
   });
   bar.addEventListener('pointermove',event=>{
     if(pointer?.id!==event.pointerId)return;
-    if(!pointer.moved&&Math.abs(event.clientX-pointer.start)<5)return;
-    const {left,width}=geometry();if(!width)return;
-    if(!pointer.moved){bar.setPointerCapture(event.pointerId);pointer.moved=true;bar.classList.add('tracking')}
-    const x=Math.max(0,Math.min(3,(event.clientX-left)/width-.5));
-    const speed=Math.abs(event.clientX-pointer.last)/Math.max(1,event.timeStamp-pointer.time);
-    bar.style.setProperty('--light',event.clientX>=pointer.last?'72%':'28%');
-    pointer.index=Math.round(x);pointer.last=event.clientX;pointer.time=event.timeStamp;
-    bar.style.setProperty('--lens-x',x*width+'px');
-    bar.style.setProperty('--stretch',String(1+Math.min(.24,speed*.12)));
+    if(bar.dataset.lensState==='pressed'&&Math.abs(event.clientX-pointer.start)<4)return;
+    const x=clamp((event.clientX-pointer.left)/pointer.width-.5);
+    const delta=event.clientX-pointer.last;
+    const speed=Math.abs(delta)/Math.max(1,event.timeStamp-pointer.time);
+    state('dragging');position(x,pointer.width);
+    bar.style.setProperty('--stretch',String(Math.min(1,speed*.65)));
+    bar.style.setProperty('--light',delta>=0?'76%':'24%');
+    pointer.last=event.clientX;pointer.time=event.timeStamp;
   });
-  for(const type of ['pointerup','pointercancel','lostpointercapture'])
-    bar.addEventListener(type,event=>end(event,type!=='pointerup'));
-  bar.addEventListener('pointerleave',event=>{if(!pointer?.moved)end(event,true)});
-  bar.addEventListener('click',event=>{if(suppress){event.preventDefault();event.stopPropagation()}},true);
-  HOOKS.page.push(snap);HOOKS.ready.push(snap);
-  if(window.ResizeObserver)new ResizeObserver(snap).observe(bar);else window.addEventListener('resize',snap);
+  bar.addEventListener('pointerup',event=>{
+    if(pointer?.id!==event.pointerId)return;
+    const x=clamp((event.clientX-pointer.left)/pointer.width-.5);
+    const index=bar.dataset.lensState==='dragging'?Math.round(x):pointer.index;
+    pointer=null;settle(index,false);
+  });
+  for(const type of ['lostpointercapture','pointercancel'])
+    bar.addEventListener(type,event=>{if(pointer?.id===event.pointerId)cancel()});
+  document.addEventListener('pointerdown',event=>{if(pointer&&pointer.id!==event.pointerId)cancel()},true);
+  bar.addEventListener('click',event=>{
+    const button=event.target.closest('button');
+    event.preventDefault();event.stopPropagation();
+    if(button&&event.detail===0)settle(buttons.indexOf(button),false);
+  },true);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(pointer)cancel();reset()}});
+  HOOKS.page.push(()=>{if(!internalCommit){if(pointer)cancel();reset()}});
+  HOOKS.ready.push(reset);
+  const resize=()=>{if(pointer)cancel();else position(pending??selected())};
+  if(window.ResizeObserver)new ResizeObserver(resize).observe(bar);else window.addEventListener('resize',resize);
+  reset();
 })();
