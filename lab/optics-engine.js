@@ -28,7 +28,7 @@ const opticalFragment=`precision highp float;
 varying vec2 uv;
 uniform sampler2D wall;
 uniform vec2 size,origin,scene;
-uniform float radius,bend,gloss,wave,phase,edgeWidth,tint,blur,opacity,thickness,angle,dispersion,shade;
+uniform float radius,bend,gloss,wave,phase,edgeWidth,tint,blur,opacity,thickness,angle,dispersion,shade,saturation;
 float roundBox(vec2 p,vec2 halfSize,float r){
   vec2 q=abs(p)-halfSize+r;
   return length(max(q,0.))+min(max(q.x,q.y),0.)-r;
@@ -61,6 +61,7 @@ void main(){
     color=.5*color+.125*(texture2D(wall,at+vec2(off.x,0.)).rgb+texture2D(wall,at-vec2(off.x,0.)).rgb
         +texture2D(wall,at+vec2(0.,off.y)).rgb+texture2D(wall,at-vec2(0.,off.y)).rgb);
   }
+  color=mix(vec3(dot(color,vec3(.2126,.7152,.0722))),color,saturation);
   color=mix(color,vec3(.58,.65,.73),tint);
   vec2 lamp=vec2(cos(angle),sin(angle));
   float position=dot(p/max(size*.5,vec2(1.)),lamp);
@@ -86,7 +87,7 @@ function createOptics(target,{wall,surfaces,active,onMode}){
     gl=target.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:true,powerPreference:'low-power'});
     if(!gl)throw Error('WebGL 不可用');
     pipeline=wallpaperPipeline(gl,opticalFragment);
-    for(const key of ['size','origin','scene','radius','bend','gloss','wave','phase','edgeWidth','tint','blur','opacity','thickness','angle','dispersion','shade'])u[key]=gl.getUniformLocation(pipeline.program,key);
+    for(const key of ['size','origin','scene','radius','bend','gloss','wave','phase','edgeWidth','tint','blur','opacity','thickness','angle','dispersion','shade','saturation'])u[key]=gl.getUniformLocation(pipeline.program,key);
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   }
   function frame(now=performance.now()){
@@ -117,6 +118,7 @@ function createOptics(target,{wall,surfaces,active,onMode}){
         gl.uniform1f(u.edgeWidth,material.width);gl.uniform1f(u.thickness,.16+material.edge*.034);
         gl.uniform1f(u.opacity,1-material.opacity*.01);gl.uniform1f(u.angle,material.angle*Math.PI/180);
         gl.uniform1f(u.dispersion,material.dispersion);gl.uniform1f(u.shade,material.shadow);
+        gl.uniform1f(u.saturation,(material.saturation??100)/100);
         gl.uniform1f(u.gloss,material.shine*.065*gain);
         gl.uniform1f(u.phase,material.phase);gl.uniform1f(u.tint,material.tint*.01);gl.uniform1f(u.blur,material.blur);
         if(projection)gl.disable(gl.BLEND);
