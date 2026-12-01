@@ -9,18 +9,22 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 
 /* ---------- 右滑返回：从屏幕最左边往右滑 ---------- */
 let sx=null,sy=0,st=0;
-document.addEventListener('touchstart',e=>{const t=e.touches[0];sx=e.touches.length===1&&t.clientX<30?t.clientX:null;sy=t.clientY;st=Date.now()},{passive:true});
+document.addEventListener('touchstart',e=>{const t=e.touches[0];sx=e.touches.length===1&&!e.target.closest("#tabbar,#page-secret,#g2B,#hnList,#qrH")&&t.clientX<30?t.clientX:null;sy=t.clientY;st=Date.now()},{passive:true});
 document.addEventListener('touchend',e=>{if(sx==null)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=Math.abs(t.clientY-sy);sx=null;
   if(dx<70||dy>dx*.6||Date.now()-st>800)return;back()},{passive:true});
 document.addEventListener('touchcancel',()=>{sx=null},{passive:true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented)back()});
 function back(){
-  if($('#sheet.show'))return $('#sheet .sh-cancel button').click();
-  if($('#callUI.show'))return;
-  const m=$('.modal.show');if(m){closeModal(m.id);return}
-  if($('#gfView.show'))return $('#gvBack').click();
-  if($('#reader.show'))return $('#rdBack').click();
-  if($('#qr.show'))return $('#qrX').click();
+  const overlays=[
+    ['#materialPanel:not([hidden])',()=>$('#materialCancel').click()],
+    ['#viewer.show',node=>node.click()], ['#sheet.show',()=>$('#sheet .sh-cancel button').click()],
+    ['.modal.show',node=>closeModal(node.id)], ['#callUI.show',()=>{}],
+    ['#gfView.show',()=>$('#gvBack').click()], ['#reader.show',()=>$('#rdBack').click()],
+    ['#dcPlay.show',()=>$('#dcpX').click()], ['#qr.show',()=>$('#qrX').click()]
+  ];
+  const open=overlays.flatMap(([selector,close])=>[...document.querySelectorAll(selector)].map(node=>({node,close,z:Number(getComputedStyle(node).zIndex)||0})));
+  open.sort((a,b)=>b.z-a.z||((a.node.compareDocumentPosition(b.node)&Node.DOCUMENT_POSITION_FOLLOWING)?1:-1));
+  if(open.length){open[0].close(open[0].node);return}
   const p=$('.page.active');if(!p||p.id==='page-secret')return;
   const b=[...p.querySelectorAll('[aria-label="返回"]')].find(x=>x.offsetParent);
   if(b)b.click()}

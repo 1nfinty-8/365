@@ -548,3 +548,6 @@ body.has-dock:not(.kb) .page:has(> .wrap):not(#page-home){padding-bottom:calc(va
 #app :is(#page-him,#page-conn,#page-identity)>.wrap{padding-bottom:calc(var(--nav) + 22px)}
 .preview-revision{display:block;overflow-wrap:anywhere;font:11px/1.4 var(--cn);color:var(--sub)}
 @media(prefers-reduced-motion:reduce){.pin-grid button,#app details summary::after{transition:none}}
+
+#sheet .sh-group:not(.sh-cancel){min-height:0;overflow-y:auto;overscroll-behavior-y:contain}
+#sheet .sh-cancel{flex:none}
