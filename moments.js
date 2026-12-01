@@ -19,7 +19,15 @@ function render(){
       <div class="pmeta"><span>${fmtDate(p.t)}</span><span class="pact"><button data-del="${p.id}">删除</button>${p.author==='him'?`<button data-like="${p.id}">${p.liked?'♥':'♡'}</button>`:''}<button data-cmt="${p.id}">评论</button></span></div>
       ${(like||cm||th)?`<div class="pcbox">${like}${cm}${th}</div>`:''}</div></article>` ]});
   if(L.length>limit)rows.push(['$more','<button class="pill" data-feed-more>查看更多动态</button>']);
+  const page=box.closest('.page');
+  // Safari can leave the viewport at the old pixel offset after a prepend.
+  const top=page.getBoundingClientRect().top;
+  const anchor=page.scrollTop>0&&Array.from(box.children).find(el=>el.getBoundingClientRect().bottom>top);
+  const fallback=anchor?.nextElementSibling;
+  const marks=[anchor,fallback].filter(Boolean).map(el=>[el,el.getBoundingClientRect().top]);
   updateRows(box,rows);
+  const retained=marks.find(([el])=>el.parentNode===box);
+  if(retained)page.scrollTop+=retained[0].getBoundingClientRect().top-retained[1];
   IMG.hydrate(box)}
 const sys=()=>sceneSystem('这是你们的小窝「365」里的朋友圈，只有你们两个人能看到。');
 function prompt(p){
