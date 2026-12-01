@@ -42,7 +42,7 @@ for name in files:
         if (host or revision != 'local') and not re.fullmatch(r'[a-fA-F0-9]{40}', revision):
             raise ValueError('Invalid preview revision')
         s = s.replace('</head>', f'<meta name="preview-revision" content="{revision}"></head>')
-        s = s.replace('<div class="head"><h2 lang="en">Moi', f'<small class="preview-revision">Preview · {revision}</small><div class="head"><h2 lang="en">Moi')
+        s = s.replace('<div class="head"><h2 lang="en">Setting', f'<small class="preview-revision">Preview · {revision}</small><div class="head"><h2 lang="en">Setting')
         s = s.replace('</head>', '<link rel="stylesheet" href="lab/proof.css"></head>')
         s = s.replace('</body>', '<script src="lab/proof.js"></script><script src="lab/lettering.js"></script><script src="viewport-audit.js"></script></body>')
     if name == "push.js":

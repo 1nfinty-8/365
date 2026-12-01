@@ -1,4 +1,4 @@
-const RELEASE="static-abf73be46b080d2430e3ca00de18b3e315afb9af151da28187b5c9dad4f81341", FILES={
+const RELEASE="static-5cb2e411dda8c32015a8cffa726ff66d6902faef4c67f41846b63f1f9b3c2271", FILES={
   "anniv.js": "41ef869136bb08b3d14365d6cf9c4e8e85431848b506a19b0e895af16fcd46e7",
   "apis.js": "490c49e415afb8b763ae53d3b2b126379d94b2b8dcad7aa72d3fd7d3f6f2d780",
   "app.js": "38167d18b27a8c17ceb6227a357645bfa928b71e4a9be13a02f5f1eed8fd565a",
@@ -22,7 +22,7 @@ const RELEASE="static-abf73be46b080d2430e3ca00de18b3e315afb9af151da28187b5c9dad4
   "history.js": "473891b44ca2482d91c562852dca420f23814e4a0ae0de1be9931174ba82debf",
   "hub.js": "3cfca6c795017d209dfc57c6dd231ff7d2edf6d217b104754f34554c5a0003e4",
   "identity.js": "7f5dcd286e4acf751fe7654a261deeb30a3789ba376dd64a50c0bbf5c5d8198c",
-  "index.html": "8e287ddb9fa295c2bde13fff465e78392c013cc984cdd67e98a03f5134425f78",
+  "index.html": "8c727b8dd8bfb9ac54aa943e2d434747f0411d4eae2595012c5f5cf35ad56570",
   "infinity.html": "1f5f9784e9dfc7f0227e275deecddc544a1eb8ff890cf8d9602d8dd0fa6cb6ee",
   "infinity.js": "2ad90addcb873f03f9dbfd5e79c9e7adce5e4f14a66921d1476c69dac3012943",
   "lab/fonts/Bodoni-OFL.txt": "97e32fdfa86a9aa79b85ce20b63b8618a8bf3e1110a0e631fac7f73983417b55",
