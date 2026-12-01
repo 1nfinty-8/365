@@ -2,7 +2,7 @@
 (()=>{
   const bar=document.getElementById('tabbar');
   const buttons=[...bar.querySelectorAll('button')];
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced=Motion.reduced;
   let pointer=null,timer=0,pending=null,internalCommit=false;
   const selected=()=>Math.max(0,buttons.findIndex(b=>b.classList.contains('on')));
   const state=name=>bar.dataset.lensState=name;

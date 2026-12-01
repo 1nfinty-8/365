@@ -88,9 +88,9 @@
   }});
   document.addEventListener('glass-renderer',event=>{useGL=event.detail==='gl';engine.setMode(useGL)});
   document.addEventListener('glass-material-change',()=>engine.animate(0));
-  document.addEventListener('pointerdown',event=>{pressed=event.target.closest('.days-entry,.home-links button');if(pressed)engine.animate(180)},true);
-  for(const type of ['pointerup','pointercancel'])document.addEventListener(type,()=>{if(pressed){pressed=null;engine.animate(200)}},true);
-  HOOKS.page.push(()=>engine.animate(280));engine.setMode(useGL);
+  document.addEventListener('pointerdown',event=>{pressed=event.target.closest('.days-entry,.home-links button');if(pressed)engine.animate(Motion.timings.press)},true);
+  for(const type of ['pointerup','pointercancel'])document.addEventListener(type,()=>{if(pressed){pressed=null;engine.animate(Motion.timings.release)}},true);
+  HOOKS.page.push(()=>engine.animate(Motion.timings.page));engine.setMode(useGL);
   const wallObserver=new MutationObserver(()=>engine.refresh());
   wallObserver.observe(document.documentElement,{attributes:true,attributeFilter:['class','data-wall','data-proof-wall','style']});
   wallObserver.observe(bg,{attributes:true,attributeFilter:['style']});
@@ -103,7 +103,7 @@
     if(page&&records.some(record=>page.contains(record.target)))changed('active-page');
   });
   changes.observe(app,{subtree:true,childList:true,attributes:true,attributeFilter:['class','data-digit-version']});
-  const layerChanges=new MutationObserver(()=>changed("overlay",240));
+  const layerChanges=new MutationObserver(()=>changed("overlay",Motion.timings.overlay));
   for(const el of document.querySelectorAll('#sheet,.modal,#materialPanel'))layerChanges.observe(el,{attributes:true,attributeFilter:['class','hidden']});
   const fontDone=()=>engine.refresh();
   document.fonts.addEventListener('loadingdone',fontDone);

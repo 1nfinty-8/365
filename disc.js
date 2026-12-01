@@ -30,7 +30,7 @@ const MOT={
   flake:'<path d="M100 39v10M95.7 41.5l8.6 5M95.7 46.5l8.6-5" stroke="currentColor" stroke-width=".6" stroke-linecap="round"/>',
   wave:'<path d="M94.5 44q1.4-2.6 2.75 0t2.75 0 2.75 0 2.75 0" fill="none" stroke="currentColor" stroke-width=".7" stroke-linecap="round"/>'};
 
-let page='',cur=0,mode='case',openOut=false,rot=0,vel=0,busy=false,face=null,raf=0,lt=0,pd=null,pface=null,pang=0,pl=0,praf=0,si=1,ink='#2F2A2C',dragW=false,lv=0,spotT=0;
+let page='',cur=0,mode='case',openOut=false,rot=0,vel=0,busy=false,face=null,raf=0,lt=0,pd=null,pface=null,pang=0,pl=0,si=1,ink='#2F2A2C',dragW=false,lv=0,spotT=0;
 const BP=[];
 const A=new Audio();A.preload='auto';
 
@@ -438,12 +438,12 @@ function drawWave(now=performance.now()){const c=$('#dcpWave'),d=pd;if(!d)return
   g.globalAlpha=.55;g.fillStyle=ink;g.beginPath();g.arc(bx,by,1.8,0,7);g.fill();g.globalAlpha=1;
   $('#dcpCur').textContent=tm(A.currentTime);$('#dcpDur').textContent=tm(du)}
 let waveVisible=true;
-function ptick(n){if(document.hidden||!waveVisible||!$('#dcPlay').classList.contains('show')){praf=0;return}
+function ptick(n){
   const dt=Math.min(50,n-(pl||n));pl=n;if(!A.paused)pang+=dt*.045*A.playbackRate;
-  if(pface)pface.style.transform=`rotate(${pang}deg)`;drawWave(n);praf=A.paused?0:requestAnimationFrame(ptick)}
+  if(pface)pface.style.transform=`rotate(${pang}deg)`;drawWave(n);return !A.paused}
+const waveFrames=Motion.visualFrame(ptick,()=>waveVisible&&$('#dcPlay').classList.contains('show'));
 function syncWave(){
-  cancelAnimationFrame(praf);praf=0;pl=0;
-  if(waveVisible&&!document.hidden&&$('#dcPlay').classList.contains('show'))praf=requestAnimationFrame(ptick);
+  waveFrames.stop();pl=0;waveFrames.wake();
 }
 for(const event of ['play','pause','seeked','loadedmetadata'])A.addEventListener(event,syncWave);
 document.addEventListener('visibilitychange',syncWave);
@@ -456,7 +456,7 @@ async function openPlay(d){const url=await IMG.get(d.audio);if(!url)return toast
   A.src=url;A.defaultPlaybackRate=SPD[si];A.playbackRate=SPD[si];
   $('#dcPlay').classList.add('show');document.body.classList.add('dcp');
   if(!d.peaks||!d.peaks.length){const k=await peaksOf(url);d.peaks=k.peaks;if(!d.dur)d.dur=k.dur;save()}
-  setBtn();if(!praf){pl=0;praf=requestAnimationFrame(ptick)}
+  setBtn();syncWave()
   A.play().catch(()=>{})}
 function closePlay(){A.pause();$('#dcPlay').classList.remove('show');document.body.classList.remove('dcp')}
 A.addEventListener('play',setBtn);A.addEventListener('pause',setBtn);A.addEventListener('ended',setBtn);
