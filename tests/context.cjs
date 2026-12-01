@@ -21,6 +21,11 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict'),pat
   await page.locator('#page-hprof [aria-label=返回]').click();
   await menu('编辑与生成');
   await page.click('#identityGenerate');await page.waitForFunction(()=>document.querySelector('#identityText').value.length>0);
+  await page.evaluate(()=>{window.normalFetch=window.fetch;window.fetch=async()=>new Response('{}',{status:503})});
+  const previous=await page.inputValue('#identityText');await page.click('#identityGenerate');
+  await page.waitForFunction(()=>!document.querySelector('#identityGenerate').disabled);
+  assert.equal(await page.inputValue('#identityText'),previous);
+  await page.evaluate(()=>window.fetch=window.normalFetch);
   await page.fill('#identityText','合成第一人称介绍');await page.click('#identitySave');
   await page.waitForFunction(()=>DATA.identities.length===1);assert(!await page.evaluate(()=>chatSystem().includes('合成第一人称介绍')));
   await menu('版本对照与恢复');
