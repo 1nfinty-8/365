@@ -534,4 +534,4 @@ async function boot(){
   }catch(e){toast('启动出错：'+e.message)}
 }
 document.addEventListener('DOMContentLoaded',boot);
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));

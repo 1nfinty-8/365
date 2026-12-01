@@ -27,6 +27,12 @@ def release(out, sha, assets, notifications, worker=None):
     (out / 'sw.js').write_text(header + (worker or (ROOT / 'pwa/worker.js').read_text()) + notifications)
 
 
+def static_asset(name):
+    path = Path(name)
+    return (len(path.parts) == 1 or path.parts[0] == 'lab') and name != 'sw.js' and path.suffix in {
+        '.js', '.html', '.css', '.json', '.png', '.jpg', '.woff', '.woff2', '.ttf', '.otf', '.txt'}
+
+
 if __name__ == '__main__':
     def git(*args):
         return subprocess.check_output(['git', '-C', ROOT, *args])
@@ -34,13 +40,20 @@ if __name__ == '__main__':
     names = git('ls-tree', '-r', '--name-only', sha).decode().splitlines()
     assets = {}
     for name in names:
-        path = Path(name)
-        if path.parts[0] in {'preview', 'docs', 'tests', 'pwa'} or name == 'sw.js':
-            continue
-        if path.suffix not in {'.js', '.html', '.css', '.json', '.png', '.jpg', '.woff', '.woff2', '.ttf', '.otf', '.txt'}:
-            continue
-        assets[name] = git('show', sha + ':' + name)
-    assets['app.js'] = assets['app.js'].replace(b"register('sw.js')", b"register(new URL('../../sw.js',document.baseURI))")
+        if static_asset(name):
+            assets[name] = git('show', sha + ':' + name)
+    if sys.argv[1] in {'--lock', '--check-lock'}:
+        hashes = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in assets}
+        content = json.dumps(hashes, sort_keys=True, indent=2)
+        digest = hashlib.sha256(content.encode() + (ROOT/'sw.js').read_bytes() + (ROOT/'pwa/worker.js').read_bytes()).hexdigest()
+        lock = 'const RELEASE="static-' + digest + '", FILES=' + content + ';\n'
+        destination = ROOT/'pwa/static.js'
+        if sys.argv[1] == '--lock':
+            destination.write_text(lock)
+        elif destination.read_text() != lock:
+            raise SystemExit('Static release lock is stale')
+        sys.exit(0)
+    assets['app.js'] = assets['app.js'].replace(b"register('sw.js',", b"register(new URL('../../sw.js',document.baseURI),")
     manifest = json.loads(assets['manifest.json'])
     manifest.update(start_url='../../', scope='../../', id='../../')
     assets['manifest.json'] = json.dumps(manifest).encode()
