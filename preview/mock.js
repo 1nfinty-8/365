@@ -16,6 +16,17 @@
       switch (url.pathname) {
         case '/chat/completions': {
           const extract=data.messages?.at(-1)?.content?.includes('只输出 JSON：{"memories"');
+          const system=data.messages?.[0]?.content||'',ask=data.messages?.at(-1)?.content||'';
+          if(system.startsWith('用第一人称写自我描述草稿')){
+            const profile=JSON.parse(ask);
+            const name=profile.角色档案?.find(x=>x.k==='姓名')?.v||'陆择';
+            return json({choices:[{message:{content:'我是'+name+'。这是我在合成预览中写下的自我介绍。'}}]});
+          }
+          if(ask.includes('"items":[{"time":"HH:MM"')){
+            const time=ask.match(/北京时间）的 (\d{2}:\d{2})/)?.[1]||'00:00';
+            return json({choices:[{message:{content:JSON.stringify({mood:'平静',summary:'合成时间轴',items:[{time,title:'读一页书',text:'合成记录'}]})}}]});
+          }
+          if(ask.includes('只输出 JSON：{"notes"'))return json({choices:[{message:{content:JSON.stringify({notes:[{title:'合成备忘',text:'今天读了一页书。'}]})}}]});
           const content=extract?JSON.stringify({memories:[{text:'合成样例：喜欢读书',layer:'long',unresolved:false,confidence:.9}],todos:[],resolved:[]}):'这是合成测试回复。';
           return json({choices:[{message:{content}}]});
         }

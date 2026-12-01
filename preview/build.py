@@ -38,6 +38,11 @@ for name in files:
         pos = s.lower().index("<head>") + 6
         s = s[:pos] + f'<meta http-equiv="Content-Security-Policy" content="{policy}"><script>{guard}</script><script src="mock.js"></script>' + s[pos:]
     if name == "index.html":
+        revision = os.environ.get('VERCEL_GIT_COMMIT_SHA') or 'local'
+        if (host or revision != 'local') and not re.fullmatch(r'[a-fA-F0-9]{40}', revision):
+            raise ValueError('Invalid preview revision')
+        s = s.replace('</head>', f'<meta name="preview-revision" content="{revision}"></head>')
+        s = s.replace('<div class="head"><h2 lang="en">Moi', f'<small class="preview-revision">Preview · {revision}</small><div class="head"><h2 lang="en">Moi')
         s = s.replace('</head>', '<link rel="stylesheet" href="lab/proof.css"></head>')
         s = s.replace('</body>', '<script src="lab/proof.js"></script><script src="lab/lettering.js"></script></body>')
     if name == "push.js":
@@ -58,7 +63,7 @@ lab.write_text(lab.read_text().replace("<head>", f'<head><meta http-equiv="Conte
 # A branch alias may hand off to the immutable deployment. No application or storage runs here.
 if host:
     from html import escape
-    links = {'home': '', 'light': '?wall=light', 'dark': '?wall=dark',
+    links = {'home': '', 'secret': '?labPage=secret', 'him': '?labPage=him', 'version': '?labPage=me', 'light': '?wall=light', 'dark': '?wall=dark',
              'wallpaper': '?wall=sample', 'stripes-gl': '?wall=stripes&renderer=gl',
              'stripes-css': '?wall=stripes&renderer=css', 'settings': '?typeLab=1', 'more': '?labPage=more', 'type': '?lettering=1', 'days': '?labPage=days', 'solid': '?wall=solid'}
     (OUT / 'open').mkdir(exist_ok=True)

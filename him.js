@@ -97,7 +97,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 
 $('#tabbar').insertAdjacentHTML('beforebegin',`
 <section class="page" id="page-him"><div class="wrap">
-  <div class="head"><button class="iconbtn glass" data-go="more" aria-label="返回">${BACK}</button><h2>关于他</h2><em>about him</em></div>
+  <div class="head"><button class="iconbtn glass" data-go="more" aria-label="返回">${BACK}</button><h2 lang="en">About him.</h2></div>
   <div class="sub-line">他不在你身边的时候。</div>
   <div class="grid more-grid" id="himGrid">
     <button class="card glass hm-day" data-go="hday"><div class="cn">他的一天</div><div class="ce">his day</div><div class="hm-now" id="hmNow"></div></button>

@@ -34,7 +34,7 @@
   lookup('moreLetter').onchange=e=>{root.classList.toggle('proof-more-song',e.target.selectedIndex===1)};
   lookup('meLetter').onchange=e=>{
     const index=e.target.selectedIndex;root.classList.toggle('proof-me-song',index===1);root.classList.toggle('proof-me-en',index===2);
-    document.querySelector('#page-me .head h2').textContent=index===2?'MOI':'我的';
+    document.querySelector('#page-me .head h2').textContent=index===1?'我的':index===2?'MOI':'Moi';
   };
   panel.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{panel.close();go(b.dataset.open)});
   lookup('letterClose').onclick=()=>panel.close();

@@ -4,7 +4,7 @@ $('#tabbar').insertAdjacentHTML('beforebegin',`
 <section class="page" id="page-more"><div class="wrap">
   <div class="head">
     <button class="iconbtn glass" data-go="home" aria-label="返回"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <h2>More</h2>
+    <h2 lang="en">More</h2>
   </div>
   <div id="moreGrid"></div>
 </div></section>`);
