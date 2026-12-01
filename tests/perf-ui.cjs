@@ -12,10 +12,15 @@ const fs=require('node:fs/promises'),path=require('node:path'),assert=require('n
    try{await fs.access(file);await r.fulfill({path:file})}catch{await r.abort()}
  });
  await p.goto(origin);await p.waitForFunction(()=>document.documentElement.dataset.previewReady==='true');
+ if(process.env.MOTION_SHOTS){
+   await p.locator('#splash').waitFor({state:'hidden'});
+   await p.screenshot({path:process.env.MOTION_SHOTS+'/home.png'});
+ }
  await p.evaluate(()=>{go('more');sheet(Array.from({length:80},(_,i)=>['分类 '+i,()=>{}]))});
  const group=p.locator('#sheet .sh-group').first();
  assert(await group.evaluate(n=>n.scrollHeight>n.clientHeight));
  await group.locator('button').last().scrollIntoViewIfNeeded();
+ if(process.env.MOTION_SHOTS)await p.screenshot({path:process.env.MOTION_SHOTS+'/sheet.png'});
  assert(await p.locator('.sh-cancel button').evaluate(n=>n.getBoundingClientRect().bottom<=innerHeight));
  await p.keyboard.press('Escape');await p.evaluate(()=>viewImage('apple-touch-icon.png'));
  await p.keyboard.press('Escape');assert.equal(await p.locator('#viewer.show').count(),0);
@@ -48,5 +53,19 @@ const fs=require('node:fs/promises'),path=require('node:path'),assert=require('n
    assert.equal(await p.locator('html').getAttribute('data-optics'),'gl');
  }
  console.log('Performance preferences and default WebGL baseline passed');
+ const media=await p.evaluate(async()=>{
+   const id=await IMG.put('data:text/plain,synthetic-first');
+   IMG.forget(id);
+   const get=DB.get.bind(DB);let reads=0;
+   DB.get=k=>{if(k===id)reads++;return get(k)};
+   try{
+     await Promise.all([IMG.get(id),IMG.get(id)]);
+     for(let i=0;i<130;i++)IMG.remember('mock'+i,'test');
+     IMG.remember('oversize','x'.repeat(IMG.maxBytes/2+1));
+     return [reads,IMG.cache.has(id),IMG.cache.has('oversize'),await get(id),IMG.cache.size<=IMG.maxEntries];
+   }finally{DB.get=get}
+ });
+ assert.deepEqual(media,[1,false,false,'data:text/plain,synthetic-first',true]);
+ console.log('Concurrent media reads, LRU bounds and durable original passed');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
