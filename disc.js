@@ -437,9 +437,17 @@ function drawWave(now=performance.now()){const c=$('#dcpWave'),d=pd;if(!d)return
   drawBird(g,bx,bb,Math.atan(sl)*.6,fS,1.3,dk);
   g.globalAlpha=.55;g.fillStyle=ink;g.beginPath();g.arc(bx,by,1.8,0,7);g.fill();g.globalAlpha=1;
   $('#dcpCur').textContent=tm(A.currentTime);$('#dcpDur').textContent=tm(du)}
-function ptick(n){if(!$('#dcPlay').classList.contains('show')){praf=0;return}
+let waveVisible=true;
+function ptick(n){if(document.hidden||!waveVisible||!$('#dcPlay').classList.contains('show')){praf=0;return}
   const dt=Math.min(50,n-(pl||n));pl=n;if(!A.paused)pang+=dt*.045*A.playbackRate;
-  if(pface)pface.style.transform=`rotate(${pang}deg)`;drawWave(n);praf=requestAnimationFrame(ptick)}
+  if(pface)pface.style.transform=`rotate(${pang}deg)`;drawWave(n);praf=A.paused?0:requestAnimationFrame(ptick)}
+function syncWave(){
+  cancelAnimationFrame(praf);praf=0;pl=0;
+  if(waveVisible&&!document.hidden&&$('#dcPlay').classList.contains('show'))praf=requestAnimationFrame(ptick);
+}
+for(const event of ['play','pause','seeked','loadedmetadata'])A.addEventListener(event,syncWave);
+document.addEventListener('visibilitychange',syncWave);
+new IntersectionObserver(([entry])=>{waveVisible=entry.isIntersecting;syncWave()}).observe($('#dcpWave'));
 async function openPlay(d){const url=await IMG.get(d.audio);if(!url)return toast('这张唱片的声音找不到了');
   pd=d;BP.length=0;ink=getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()||'#2F2A2C';
   const i=DATA.disc.indexOf(d);$('#dcpDisc').innerHTML=faceHTML(d,i);pface=$('#dcpDisc .dc-face');pang=rot;

@@ -168,7 +168,11 @@ function drawRain(){const g=G.rc,k=G.rk,s=G.bead,n=performance.now();if(!g)retur
   for(const b of G.beads){const d=b.r*2.5*Math.min(1,(n-b.t)/400);g.drawImage(s,b.x-d/2,b.y-d/2,d,d*1.05)}
   for(const r of G.runs){const d=r.r*2.5;g.drawImage(s,r.x-d/2,r.y-d*.65,d,d*1.3)}}
 
-function fogLoop(ts){if(!V().classList.contains('show')){G.raf=0;return}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){cancelAnimationFrame(G.raf);G.raf=0}
+  else if(!G.raf&&V().classList.contains('show')){G.last=performance.now();G.raf=requestAnimationFrame(fogLoop)}
+});
+function fogLoop(ts){if(document.hidden||!V().classList.contains('show')){G.raf=0;return}
   if(!document.hidden){const dt=Math.min(100,ts-(G.last||ts));
     G.acc+=dt;if(G.acc>160){G.acc=0;refog(FG.regrow);for(const b of G.beads)erase(b.x,b.y,b.r*1.05,1)}
     if(ts>G.nb){G.nb=ts+rr(FG.beadEvery);addBead()}

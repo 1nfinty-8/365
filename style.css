@@ -551,3 +551,8 @@ body.has-dock:not(.kb) .page:has(> .wrap):not(#page-home){padding-bottom:calc(va
 
 #sheet .sh-group:not(.sh-cancel){min-height:0;overflow-y:auto;overscroll-behavior-y:contain}
 #sheet .sh-cancel{flex:none}
+
+@media(prefers-reduced-motion:reduce){
+  .page :is(.dcs-r svg,.tp-pin.now::after,.mt-sh,.tv-coin .mt,.fg-wait){animation:none!important}
+  .tp-pin.now::after{animation:none!important}
+}

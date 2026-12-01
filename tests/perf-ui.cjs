@@ -35,5 +35,11 @@ const fs=require('node:fs/promises'),path=require('node:path'),assert=require('n
  }
  await p.locator('[data-feed-more]').click();assert.equal(await p.locator('#feed .post').count(),60);
  console.log('100/1000/10000 synthetic lists: pagination, DOM identity and full history retained');
+ const lazy=await p.evaluate(async()=>{
+   const f=document.querySelector('#ifFrame'),initial=f.hasAttribute('src');
+   const loaded=new Promise(ok=>f.addEventListener('load',ok,{once:true}));go('cards');await loaded;
+   const doc=f.contentDocument;go('more');go('cards');return [initial,f.contentDocument===doc];
+ });
+ assert.deepEqual(lazy,[false,true]);console.log('Infinity first-entry initialization and document reuse passed');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
