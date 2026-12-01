@@ -103,14 +103,22 @@ const DATA={chat:[],moments:[],anniv:null,diary:[],capsule:[],memory:[],library:
 /* 里面会放照片的数据（旧照片搬家时要看这些） */
 const LISTS=['chat','moments','diary','capsule','wish','screen','phone','calls'];
 const strip=v=>Array.isArray(v)?v.map(o=>{if(!o||typeof o!=='object')return o;const c={};for(const k in o)if(k[0]!=='_')c[k]=o[k];return c}):v;
-const saveData=k=>DB.set(k,strip(DATA[k]));
+const knownChatRows=new WeakSet();
+function saveData(k){
+  if(k==='chat')for(const row of DATA.chat){
+    if(knownChatRows.has(row))continue;
+    knownChatRows.add(row);row.batchId??=uid();row.batchTracked=true;
+  }
+  return DB.set(k,strip(DATA[k]));
+}
 // Progress is backed up with the collections it describes. A stable ID disambiguates
 // messages that share a millisecond, including messages appended after a batch.
 DATA.memProgress=[];
 DATA.recapProgress=[];
 function pendingBatch(key,legacyTime,eligible){
   const cursor=DATA[key][0];
-  return DATA.chat.filter(m=>eligible(m)&&(cursor
+  const done=new Set(cursor?.processedIds||[]);
+  return DATA.chat.filter(m=>eligible(m)&&(m.batchTracked?!done.has(m.batchId):cursor
     ? m.t>cursor.t || (m.t===cursor.t&&!cursor.ids.includes(m.batchId))
     : m.t>(legacyTime||0))).sort((a,b)=>a.t-b.t);
 }
@@ -123,10 +131,12 @@ async function commitBatch(key,batch,changes,draining=false){
   const source=batchSnapshots.get(batch);
   if(!source||source.cursor!==JSON.stringify(DATA[key])||batch.some((m,i)=>
     !DATA.chat.includes(m)||JSON.stringify([m.role,m.t,m.text,m.batchId])!==JSON.stringify(source.rows[i])))throw new Error('聊天已变化，请重新整理');
-  const previous=DATA[key],t=batch.at(-1).t;
+  const previous=DATA[key],t=Math.max(previous[0]?.t||0,batch.at(-1).t);
   const ids=previous[0]?.t===t?[...previous[0].ids]:[];
   ids.push(...batch.filter(m=>m.t===t).map(m=>m.batchId));
-  const progress=[{t,ids,draining}];
+  const processedIds=new Set(previous[0]?.processedIds||[]);
+  for(const row of batch)if(row.batchTracked)processedIds.add(row.batchId);
+  const progress=[{t,ids,draining,processedIds:[...processedIds]}];
   const tx=DB.db.transaction('kv','readwrite'),store=tx.objectStore('kv');
   const completed=new Promise((resolve,reject)=>{
     tx.oncomplete=resolve;
@@ -546,6 +556,7 @@ async function boot(){
     S=Object.assign({},DEFAULT,await DB.get('settings')||{});
     for(const k of Object.keys(DATA)){const v=await DB.get(k);if(v!=null)DATA[k]=v}
     for(const k of Object.keys(DATA))if(k!=='anniv'&&!Array.isArray(DATA[k]))DATA[k]=[];
+    DATA.chat.forEach(row=>knownChatRows.add(row));
     AV=Object.assign({him:'',me:''},await DB.get('avatars')||{});
     applyBg(await DB.get('bg'));
     initSwatches();applyLook();bindSettings();initFold();renderHome();renderAvatars();

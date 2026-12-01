@@ -34,6 +34,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.deepEqual(await page.evaluate(async()=>[(await DB.get('memProgress'))[0].ids.length,(await DB.get('mcand'))[0].id]),[45,'concurrent']);
  await page.evaluate(()=>DB.set('mcand',[]));await run();
  assert.deepEqual(await page.evaluate(()=>[DATA.memory.length,DATA.mcand[0].text,DATA.memProgress[0].ids.length]),[1,'合成样例：不再喜欢读书',1]);
+ await page.evaluate(async()=>{
+   const old=DATA.chat[0].t-50000;
+   DATA.chat.push({role:'user',text:'迟到的合成消息',t:old});await saveData('chat');
+ });
+ const late=await page.evaluate(()=>pendingBatch('memProgress',S.memUpTo,m=>!!m.text).map(m=>m.text));
+ assert.deepEqual(late,['迟到的合成消息']);await run();await run();
+ assert.equal(await page.evaluate(()=>pendingBatch('memProgress',S.memUpTo,m=>!!m.text).length),0);
  const check=await page.evaluate(async()=>{
  let m={id:'example',text:'合成读书',layer:'short',exp:Date.now()+999999,hits:2,scopes:['chat'],on:true,unresolved:true};
  DATA.memory.push(m);const hits=[];chatSystem({scene:'chat',hits});const before=m.hits;
