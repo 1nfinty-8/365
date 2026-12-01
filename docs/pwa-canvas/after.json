@@ -1,0 +1,1077 @@
+[
+  {
+    "ms": 3548,
+    "event": "before focus",
+    "revision": "local",
+    "standalone": false,
+    "controlled": false,
+    "keyboard": false,
+    "visual": {
+      "height": 874,
+      "width": 402,
+      "offsetTop": 0,
+      "offsetLeft": 0,
+      "pageTop": 0,
+      "pageLeft": 0,
+      "scale": 1
+    },
+    "innerHeight": 874,
+    "clientHeight": 874,
+    "scrollHeight": 874,
+    "scrollTop": 0,
+    "bodyScrollTop": 0,
+    "scrollY": 0,
+    "boxes": {
+      "html": [
+        0,
+        0,
+        402,
+        874
+      ],
+      "body": [
+        0,
+        0,
+        402,
+        874
+      ],
+      "#app": [
+        0,
+        0,
+        402,
+        874
+      ],
+      "#wallScene": [
+        0,
+        0,
+        402,
+        874
+      ],
+      "#bg": [
+        -40,
+        -120,
+        482,
+        1114
+      ],
+      "#mask": [
+        0,
+        -120,
+        402,
+        1114
+      ],
+      "#wallSourceCanvas": [
+        -40,
+        -120,
+        482,
+        1114
+      ],
+      "#surfaceCanvas": [
+        0,
+        0,
+        402,
+        874
+      ],
+      "#page-chat": [
+        0,
+        0,
+        402,
+        874
+      ],
+      ".chat-top": [
+        0,
+        0,
+        402,
+        122.19
+      ],
+      "#chatAv": [
+        17,
+        32,
+        368,
+        46
+      ],
+      "#msgs": [
+        0,
+        122.19,
+        402,
+        621.81
+      ],
+      ".inputbar": [
+        0,
+        744,
+        402,
+        50
+      ],
+      "#tabbar": [
+        16,
+        802,
+        370,
+        62
+      ]
+    },
+    "layout": {
+      "html": [
+        "static",
+        "874px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      "body": [
+        "relative",
+        "874px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      "#app": [
+        "absolute",
+        "874px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      "#wallScene": [
+        "relative",
+        "874px",
+        "0px",
+        "0px",
+        "hidden"
+      ],
+      "#bg": [
+        "absolute",
+        "1114px",
+        "0px",
+        "0px",
+        "visible"
+      ],
+      "#mask": [
+        "absolute",
+        "1114px",
+        "0px",
+        "0px",
+        "visible"
+      ],
+      "#wallSourceCanvas": [
+        "absolute",
+        "1114px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      "#surfaceCanvas": [
+        "absolute",
+        "874px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      "#page-chat": [
+        "absolute",
+        "874px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      ".chat-top": [
+        "relative",
+        "122.188px",
+        "32px",
+        "6px",
+        "visible"
+      ],
+      "#chatAv": [
+        "static",
+        "46px",
+        "0px",
+        "0px",
+        "visible"
+      ],
+      "#msgs": [
+        "static",
+        "621.812px",
+        "8px",
+        "10px",
+        "auto"
+      ],
+      ".inputbar": [
+        "static",
+        "50px",
+        "6px",
+        "6px",
+        "visible"
+      ],
+      "#tabbar": [
+        "absolute",
+        "62px",
+        "0px",
+        "0px",
+        "visible"
+      ]
+    },
+    "units": {
+      "vh": 874,
+      "dvh": 874,
+      "svh": 874,
+      "lvh": 874
+    }
+  },
+  {
+    "ms": 3577,
+    "event": "offsetTop advances while document origin stays fixed",
+    "revision": "local",
+    "standalone": false,
+    "controlled": false,
+    "keyboard": true,
+    "visual": {
+      "height": 554,
+      "width": 402,
+      "offsetTop": 320,
+      "offsetLeft": 0,
+      "pageTop": 0,
+      "pageLeft": 0,
+      "scale": 1
+    },
+    "innerHeight": 874,
+    "clientHeight": 874,
+    "scrollHeight": 874,
+    "scrollTop": 0,
+    "bodyScrollTop": 0,
+    "scrollY": 0,
+    "boxes": {
+      "html": [
+        0,
+        0,
+        402,
+        874
+      ],
+      "body": [
+        0,
+        0,
+        402,
+        874
+      ],
+      "#app": [
+        0,
+        0,
+        402,
+        874
+      ],
+      "#wallScene": [
+        0,
+        0,
+        402,
+        874
+      ],
+      "#bg": [
+        -40,
+        -120,
+        482,
+        1114
+      ],
+      "#mask": [
+        0,
+        -120,
+        402,
+        1114
+      ],
+      "#wallSourceCanvas": [
+        -40,
+        -120,
+        482,
+        1114
+      ],
+      "#surfaceCanvas": [
+        0,
+        0,
+        402,
+        874
+      ],
+      "#page-chat": [
+        0,
+        0,
+        402,
+        554
+      ],
+      ".chat-top": [
+        0,
+        0,
+        402,
+        122.19
+      ],
+      "#chatAv": [
+        17,
+        32,
+        368,
+        46
+      ],
+      "#msgs": [
+        0,
+        122.19,
+        402,
+        379.81
+      ],
+      ".inputbar": [
+        0,
+        502,
+        402,
+        50
+      ],
+      "#tabbar": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "layout": {
+      "html": [
+        "static",
+        "874px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      "body": [
+        "relative",
+        "874px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      "#app": [
+        "absolute",
+        "874px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      "#wallScene": [
+        "relative",
+        "874px",
+        "0px",
+        "0px",
+        "hidden"
+      ],
+      "#bg": [
+        "absolute",
+        "1114px",
+        "0px",
+        "0px",
+        "visible"
+      ],
+      "#mask": [
+        "absolute",
+        "1114px",
+        "0px",
+        "0px",
+        "visible"
+      ],
+      "#wallSourceCanvas": [
+        "absolute",
+        "1114px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      "#surfaceCanvas": [
+        "absolute",
+        "874px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      "#page-chat": [
+        "absolute",
+        "554px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      ".chat-top": [
+        "relative",
+        "122.188px",
+        "32px",
+        "6px",
+        "visible"
+      ],
+      "#chatAv": [
+        "static",
+        "46px",
+        "0px",
+        "0px",
+        "visible"
+      ],
+      "#msgs": [
+        "static",
+        "379.812px",
+        "8px",
+        "10px",
+        "auto"
+      ],
+      ".inputbar": [
+        "static",
+        "50px",
+        "6px",
+        "6px",
+        "visible"
+      ],
+      "#tabbar": [
+        "absolute",
+        "62px",
+        "0px",
+        "0px",
+        "visible"
+      ]
+    },
+    "units": {
+      "vh": 874,
+      "dvh": 874,
+      "svh": 874,
+      "lvh": 874
+    }
+  },
+  {
+    "ms": 3594,
+    "event": "positioning container also shrinks",
+    "revision": "local",
+    "standalone": false,
+    "controlled": false,
+    "keyboard": true,
+    "visual": {
+      "height": 554,
+      "width": 402,
+      "offsetTop": 320,
+      "offsetLeft": 0,
+      "pageTop": 0,
+      "pageLeft": 0,
+      "scale": 1
+    },
+    "innerHeight": 874,
+    "clientHeight": 874,
+    "scrollHeight": 874,
+    "scrollTop": 0,
+    "bodyScrollTop": 0,
+    "scrollY": 0,
+    "boxes": {
+      "html": [
+        0,
+        0,
+        402,
+        874
+      ],
+      "body": [
+        0,
+        0,
+        402,
+        874
+      ],
+      "#app": [
+        0,
+        0,
+        402,
+        554
+      ],
+      "#wallScene": [
+        0,
+        0,
+        402,
+        874
+      ],
+      "#bg": [
+        -40,
+        -120,
+        482,
+        1114
+      ],
+      "#mask": [
+        0,
+        -120,
+        402,
+        1114
+      ],
+      "#wallSourceCanvas": [
+        -40,
+        -120,
+        482,
+        1114
+      ],
+      "#surfaceCanvas": [
+        0,
+        0,
+        402,
+        874
+      ],
+      "#page-chat": [
+        0,
+        0,
+        402,
+        554
+      ],
+      ".chat-top": [
+        0,
+        0,
+        402,
+        122.19
+      ],
+      "#chatAv": [
+        17,
+        32,
+        368,
+        46
+      ],
+      "#msgs": [
+        0,
+        122.19,
+        402,
+        379.81
+      ],
+      ".inputbar": [
+        0,
+        502,
+        402,
+        50
+      ],
+      "#tabbar": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "layout": {
+      "html": [
+        "static",
+        "874px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      "body": [
+        "relative",
+        "874px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      "#app": [
+        "absolute",
+        "554px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      "#wallScene": [
+        "relative",
+        "874px",
+        "0px",
+        "0px",
+        "hidden"
+      ],
+      "#bg": [
+        "absolute",
+        "1114px",
+        "0px",
+        "0px",
+        "visible"
+      ],
+      "#mask": [
+        "absolute",
+        "1114px",
+        "0px",
+        "0px",
+        "visible"
+      ],
+      "#wallSourceCanvas": [
+        "absolute",
+        "1114px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      "#surfaceCanvas": [
+        "absolute",
+        "874px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      "#page-chat": [
+        "absolute",
+        "554px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      ".chat-top": [
+        "relative",
+        "122.188px",
+        "32px",
+        "6px",
+        "visible"
+      ],
+      "#chatAv": [
+        "static",
+        "46px",
+        "0px",
+        "0px",
+        "visible"
+      ],
+      "#msgs": [
+        "static",
+        "379.812px",
+        "8px",
+        "10px",
+        "auto"
+      ],
+      ".inputbar": [
+        "static",
+        "50px",
+        "6px",
+        "6px",
+        "visible"
+      ],
+      "#tabbar": [
+        "absolute",
+        "62px",
+        "0px",
+        "0px",
+        "visible"
+      ]
+    },
+    "units": {
+      "vh": 874,
+      "dvh": 874,
+      "svh": 874,
+      "lvh": 874
+    }
+  },
+  {
+    "ms": 3620,
+    "event": "panned signal with an already resized container",
+    "revision": "local",
+    "standalone": false,
+    "controlled": false,
+    "keyboard": true,
+    "visual": {
+      "height": 554,
+      "width": 402,
+      "offsetTop": 320,
+      "offsetLeft": 0,
+      "pageTop": 320,
+      "pageLeft": 0,
+      "scale": 1
+    },
+    "innerHeight": 874,
+    "clientHeight": 874,
+    "scrollHeight": 874,
+    "scrollTop": 0,
+    "bodyScrollTop": 0,
+    "scrollY": 0,
+    "boxes": {
+      "html": [
+        0,
+        0,
+        402,
+        874
+      ],
+      "body": [
+        0,
+        0,
+        402,
+        874
+      ],
+      "#app": [
+        0,
+        0,
+        402,
+        554
+      ],
+      "#wallScene": [
+        0,
+        0,
+        402,
+        874
+      ],
+      "#bg": [
+        -40,
+        -120,
+        482,
+        1114
+      ],
+      "#mask": [
+        0,
+        -120,
+        402,
+        1114
+      ],
+      "#wallSourceCanvas": [
+        -40,
+        -120,
+        482,
+        1114
+      ],
+      "#surfaceCanvas": [
+        0,
+        0,
+        402,
+        874
+      ],
+      "#page-chat": [
+        0,
+        0,
+        402,
+        554
+      ],
+      ".chat-top": [
+        0,
+        0,
+        402,
+        122.19
+      ],
+      "#chatAv": [
+        17,
+        32,
+        368,
+        46
+      ],
+      "#msgs": [
+        0,
+        122.19,
+        402,
+        379.81
+      ],
+      ".inputbar": [
+        0,
+        502,
+        402,
+        50
+      ],
+      "#tabbar": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "layout": {
+      "html": [
+        "static",
+        "874px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      "body": [
+        "relative",
+        "874px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      "#app": [
+        "absolute",
+        "554px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      "#wallScene": [
+        "relative",
+        "874px",
+        "0px",
+        "0px",
+        "hidden"
+      ],
+      "#bg": [
+        "absolute",
+        "1114px",
+        "0px",
+        "0px",
+        "visible"
+      ],
+      "#mask": [
+        "absolute",
+        "1114px",
+        "0px",
+        "0px",
+        "visible"
+      ],
+      "#wallSourceCanvas": [
+        "absolute",
+        "1114px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      "#surfaceCanvas": [
+        "absolute",
+        "874px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      "#page-chat": [
+        "absolute",
+        "554px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      ".chat-top": [
+        "relative",
+        "122.188px",
+        "32px",
+        "6px",
+        "visible"
+      ],
+      "#chatAv": [
+        "static",
+        "46px",
+        "0px",
+        "0px",
+        "visible"
+      ],
+      "#msgs": [
+        "static",
+        "379.812px",
+        "8px",
+        "10px",
+        "auto"
+      ],
+      ".inputbar": [
+        "static",
+        "50px",
+        "6px",
+        "6px",
+        "visible"
+      ],
+      "#tabbar": [
+        "absolute",
+        "62px",
+        "0px",
+        "0px",
+        "visible"
+      ]
+    },
+    "units": {
+      "vh": 874,
+      "dvh": 874,
+      "svh": 874,
+      "lvh": 874
+    }
+  },
+  {
+    "ms": 3657,
+    "event": "restored",
+    "revision": "local",
+    "standalone": false,
+    "controlled": false,
+    "keyboard": false,
+    "visual": {
+      "height": 874,
+      "width": 402,
+      "offsetTop": 0,
+      "offsetLeft": 0,
+      "pageTop": 0,
+      "pageLeft": 0,
+      "scale": 1
+    },
+    "innerHeight": 874,
+    "clientHeight": 874,
+    "scrollHeight": 874,
+    "scrollTop": 0,
+    "bodyScrollTop": 0,
+    "scrollY": 0,
+    "boxes": {
+      "html": [
+        0,
+        0,
+        402,
+        874
+      ],
+      "body": [
+        0,
+        0,
+        402,
+        874
+      ],
+      "#app": [
+        0,
+        0,
+        402,
+        874
+      ],
+      "#wallScene": [
+        0,
+        0,
+        402,
+        874
+      ],
+      "#bg": [
+        -40,
+        -120,
+        482,
+        1114
+      ],
+      "#mask": [
+        0,
+        -120,
+        402,
+        1114
+      ],
+      "#wallSourceCanvas": [
+        -40,
+        -120,
+        482,
+        1114
+      ],
+      "#surfaceCanvas": [
+        0,
+        0,
+        402,
+        874
+      ],
+      "#page-chat": [
+        0,
+        0,
+        402,
+        874
+      ],
+      ".chat-top": [
+        0,
+        0,
+        402,
+        122.19
+      ],
+      "#chatAv": [
+        17,
+        32,
+        368,
+        46
+      ],
+      "#msgs": [
+        0,
+        122.19,
+        402,
+        621.81
+      ],
+      ".inputbar": [
+        0,
+        744,
+        402,
+        50
+      ],
+      "#tabbar": [
+        16,
+        802,
+        370,
+        62
+      ]
+    },
+    "layout": {
+      "html": [
+        "static",
+        "874px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      "body": [
+        "relative",
+        "874px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      "#app": [
+        "absolute",
+        "874px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      "#wallScene": [
+        "relative",
+        "874px",
+        "0px",
+        "0px",
+        "hidden"
+      ],
+      "#bg": [
+        "absolute",
+        "1114px",
+        "0px",
+        "0px",
+        "visible"
+      ],
+      "#mask": [
+        "absolute",
+        "1114px",
+        "0px",
+        "0px",
+        "visible"
+      ],
+      "#wallSourceCanvas": [
+        "absolute",
+        "1114px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      "#surfaceCanvas": [
+        "absolute",
+        "874px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      "#page-chat": [
+        "absolute",
+        "874px",
+        "0px",
+        "0px",
+        "clip"
+      ],
+      ".chat-top": [
+        "relative",
+        "122.188px",
+        "32px",
+        "6px",
+        "visible"
+      ],
+      "#chatAv": [
+        "static",
+        "46px",
+        "0px",
+        "0px",
+        "visible"
+      ],
+      "#msgs": [
+        "static",
+        "621.812px",
+        "8px",
+        "10px",
+        "auto"
+      ],
+      ".inputbar": [
+        "static",
+        "50px",
+        "6px",
+        "6px",
+        "visible"
+      ],
+      "#tabbar": [
+        "absolute",
+        "62px",
+        "0px",
+        "0px",
+        "visible"
+      ]
+    },
+    "units": {
+      "vh": 874,
+      "dvh": 874,
+      "svh": 874,
+      "lvh": 874
+    }
+  }
+]

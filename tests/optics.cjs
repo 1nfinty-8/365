@@ -41,13 +41,13 @@ const origin='http://127.0.0.1:4173';
     list.replaceChildren();for(let i=0;i<100;i++){const p=document.createElement('p');p.textContent='合成记录 '+i;list.append(p)}
     list.scrollTop=pinned?list.scrollHeight:150;input.value='合成未发送';input.focus({preventScroll:true});
     const y=list.scrollTop,original=shell.getBoundingClientRect().toJSON(),top=head.getBoundingClientRect().top;
-    const set=(height,offset)=>{Object.defineProperties(visualViewport,{height:{configurable:true,value:height},offsetTop:{configurable:true,value:offset}});fit()};
+    const set=(height,offset)=>{Object.defineProperties(visualViewport,{height:{configurable:true,value:height},offsetTop:{configurable:true,value:offset},pageTop:{configurable:true,value:offset}});fit()};
     set(530,18);
     const during=shell.getBoundingClientRect(),inputBottom=document.querySelector('.inputbar').getBoundingClientRect().bottom;
     const stayed=pinned?list.scrollHeight-list.scrollTop-list.clientHeight<2:Math.abs(list.scrollTop-y)<2;
-    const fixed=original.top===during.top&&original.height===during.height&&top===head.getBoundingClientRect().top;
+    const fixed=original.top===during.top&&original.height===during.height&&top===head.getBoundingClientRect().top-visualViewport.offsetTop;
     set(874,0);input.blur();
-    delete visualViewport.height;delete visualViewport.offsetTop;fit();
+    delete visualViewport.height;delete visualViewport.offsetTop;delete visualViewport.pageTop;fit();
     return [fixed,stayed,inputBottom>540&&inputBottom<=548,!document.body.classList.contains('chat-keyboard'),input.value,parseFloat(getComputedStyle(input).fontSize)];
    },pinned);assert.deepEqual(key,[true,true,true,true,'合成未发送',16]);
   }

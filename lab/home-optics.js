@@ -4,7 +4,7 @@
   const layer=document.createElement('div');layer.id='opticalScene';
   const source=document.createElement('canvas'),output=document.createElement('canvas');
   source.id='wallSourceCanvas';output.id='surfaceCanvas';layer.append(source,output);
-  document.querySelector('#app').before(layer);layer.setAttribute('aria-hidden','true');
+  bg.parentElement.append(layer);layer.setAttribute('aria-hidden','true');
   const lens=document.createElement('span');lens.id='lensGeometry';lens.setAttribute('aria-hidden','true');bar.prepend(lens);
   const ctx=source.getContext('2d');
   let image=null,src='',engine=null,alive=true,pressed=null,complexity=0;
