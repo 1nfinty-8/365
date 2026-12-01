@@ -114,11 +114,15 @@ function pendingBatch(key,legacyTime,eligible){
     ? m.t>cursor.t || (m.t===cursor.t&&!cursor.ids.includes(m.batchId))
     : m.t>(legacyTime||0))).sort((a,b)=>a.t-b.t);
 }
-function markBatch(messages){
+const batchSnapshots=new WeakMap();
+function markBatch(messages,key){
   for(const m of messages)if(!m.batchId)m.batchId=uid();
+  batchSnapshots.set(messages,{cursor:JSON.stringify(DATA[key]),rows:messages.map(m=>[m.role,m.t,m.text,m.batchId])});
 }
 async function commitBatch(key,batch,changes,draining=false){
-  if(batch.some(m=>!DATA.chat.includes(m)))throw new Error('聊天已变化，请重新整理');
+  const source=batchSnapshots.get(batch);
+  if(!source||source.cursor!==JSON.stringify(DATA[key])||batch.some((m,i)=>
+    !DATA.chat.includes(m)||JSON.stringify([m.role,m.t,m.text,m.batchId])!==JSON.stringify(source.rows[i])))throw new Error('聊天已变化，请重新整理');
   const previous=DATA[key],t=batch.at(-1).t;
   const ids=previous[0]?.t===t?[...previous[0].ids]:[];
   ids.push(...batch.filter(m=>m.t===t).map(m=>m.batchId));

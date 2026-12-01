@@ -9,7 +9,8 @@ const DAY=864e5,COOL=6*36e5;
 const arr=v=>Array.isArray(v)?v:[];
 const save=()=>saveData('memory'),csave=()=>saveData('mcand');
 const on=m=>m.on!==false;
-const expired=m=>m.layer==='short'&&m.exp!=null&&m.exp<=Date.now()&&!(m.unresolved&&!m.resolved);
+const expiresAt=m=>m.exp??(Number.isFinite(m.t)?m.t+30*DAY:Infinity);
+const expired=m=>m.layer==='short'&&expiresAt(m)<=Date.now()&&!(m.unresolved&&!m.resolved);
 const live=m=>on(m)&&!m.resolved&&!expired(m);
 const readable=(m,scene)=>live(m)&&(!['secret','dream'].includes(m.source)||scene==='secret')&&(scene!=='secret'||m.scopes?.includes('secret'))&&(m.scopes==null||Array.isArray(m.scopes)&&m.scopes.includes(scene));
 window.memoryReadable=readable;
@@ -123,7 +124,7 @@ async function run(force){
   if(busy||!S.apiKey)return;if(!force&&S.memAuto===false)return;
   const P=pendingBatch('memProgress',S.memUpTo,m=>m.text&&!m.call&&!m.missed).slice(0,30);
   if(!P.length){if(force)toast('最近没有新的聊天');return}
-  markBatch(P);
+  markBatch(P,'memProgress');
   busy=true;lastRun=Date.now();render();
   try{
     const now=new Date();
@@ -186,7 +187,14 @@ window.recordMemoryHits=async (ids,answer)=>{
   const next=snapshot.map(m=>({...m,history:[...(m.history||[])]}));let changed=false;
   for(const m of next){
     if(!ids.includes(m.id)||!readable(m,'chat')||now-(m.lastHit||0)<COOL)continue;
-    const keywords=bg(m.text);if(!keywords.size||sim(keywords,evidence)<.4)continue;
+    const keywords=bg(m.text),matched=[...keywords].filter(k=>evidence.has(k)).length;
+    const clauses=String(answer).split(/[。！？!?；;\n]+/);
+    const negative=t=>/不再|不喜|不爱|讨厌|没有|没去|取消|不想|从不|不会|并非|不是/.test(t);
+    if(!matched||matched/keywords.size<.4||!clauses.some(line=>{
+      if(negative(line)!==negative(m.text))return false;
+      const grams=bg(line),overlap=[...keywords].filter(k=>grams.has(k)).length;
+      return overlap>=Math.min(2,keywords.size)&&overlap/keywords.size>=.4;
+    }))continue;
     accrue(m,now);m.lastHit=m.decayAt=now;m.hits=(m.hits||0)+1;m.weight=Math.min(1,(m.weight??1)+.1);
     event(m,'有效回忆',now);
     if(m.layer==='short'&&m.hits>=3){m.layer='long';m.exp=null;event(m,'升至长期',now)}
