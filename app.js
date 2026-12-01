@@ -27,14 +27,32 @@ const DB={db:null,
 };
 
 /* ---------- 照片、语音、铃声：每个文件一个键 img:xxx ---------- */
-const IMG={cache:new Map(),
-  async put(d){const id='img:'+uid();await DB.set(id,d);this.cache.set(id,d);return id},
+const IMG={cache:new Map(),pending:new Map(),bytes:0,maxBytes:16*1024*1024,maxEntries:96,
+  forget(id){const old=this.cache.get(id);if(old!==undefined){this.bytes-=old.length*2;this.cache.delete(id)}this.pending.delete(id)},
+  remember(id,data){
+    this.forget(id);
+    const size=data.length*2;if(!size||size>this.maxBytes)return;
+    while(this.cache.size>=this.maxEntries||this.bytes+size>this.maxBytes)this.forget(this.cache.keys().next().value);
+    this.cache.set(id,data);this.bytes+=size;
+  },
+  async put(d){const id='img:'+uid();await DB.set(id,d);this.remember(id,d);return id},
   async putAll(list){const out=[];for(const v of list||[])out.push(String(v).startsWith('data:')?await this.put(v):v);return out},
-  async get(id){id=String(id||'');if(!id)return '';if(id.startsWith('data:'))return id;if(this.cache.has(id))return this.cache.get(id);const d=await DB.get(id)||'';this.cache.set(id,d);return d},
+  async get(id){id=String(id||'');if(!id)return '';if(id.startsWith('data:'))return id;if(this.cache.has(id)){
+      const data=this.cache.get(id);this.cache.delete(id);this.cache.set(id,data);return data;
+    }
+    if(!this.pending.has(id)){
+      const read=DB.get(id).then(data=>{
+        if(this.pending.get(id)===read)this.remember(id,data||'');
+        return data||'';
+      }).finally(()=>{if(this.pending.get(id)===read)this.pending.delete(id)});
+      this.pending.set(id,read);
+    }
+    return this.pending.get(id);
+  },
   async many(ids){return (await Promise.all((ids||[]).map(i=>this.get(i)))).filter(Boolean)},
-  async del(ids){for(const id of ids||[])if(String(id).startsWith('img:')){this.cache.delete(id);await DB.del(id)}},
-  tag(id,attrs=''){id=String(id||'');if(id.startsWith('data:'))return `<img ${attrs} src="${id}" alt="">`;
-    const c=this.cache.get(id);return `<img ${attrs} data-img="${esc(id)}"${c?` src="${c}"`:''} alt="">`},
+  async del(ids){for(const id of ids||[])if(String(id).startsWith('img:')){await DB.del(id);this.forget(id)}},
+  tag(id,attrs=''){id=String(id||'');if(id.startsWith('data:'))return `<img loading="lazy" decoding="async" ${attrs} src="${id}" alt="">`;
+    return `<img loading="lazy" decoding="async" ${attrs} data-img="${esc(id)}" alt="">`},
   hydrate(root){return Promise.all([...root.querySelectorAll('img[data-img]:not([src])')].map(async el=>{const d=await IMG.get(el.dataset.img);if(d)el.src=d}))}
 };
 // Keep listeners, decoded media and reading position on unchanged visible rows.
@@ -427,6 +445,7 @@ async function restoreBackup({entries,local}){
         store.delete(RESTORE_JOURNAL);
       }catch(e){tx.abort();reject(e)}
     });
+    for(const key of entries.keys())if(key.startsWith('img:'))IMG.forget(key);
   }catch(e){await recoverRestore();throw e}
 }
 async function shareFile(file){

@@ -40,6 +40,7 @@
     for(const node of document.querySelectorAll('#sheet.show .sh-group,.modal.show .mbox,#materialPanel:not([hidden])'))put(node,'tool');
     return result;
   };
+  let analysis=null;
   function paint(){
     const r=source.getBoundingClientRect(),pixel=Math.min(1.5,devicePixelRatio,2048/Math.max(1,r.width,r.height));
     const w=Math.max(1,Math.round(r.width*pixel)),h=Math.max(1,Math.round(r.height*pixel));
@@ -47,7 +48,7 @@
     const kind=document.documentElement.dataset.proofWall,style=getComputedStyle(bg);
     const url=style.backgroundImage.match(/^url\(["']?(.*?)["']?\)$/)?.[1]||'';
     if(src!==url){
-      src=url;image=null;
+      src=url;image=null;analysis=null;
       if(url){const img=new Image();img.onload=()=>{if(src===url&&alive){image=img;engine.refresh()}};img.src=url}
     }
     const dark=kind==='dark'||(!kind&&document.documentElement.classList.contains('dk'));
@@ -67,7 +68,12 @@
       // #bg and the source share the same overscan and center/cover box.
       const offset=(position,space)=>position.endsWith('%')?space*parseFloat(position)/100:parseFloat(position)*pixel||0;
       ctx.drawImage(image,offset(style.backgroundPositionX,w-iw),offset(style.backgroundPositionY,h-ih),iw,ih);
-      if(!kind){ctx.fillStyle=getComputedStyle(document.querySelector('#mask')).backgroundColor;ctx.fillRect(0,0,w,h)}
+      const mask=kind?'':getComputedStyle(document.querySelector('#mask')).backgroundColor;
+      if(mask){ctx.fillStyle=mask;ctx.fillRect(0,0,w,h)}
+      const sampleKey=[w,h,style.backgroundPositionX,style.backgroundPositionY,mask,dark,pixel].join('|');
+      if(analysis?.image===image&&analysis.key===sampleKey){
+        complexity=analysis.complexity;onDark=analysis.onDark;
+      }else{
       const thumb=document.createElement('canvas');thumb.width=thumb.height=24;
       const probe=thumb.getContext('2d');probe.drawImage(source,0,0,24,24);
       const data=probe.getImageData(0,0,24,24).data;let variation=0;
@@ -76,6 +82,8 @@
       let luminance=0;
       for(let i=0;i<data.length;i+=4)luminance+=.2126*data[i]+.7152*data[i+1]+.0722*data[i+2];
       onDark=luminance/(24*24)<142;
+      analysis={image,key:sampleKey,complexity,onDark};
+      }
     }
     document.documentElement.dataset.surfaceTone=onDark?'dark':'light';
   }
