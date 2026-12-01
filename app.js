@@ -293,6 +293,8 @@ function initSwatches(){
   $$('.sw').forEach(w=>{const k=w.dataset.sw;
     w.insertAdjacentHTML('afterbegin',SW[k].map(c=>`<button data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join(''));
     w.addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;S[k]=b.dataset.c;syncInputs();applyLook();saveSettings()})})}
+$('#performanceMode').value=document.documentElement.dataset.performanceMode;
+$('#performanceMode').onchange=e=>{try{Motion.setMode(e.target.value)}catch{e.target.value=document.documentElement.dataset.performanceMode;toast('动效设置保存失败')}};
 $('#lookReset').onclick=()=>{Object.assign(S,LOOK);syncInputs();applyLook();saveSettings();toast('外观已恢复默认')};
 $('#bgQuick').onclick=$('#bgPick').onclick=async()=>{const fs=await pickImages(1);if(!fs.length)return;
   try{toast('处理中…');const d=await readImage(fs[0],1800,.85);await DB.set('bg',d);applyBg(d);toast('背景换好啦')}catch(err){toast(err.message)}};
@@ -364,7 +366,7 @@ async function withRestoreLock(action){
   if(navigator.locks)return navigator.locks.request('365-backup-restore',action);
   return action();
 }
-const localBackupKeys=new Set(('glass-material-v1 2048 2048best 2048play dk dmopen dtcat giftchk incall inmiss last lib loc memdecay mmopen models open pulled purge1 qcache qcnt2 qcount qhist web white1 morning night recall seen move wx wish-keys').split(' ').map(k=>'365-'+k));
+const localBackupKeys=new Set(('performance-mode glass-material-v1 2048 2048best 2048play dk dmopen dtcat giftchk incall inmiss last lib loc memdecay mmopen models open pulled purge1 qcache qcnt2 qcount qhist web white1 morning night recall seen move wx wish-keys').split(' ').map(k=>'365-'+k));
 function backupLocalKey(k){return localBackupKeys.has(k)||/^365-seen-[a-z0-9-]+$/.test(k)}
 function backupPlan(d){
   const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);

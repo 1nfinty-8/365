@@ -3,16 +3,16 @@ const Motion=(()=>{
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const timings=Object.freeze({press:180,release:200,page:280,overlay:240});
   function dismissOverlay(){
-  const overlays=[
-    ['#materialPanel:not([hidden])',()=>$('#materialCancel').click()],
-    ['#viewer.show',node=>node.click()], ['#sheet.show',()=>$('#sheet .sh-cancel button').click()],
-    ['.modal.show',node=>closeModal(node.id)], ['#callUI.show',()=>{}],
-    ['#gfView.show',()=>$('#gvBack').click()], ['#reader.show',()=>$('#rdBack').click()],
-    ['#dcPlay.show',()=>$('#dcpX').click()], ['#qr.show',()=>$('#qrX').click()]
-  ];
-  const open=overlays.flatMap(([selector,close])=>[...document.querySelectorAll(selector)].map(node=>({node,close,z:Number(getComputedStyle(node).zIndex)||0})));
-  open.sort((a,b)=>b.z-a.z||((a.node.compareDocumentPosition(b.node)&Node.DOCUMENT_POSITION_FOLLOWING)?1:-1));
-  if(open.length){open[0].close(open[0].node);return true}
+    const overlays=[
+      ['#materialPanel:not([hidden])',()=>$('#materialCancel').click()],
+      ['#viewer.show',node=>node.click()], ['#sheet.show',()=>$('#sheet .sh-cancel button').click()],
+      ['.modal.show',node=>closeModal(node.id)], ['#callUI.show',()=>{}],
+      ['#gfView.show',()=>$('#gvBack').click()], ['#reader.show',()=>$('#rdBack').click()],
+      ['#dcPlay.show',()=>$('#dcpX').click()], ['#qr.show',()=>$('#qrX').click()]
+    ];
+    const open=overlays.flatMap(([selector,close])=>[...document.querySelectorAll(selector)].map(node=>({node,close,z:Number(getComputedStyle(node).zIndex)||0})));
+    open.sort((a,b)=>b.z-a.z||((a.node.compareDocumentPosition(b.node)&Node.DOCUMENT_POSITION_FOLLOWING)?1:-1));
+    if(open.length){open[0].close(open[0].node);return true}
     return false;
   }
   function visualFrame(draw,visible){
@@ -25,6 +25,16 @@ const Motion=(()=>{
     function stop(){cancelAnimationFrame(id);id=0}
     return {wake,stop};
   }
-  return {reduced,timings,dismissOverlay,visualFrame,
+  const modes=new Set(['full','smart','eco']),key='365-performance-mode';
+  function setMode(value,persist=true){
+    const mode=modes.has(value)?value:'full';
+    if(persist)localStorage.setItem(key,mode);
+    document.documentElement.dataset.performanceMode=mode;
+  }
+  try{setMode(localStorage.getItem(key),false)}catch{setMode('full',false)}
+  document.addEventListener('visibilitychange',()=>{
+    document.documentElement.toggleAttribute('data-visual-suspended',document.hidden);
+  });
+  return {setMode,reduced,timings,dismissOverlay,visualFrame,
     ownsEdge:target=>!target.closest('#tabbar,#page-secret,#g2B,#hnList,#qrH')};
 })();

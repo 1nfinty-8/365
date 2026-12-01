@@ -371,9 +371,13 @@ $('#dcAdd').onclick=()=>sheet([
 $('#dcTest').onclick=async()=>{toast('正在生成…');try{const u=await tts(`乖，听得到吗？是我，${S.hisName}。`,'msg');const a=new Audio(u);a.play().catch(()=>toast('生成好了，但手机没让它自动播'))}catch(e){toast(e.message)}};
 
 /* ---------- 全部唱片 ---------- */
-function grid(){const L=DATA.disc.map((d,i)=>[d,i]).filter(x=>!x[0]._wait).reverse();
+const coversVisible=new IntersectionObserver(entries=>{
+  for(const entry of entries)entry.target.toggleAttribute('data-motion-away',!entry.isIntersecting);
+});
+function grid(){coversVisible.disconnect();const L=DATA.disc.map((d,i)=>[d,i]).filter(x=>!x[0]._wait).reverse();
   $('#dcsGrid').innerHTML=L.length?L.map(([d,i])=>`<button class="dcs-item glass" data-i="${i}"><div class="dcs-d"><div class="dcs-r" style="transform:rotate(${(i*47)%360}deg)">${discSVG(d,i)}</div></div><div class="dcs-t">${esc(d.title)}</div><div class="dcs-s">No.${p2(i+1)} · ${KIND[d.kind]||''} · ${fmtDate(d.t)}</div></button>`).join('')
-    :'<div class="empty" style="grid-column:1/-1">还没有唱片</div>'}
+    :'<div class="empty" style="grid-column:1/-1">还没有唱片</div>';
+  $('#dcsGrid').querySelectorAll('.dcs-r').forEach(node=>coversVisible.observe(node))}
 $('#dcsGrid').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;cur=+b.dataset.i;rot=0;vel=0;openOut=true;go('disc')};
 
 /* ================= 播放页 ================= */

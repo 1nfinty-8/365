@@ -41,5 +41,12 @@ const fs=require('node:fs/promises'),path=require('node:path'),assert=require('n
    const doc=f.contentDocument;go('more');go('cards');return [initial,f.contentDocument===doc];
  });
  assert.deepEqual(lazy,[false,true]);console.log('Infinity first-entry initialization and document reuse passed');
+ assert.equal(await p.locator('html').getAttribute('data-performance-mode'),'full');
+ for(const mode of ['smart','eco','full']){
+   await p.locator('#performanceMode').evaluate((select,value)=>{select.value=value;select.dispatchEvent(new Event('change'))},mode);
+   assert.equal(await p.locator('html').getAttribute('data-performance-mode'),mode);
+   assert.equal(await p.locator('html').getAttribute('data-optics'),'gl');
+ }
+ console.log('Performance preferences and default WebGL baseline passed');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

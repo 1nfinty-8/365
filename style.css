@@ -557,3 +557,7 @@ body.has-dock:not(.kb) .page:has(> .wrap):not(#page-home){padding-bottom:calc(va
   .page :is(.dcs-r svg,.mt-sh,.tv-coin .mt,.fg-wait){animation:none!important}
   .tp-pin.now::after{animation:none!important}
 }
+
+[data-motion-away] svg,html[data-visual-suspended] .page *,html[data-performance-mode=eco] :is(.dcs-r svg,.mt-sh,.tv-coin .mt){
+  animation-play-state:paused!important
+}
