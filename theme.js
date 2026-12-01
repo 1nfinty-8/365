@@ -35,9 +35,6 @@ html.dk .sh-bk{filter:brightness(.72)}
 
 function apply(){const d=mode()==='dark'||(mode()==='auto'&&mq.matches),h=document.documentElement;
   h.classList.toggle('dk',d);h.classList.toggle('lt',!d);
-  let m=document.querySelector('meta[name="theme-color"]');
-  if(!m){m=document.createElement('meta');m.name='theme-color';document.head.appendChild(m)}
-  m.content=d?'#141015':'#F3E9EA';
   $$('#lkSeg button').forEach(b=>b.classList.toggle('on',b.dataset.lk===mode()))}
 apply();
 mq.addEventListener?mq.addEventListener('change',apply):mq.addListener(apply);

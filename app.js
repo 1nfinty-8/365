@@ -313,15 +313,9 @@ async function pickPhotos(max,size=1280,q=.82){const fs=await pickImages(max);co
   try{for(const f of fs)out.push(await readImage(f,size,q))}catch(e){toast(e.message)}return out}
 
 /* ---------- 底部菜单 / 编辑框 / 看大图 ---------- */
-function fitSheet(){
-  const sheet=$('#sheet.show'),vv=window.visualViewport;
-  if(sheet&&vv){sheet.style.top=vv.offsetTop+'px';sheet.style.height=vv.height+'px'}
-}
-window.visualViewport?.addEventListener('resize',fitSheet);
-window.visualViewport?.addEventListener('scroll',fitSheet);
 function sheet(acts){const s=$('#sheet');
   s.innerHTML=`<div class="sh-group">${acts.map((a,i)=>`<button data-a="${i}"${/删除|清空|撕掉|擦掉/.test(a[0])?' class="danger"':''}>${esc(a[0])}</button>`).join('')}</div><div class="sh-group sh-cancel"><button>取消</button></div>`;
-  s.classList.add('show');fitSheet();
+  s.classList.add('show');
   s.onclick=e=>{const b=e.target.closest('button');if(e.target===s||b){s.classList.remove('show');if(b&&b.dataset.a!=null)acts[+b.dataset.a][1]()}}}
 function openModal(id){$('#'+id).classList.add('show')}
 function closeModal(id){$('#'+id).classList.remove('show');document.activeElement?.blur?.()}
@@ -485,27 +479,30 @@ $('#clearChatBtn').onclick=async()=>{if(!confirm('真的要清空和'+S.hisName+
   DATA.chat=[];await saveData('chat');await IMG.del(ids);refreshAll();toast('已清空')};
 
 /* ---------- 键盘适配 ---------- */
+let restingViewportGap=0;
 function fit(){
-  const viewport=window.visualViewport;if(!viewport||viewport.scale!==1)return;
-  const style=document.documentElement.style;
-  const editing=document.activeElement?.matches('textarea,input:not([type=button]),[contenteditable=true]');
+  const viewport=window.visualViewport;
+  if(!viewport||Math.abs(viewport.scale-1)>.01)return;
+  const body=document.body,style=body.style,shell=$('#app').getBoundingClientRect();
   const chat=$('#page-chat').classList.contains('active');
-  if(chat){
-    style.removeProperty('--app-h');style.removeProperty('--app-top');
-    const list=$('#msgs'),top=list.scrollTop;
-    const atEnd=list.scrollHeight-list.clientHeight-top<48;
-    const covered=Math.max(0,$('#app').getBoundingClientRect().bottom-viewport.height-viewport.offsetTop);
-    // Keep the inset through keyboard dismissal, including the frames after blur.
-    const open=covered>72&&(editing||document.body.classList.contains('chat-keyboard'));
-    document.body.classList.toggle('chat-keyboard',open);
-    document.body.classList.toggle('kb',open);
-    style.setProperty('--chat-covered',open?covered+'px':'0px');
-    list.scrollTop=atEnd?list.scrollHeight:top;
-  }else{
-    document.body.classList.remove('chat-keyboard');
-    document.body.classList.toggle('kb',Boolean(editing&&innerHeight-viewport.height>100));
-    style.setProperty('--app-h',viewport.height+'px');style.setProperty('--app-top',viewport.offsetTop+'px');
+  const editing=document.activeElement?.matches('textarea,input:not([type=button]):not([type=range]):not([type=checkbox]),[contenteditable=true]');
+  // The OS may pan the visual viewport until its bottom meets the layout bottom.
+  // Height loss identifies a docked keyboard; its actual bottom places the composer.
+  const gap=Math.max(0,shell.height-viewport.height);
+  const wasOpen=body.classList.contains('kb');
+  if(!editing&&!wasOpen)restingViewportGap=gap;
+  const loss=gap-restingViewportGap;
+  const open=wasOpen?loss>2:Boolean(editing&&loss>72);
+  const pan=open?Math.max(0,viewport.offsetTop-shell.top):0;
+  const inset=open?Math.max(0,shell.bottom-viewport.offsetTop-viewport.height):0;
+  const list=$('#msgs'),top=list.scrollTop,end=list.scrollHeight-list.clientHeight-top<48;
+  body.classList.toggle('kb',Boolean(open));
+  body.classList.toggle('chat-keyboard',Boolean(open&&chat));
+  for(const [name,value] of [['--keyboard-inset',inset],['--view-pan',pan]]){
+    if(open){const px=value+'px';if(style.getPropertyValue(name)!==px)style.setProperty(name,px)}
+    else style.removeProperty(name);
   }
+  if(chat)list.scrollTop=end?list.scrollHeight:top;
 }
 let fitFrame=0;
 function queueFit(){if(!fitFrame)fitFrame=requestAnimationFrame(()=>{fitFrame=0;fit()})}
@@ -515,6 +512,7 @@ HOOKS.page.push(queueFit);
 document.addEventListener('focusin',queueFit);
 document.addEventListener('focusout',queueFit);
 window.addEventListener('pageshow',queueFit);
+window.addEventListener('resize',queueFit);
 
 /* ---------- 旧照片搬家 + 清理没用的文件 ---------- */
 async function migrateImages(){
