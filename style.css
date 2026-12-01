@@ -522,3 +522,11 @@ body.has-dock:not(.kb) .page:has(> .wrap):not(#page-home){padding-bottom:calc(va
 #page-more .more-entries .ce{font:italic var(--english-weight,500) 14px/1.25 var(--en);font-synthesis:none;letter-spacing:.01em}
 #page-me .sec{font-family:var(--cn)}
 @media(prefers-reduced-motion:reduce){#tabbar button svg{transition:none}}
+
+#himGrid .hm-prof .cn,#app #page-identity #identityName{font-family:var(--ti);font-weight:500}
+#identityMenu{margin-left:auto}
+#identityReading{white-space:pre-wrap;overflow-wrap:anywhere;margin:24px 4px;font:17px/1.85 var(--cn)}
+#page-identity [hidden]{display:none}
+#page-identity .btns{display:flex;flex-wrap:wrap;gap:12px}
+#page-identity .btns button{min-height:44px}
+#page-identity .wrap{padding-bottom:calc(var(--nav) + 16px)}
