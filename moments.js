@@ -4,19 +4,22 @@ let pending=[],himPosting=false,rpSend=null;
 const save=()=>saveData('moments');
 const find=id=>DATA.moments.find(p=>p.id===id);
 function renderPending(){$('#pendingImgs').innerHTML=pendHTML(pending)}
+let limit=30;
 function render(){
   const box=$('#feed'),L=DATA.moments;
-  if(!L.length){box.innerHTML='<div class="empty">还没有动态，发第一条吧</div>';return}
-  box.innerHTML=L.map(p=>{
+  if(!L.length){updateRows(box,[['empty','<div class="empty">还没有动态，发第一条吧</div>']]);return}
+  const rows=L.slice(0,limit).map((p,i)=>{
     const who=p.author==='me'?'me':'him',name=who==='me'?'我':S.hisName,cs=p.comments||[];
     const imgs=p.images?.length?`<div class="pimgs n${Math.min(p.images.length,3)}">${p.images.map(id=>IMG.tag(id,'class="zoom"')).join('')}</div>`:'';
     const like=p.liked?`<div class="plike">♡ ${esc(p.author==='me'?S.hisName:'我')}</div>`:'';
     const cm=cs.map((c,ci)=>`<div class="pc" data-cdel="${p.id}:${ci}"><b>${c.author==='me'?'我':esc(S.hisName)}</b>：${esc(c.text)}</div>`).join('');
     const th=p._thinking?`<div class="pc muted">${esc(S.hisName)} 正在输入…</div>`:'';
-    return `<article class="post glass">${avatarHTML(who)}<div class="pbody"><div class="pname">${esc(name)}</div>
+    return [p.id||i,`<article class="post glass">${avatarHTML(who)}<div class="pbody"><div class="pname">${esc(name)}</div>
       ${p.text?`<div class="ptext">${esc(p.text)}</div>`:''}${imgs}
       <div class="pmeta"><span>${fmtDate(p.t)}</span><span class="pact"><button data-del="${p.id}">删除</button>${p.author==='him'?`<button data-like="${p.id}">${p.liked?'♥':'♡'}</button>`:''}<button data-cmt="${p.id}">评论</button></span></div>
-      ${(like||cm||th)?`<div class="pcbox">${like}${cm}${th}</div>`:''}</div></article>`}).join('');
+      ${(like||cm||th)?`<div class="pcbox">${like}${cm}${th}</div>`:''}</div></article>` ]});
+  if(L.length>limit)rows.push(['$more','<button class="pill" data-feed-more>查看更多动态</button>']);
+  updateRows(box,rows);
   IMG.hydrate(box)}
 const sys=()=>sceneSystem('这是你们的小窝「365」里的朋友圈，只有你们两个人能看到。');
 function prompt(p){
@@ -77,6 +80,7 @@ $('#pendingImgs').onclick=e=>{const b=e.target.closest('[data-rm]');if(b){pendin
 $('#postBtn').onclick=post;
 $('#himPostBtn').onclick=himPost;
 $('#feed').onclick=async e=>{const t=e.target;
+  if(t.closest('[data-feed-more]')){limit+=30;render();return}
   const d=t.closest('[data-del]');if(d){const p=find(d.dataset.del);if(p&&confirm('删除这条动态？')){DATA.moments=DATA.moments.filter(x=>x!==p);await save();await IMG.del(p.images);render()}return}
   const l=t.closest('[data-like]');if(l){const p=find(l.dataset.like);p.liked=!p.liked;await save();render();return}
   const c=t.closest('[data-cmt]');if(c){const p=find(c.dataset.cmt);if(!p)return;

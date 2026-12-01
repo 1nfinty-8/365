@@ -75,14 +75,14 @@ function render(){
   const edge=box.getBoundingClientRect().top;
   const anchor=follow?null:[...box.querySelectorAll('.row[data-i]')].find(row=>row.getBoundingClientRect().bottom>edge);
   const index=anchor?.dataset.i,offset=anchor?anchor.getBoundingClientRect().top-edge:0;
-  if(!C.length&&!typing){box.innerHTML=`<div class="empty">和${esc(S.hisName)}说点什么吧</div>`;return}
+  if(!C.length&&!typing){updateRows(box,[["empty",`<div class="empty">和${esc(S.hisName)}说点什么吧</div>`]]);return}
   let lastUser=-1;for(let i=C.length-1;i>=0;i--)if(C[i].role==='user'){lastUser=i;break}
   const rt=needRetry();
-  let h='';
+  const rows=[];
   for(let i=Math.max(0,C.length-300);i<C.length;i++){
     const m=C[i],p=C[i-1],n=C[i+1],me=m.role==='user';
     const newTime=!p||m.t-p.t>3e5;
-    if(newTime)h+=`<div class="tstamp">${fmtDate(m.t)}</div>`;
+    if(newTime)rows.push(["time"+i,`<div class="tstamp">${fmtDate(m.t)}</div>`]);
     const start=newTime||p.role!==m.role;
     let end=!n||n.role!==m.role||n.t-m.t>3e5;
     if(!n&&typing&&!me)end=false;
@@ -94,12 +94,12 @@ function render(){
     else if(m.text)bub=`<div class="bubble${end?' tail':''}">${esc(m.text)}</div>`;
     const q=m.reply?`<div class="rq-in" data-qt="${m.reply.t}">${m.reply.role==='user'?'我':esc(S.hisName)}：${esc(m.reply.text)}</div>`:'';
     const side=me?'':(end?avatarHTML('him'):'<div class="avsp"></div>');
-    h+=`<div class="row ${me?'me':'him'}${start?' gs':''}" data-i="${i}">${side}<div class="stack">${imgs}${bub}${q}</div></div>`;
-    if(i===lastUser)h+=rt&&i===C.length-1?'<button class="rcpt rt" id="rtBtn">没回成 · 点一下重试</button>'
-      :`<div class="rcpt">${m.status==='sent'?'已送达':'已读'+(m.readAt?' '+fmtTime(m.readAt):'')}</div>`;
+    rows.push([i,`<div class="row ${me?'me':'him'}${start?' gs':''}" data-i="${i}">${side}<div class="stack">${imgs}${bub}${q}</div></div>`]);
+    if(i===lastUser)rows.push(["receipt",rt&&i===C.length-1?'<button class="rcpt rt" id="rtBtn">没回成 · 点一下重试</button>'
+      :`<div class="rcpt">${m.status==='sent'?'已送达':'已读'+(m.readAt?' '+fmtTime(m.readAt):'')}</div>`]);
   }
-  if(typing){const l=C.at(-1);h+=`<div class="row him${l&&l.role==='model'?'':' gs'}">${avatarHTML('him')}<div class="stack"><div class="bubble tail typing"><i></i><i></i><i></i></div></div></div>`}
-  box.innerHTML=h;
+  if(typing){const l=C.at(-1);rows.push(['typing',`<div class="row him${l&&l.role==='model'?'':' gs'}">${avatarHTML('him')}<div class="stack"><div class="bubble tail typing"><i></i><i></i><i></i></div></div></div>`])}
+  updateRows(box,rows);
   followLatest=follow;
   if(follow)box.scrollTop=box.scrollHeight;
   else{
@@ -107,10 +107,11 @@ function render(){
     const row=index!=null&&box.querySelector('.row[data-i="'+index+'"]');
     if(row)box.scrollTop+=row.getBoundingClientRect().top-edge-offset;
   }
-  box.querySelectorAll('img').forEach(img=>img.addEventListener('load',()=>{
-    if(followLatest&&box.clientHeight)box.scrollTop=box.scrollHeight;
-  },{once:true}));
   IMG.hydrate(box)}
+$('#msgs').addEventListener('load',event=>{
+  const box=$('#msgs');
+  if(event.target.tagName==='IMG'&&followLatest&&box.clientHeight)box.scrollTop=box.scrollHeight;
+},true);
 function setTyping(on){typing=on;$('#status').textContent=on?'正在输入…':'';render()}
 function ctxMsgs(){const list=contextRows(),n=list.length;
   return list.map((m,k)=>{let t=m.text||(m.images?.length?'（发了照片）':'');

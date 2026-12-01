@@ -37,6 +37,30 @@ const IMG={cache:new Map(),
     const c=this.cache.get(id);return `<img ${attrs} data-img="${esc(id)}"${c?` src="${c}"`:''} alt="">`},
   hydrate(root){return Promise.all([...root.querySelectorAll('img[data-img]:not([src])')].map(async el=>{const d=await IMG.get(el.dataset.img);if(d)el.src=d}))}
 };
+// Keep listeners, decoded media and reading position on unchanged visible rows.
+const listRows=new WeakMap();
+function updateRows(container,entries){
+  const previous=listRows.get(container)||new Map(),next=new Map();
+  const keys=new Set(entries.map(([key])=>key));
+  for(const [key,row] of previous)if(!keys.has(key))row.node.remove();
+  let cursor=container.firstElementChild;
+  for(const [key,html] of entries){
+    let row=previous.get(key);
+    if(!row||row.html!==html){
+      const template=document.createElement('template');template.innerHTML=html;
+      const node=template.content.firstElementChild;
+      if(row?.node.parentNode===container){
+        if(cursor===row.node)cursor=node;
+        row.node.replaceWith(node);
+      }
+      row={html,node};
+    }
+    if(row.node!==cursor)container.insertBefore(row.node,cursor);
+    cursor=row.node.nextElementSibling;next.set(key,row);
+  }
+  while(cursor){const after=cursor.nextElementSibling;cursor.remove();cursor=after}
+  listRows.set(container,next);
+}
 function pendHTML(list){return (list||[]).map((v,i)=>`<div class="pthumb">${IMG.tag(v)}<b data-rm="${i}">×</b></div>`).join('')}
 
 /* ---------- 设置和数据 ---------- */

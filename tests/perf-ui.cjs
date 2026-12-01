@@ -21,5 +21,19 @@ const fs=require('node:fs/promises'),path=require('node:path'),assert=require('n
  await p.keyboard.press('Escape');assert.equal(await p.locator('#viewer.show').count(),0);
  assert.equal(await p.locator('.page.active').getAttribute('id'),'page-more');
  console.log('Long sheet, cancellation and image overlay return passed');
+ await p.evaluate(()=>go('moments'));
+ for(const count of [100,1000,10000]){
+   const result=await p.evaluate(n=>{
+     DATA.chat=Array.from({length:n},(_,i)=>({text:'合成',role:'user',t:i+1}));
+     DATA.moments=Array.from({length:n},(_,i)=>({id:'fixture'+i,text:'合成动态',author:'him',t:i+1}));
+     HOOKS.refresh.forEach(fn=>fn());
+     const feed=document.querySelector('#feed'),post=feed.children[1],row=document.querySelector('#msgs .row');
+     DATA.moments[0].liked=true;DATA.chat.at(-1).text+='追加';HOOKS.refresh.forEach(fn=>fn());
+     return [feed.querySelectorAll('.post').length,post===feed.children[1],row===document.querySelector('#msgs .row'),document.querySelectorAll('#msgs .row').length,DATA.chat.length];
+   },count);
+   assert.deepEqual(result,[30,true,true,Math.min(300,count),count]);
+ }
+ await p.locator('[data-feed-more]').click();assert.equal(await p.locator('#feed .post').count(),60);
+ console.log('100/1000/10000 synthetic lists: pagination, DOM identity and full history retained');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
