@@ -24,7 +24,8 @@ self.addEventListener('fetch',event=>{
   const r=event.request,u=new URL(r.url);
   if(r.method!=='GET'||r.headers.has('Authorization')||u.origin!==location.origin)return;
   const home=r.mode==='navigate'&&(u.pathname===new URL(root).pathname||u.pathname===new URL(entry).pathname);
-  const key=home?entry:r.url;
+  let key=home?entry:r.url;
+  if(r.mode==='navigate'&&u.pathname.endsWith('/')&&!u.search&&!home)key=new URL('index.html',u).href;
   if(!hashes.has(key))return;
   event.respondWith(caches.open(store).then(c=>c.match(key)).then(hit=>hit||Response.error()));
 });

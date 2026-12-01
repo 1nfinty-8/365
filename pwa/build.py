@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def release(out, sha, assets, notifications):
+def release(out, sha, assets, notifications, worker=None):
     if not re.fullmatch('[0-9a-f]{40}', sha):
         raise ValueError('Expected a full commit SHA')
     out.mkdir(parents=True, exist_ok=True)
@@ -23,8 +23,8 @@ def release(out, sha, assets, notifications):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
         hashes[name] = hashlib.sha256(content).hexdigest()
-    worker = 'const RELEASE=' + json.dumps(sha) + ', FILES=' + json.dumps(hashes) + ';\n'
-    (out / 'sw.js').write_text(worker + (ROOT / 'pwa/worker.js').read_text() + notifications)
+    header = 'const RELEASE=' + json.dumps(sha) + ', FILES=' + json.dumps(hashes) + ';\n'
+    (out / 'sw.js').write_text(header + (worker or (ROOT / 'pwa/worker.js').read_text()) + notifications)
 
 
 if __name__ == '__main__':
@@ -37,7 +37,7 @@ if __name__ == '__main__':
         path = Path(name)
         if path.parts[0] in {'preview', 'docs', 'tests', 'pwa'} or name == 'sw.js':
             continue
-        if path.suffix not in {'.js', '.html', '.css', '.json', '.png', '.jpg', '.woff', '.woff2', '.ttf', '.otf'}:
+        if path.suffix not in {'.js', '.html', '.css', '.json', '.png', '.jpg', '.woff', '.woff2', '.ttf', '.otf', '.txt'}:
             continue
         assets[name] = git('show', sha + ':' + name)
     assets['app.js'] = assets['app.js'].replace(b"register('sw.js')", b"register(new URL('../../sw.js',document.baseURI))")
@@ -45,6 +45,6 @@ if __name__ == '__main__':
     manifest.update(start_url='../../', scope='../../', id='../../')
     assets['manifest.json'] = json.dumps(manifest).encode()
     notifications = git('show', sha + ':sw.js').decode().split('/* ---------- 推送', 1)[1]
-    release(Path(sys.argv[1]), sha, assets, '/* ---------- 推送' + notifications)
+    release(Path(sys.argv[1]), sha, assets, '/* ---------- 推送' + notifications, git('show', sha + ':pwa/worker.js').decode())
     # Keep unversioned notification artwork available to existing subscriptions.
     (Path(sys.argv[1]) / 'apple-touch-icon.png').write_bytes(assets['apple-touch-icon.png'])
