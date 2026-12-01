@@ -29,10 +29,12 @@ input.ti{font-family:var(--ti)}
 .bubble,.dy-text,.dy-note,.tc-letter,.tc-his,.an-note{font-family:var(--cn)}
 
 /* 背景：上下多铺一截，盖住灵动岛和底部横条 */
-#bg{position:fixed;top:-120px;bottom:-120px;left:-40px;right:-40px;background:linear-gradient(160deg,#F5ECED 0%,#E9D6D9 55%,#D8B9BF 100%) center/cover no-repeat;filter:blur(var(--blur))}
-#mask{position:fixed;top:-120px;bottom:-120px;left:0;right:0;background:linear-gradient(180deg,rgba(248,240,241,var(--dim)),rgba(236,220,223,var(--dim)))}
-#app{position:fixed;left:0;right:0;top:0;bottom:0;overflow:hidden}
-body{position:fixed;inset:0;height:auto}
+#wallScene{position:relative;width:100%;height:100%;height:100lvh;overflow:hidden;pointer-events:none}
+#bg{position:absolute;top:-120px;bottom:-120px;left:-40px;right:-40px;background:linear-gradient(160deg,#F5ECED 0%,#E9D6D9 55%,#D8B9BF 100%) center/cover no-repeat;filter:blur(var(--blur))}
+#mask{position:absolute;top:-120px;bottom:-120px;left:0;right:0;background:linear-gradient(180deg,rgba(248,240,241,var(--dim)),rgba(236,220,223,var(--dim)))}
+#app{position:absolute;inset:0;overflow:hidden}
+body{position:relative}
+@media(display-mode:standalone){@supports(height:100lvh){html,body{height:100lvh}}}
 .page{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding:calc(var(--st) + 8px) 16px calc(var(--nav) + 18px);display:none}
 body.kb .page{padding-bottom:20px}
 .page.active{display:block}
@@ -396,10 +398,9 @@ html[data-wall="native"] #mask{background:none}
 #page-chat.active{min-height:0}
 #msgs{min-height:0}
 #chatInput{font-size:16px}
-body.chat-keyboard #page-chat{bottom:var(--keyboard-inset,0px);padding-bottom:0}
+body.chat-keyboard #page-chat{top:var(--chat-top);height:var(--chat-height);bottom:auto;padding-bottom:0}
 body.chat-keyboard #page-chat .inputbar{margin-bottom:2px}
 
-body.chat-keyboard .chat-top{--st:calc(max(env(safe-area-inset-top),14px) + 16px + var(--view-pan,0px))}
 @supports(overflow:clip){html,body,#app,#page-chat{overflow:clip}}
 body.kb .page.active:not(#page-chat),body.kb .modal.show,body.kb #sheet.show{top:var(--view-pan,0px);bottom:var(--keyboard-inset,0px)}
 body.chat-keyboard #app #tabbar{display:none}
@@ -419,7 +420,7 @@ html.dk #splash{background:#1b2530;color:#eee9e4}
 @keyframes intro-reveal{to{opacity:0}}
 @media(prefers-reduced-motion:reduce){#splash{display:none}}
 
-#opticalScene{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#opticalScene{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #opticalScene[hidden],#surfaceCanvas[hidden]{display:none}
 #wallSourceCanvas{position:absolute;left:-40px;top:-120px;width:calc(100% + 80px);height:calc(100% + 240px)}
 #surfaceCanvas{position:absolute;inset:0;width:100%;height:100%}

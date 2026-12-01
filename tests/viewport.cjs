@@ -44,7 +44,7 @@ const origin='http://127.0.0.1:4173';
    return {shell:rect('#app'),wall:rect('#bg'),source:rect('#wallSourceCanvas'),avatar:rect('#chatAv'),clock:rect('#hsBtn'),input:rect('.inputbar'),dock:rect('#tabbar'),top:m.scrollTop,gap:m.scrollHeight-m.clientHeight-m.scrollTop};
   });
   const viewport=async(h,offset)=>p.evaluate(async([h,offset])=>{
-   Object.defineProperties(visualViewport,{height:{configurable:true,value:h},offsetTop:{configurable:true,value:offset}});
+   Object.defineProperties(visualViewport,{height:{configurable:true,value:h},offsetTop:{configurable:true,value:offset},pageTop:{configurable:true,value:offset}});
    visualViewport.dispatchEvent(new Event('resize'));visualViewport.dispatchEvent(new Event('scroll'));
    await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));
   },[h,offset]);
@@ -62,7 +62,8 @@ const origin='http://127.0.0.1:4173';
   assert(!edge.meta.includes('user-scalable=no')&&!edge.meta.includes('maximum-scale'));
   assert(original.wall[0]<=0&&original.wall[2]>=height);
   await shot('chat');
-  for(const latest of [false,true]){
+  for(let cycle=0;cycle<20;cycle++){
+   const latest=cycle%2===1;
    await p.locator('#msgs').evaluate((m,end)=>m.scrollTop=end?m.scrollHeight:384,latest);
    const old=await state();await p.locator('#chatInput').focus();
    for(const pan of [0,24,320]){
@@ -74,7 +75,7 @@ const origin='http://127.0.0.1:4173';
      assert(latest?s.gap<2:Math.abs(s.top-old.top)<2);
     }
    }
-   await shot('panned',{x:0,y:320,width,height:h});
+   if(cycle===0)await shot('panned',{x:0,y:320,width,height:h});
    await p.locator('#chatInput').evaluate(input=>{
     input.dispatchEvent(new CompositionEvent('compositionstart',{data:'pin'}));
     input.value='拼音合成草稿\n第二行\n第三行';

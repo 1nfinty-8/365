@@ -479,30 +479,35 @@ $('#clearChatBtn').onclick=async()=>{if(!confirm('真的要清空和'+S.hisName+
   DATA.chat=[];await saveData('chat');await IMG.del(ids);refreshAll();toast('已清空')};
 
 /* ---------- 键盘适配 ---------- */
-let restingViewportGap=0;
+let restingHeight=0,restingWidth=0;
 function fit(){
-  const viewport=window.visualViewport;
-  if(!viewport||Math.abs(viewport.scale-1)>.01)return;
-  const body=document.body,style=body.style,shell=$('#app').getBoundingClientRect();
-  const chat=$('#page-chat').classList.contains('active');
+  const view=window.visualViewport;
+  if(!view||Math.abs(view.scale-1)>.01)return;
+  const body=document.body,shell=$('#app').getBoundingClientRect();
   const editing=document.activeElement?.matches('textarea,input:not([type=button]):not([type=range]):not([type=checkbox]),[contenteditable=true]');
-  // The OS may pan the visual viewport until its bottom meets the layout bottom.
-  // Height loss identifies a docked keyboard; its actual bottom places the composer.
-  const gap=Math.max(0,shell.height-viewport.height);
   const wasOpen=body.classList.contains('kb');
-  if(!editing&&!wasOpen)restingViewportGap=gap;
-  const loss=gap-restingViewportGap;
-  const open=wasOpen?loss>2:Boolean(editing&&loss>72);
-  const pan=open?Math.max(0,viewport.offsetTop-shell.top):0;
-  const inset=open?Math.max(0,shell.bottom-viewport.offsetTop-viewport.height):0;
-  const list=$('#msgs'),top=list.scrollTop,end=list.scrollHeight-list.clientHeight-top<48;
-  body.classList.toggle('kb',Boolean(open));
-  body.classList.toggle('chat-keyboard',Boolean(open&&chat));
-  for(const [name,value] of [['--keyboard-inset',inset],['--view-pan',pan]]){
-    if(open){const px=value+'px';if(style.getPropertyValue(name)!==px)style.setProperty(name,px)}
-    else style.removeProperty(name);
+  // Capture the unobstructed viewport before WebKit changes layout or pans for focus.
+  if(!restingHeight||restingWidth!==shell.width||(!editing&&!wasOpen)){
+    restingHeight=editing&&wasOpen?Math.max(shell.height,view.height):view.height;restingWidth=shell.width;
   }
-  if(chat)list.scrollTop=end?list.scrollHeight:top;
+  const loss=restingHeight-view.height;
+  const open=wasOpen?loss>2:Boolean(editing&&loss>72);
+  const chat=open&&$('#page-chat').classList.contains('active');
+  // The foreground is absolute in a normal document coordinate system. Convert
+  // the visual document origin once, instead of adding a pan to header padding.
+  const height=Math.min(view.height,shell.height);
+  const top=Math.min(shell.height-height,Math.max(0,view.pageTop-(shell.top+window.scrollY)));
+  const list=$('#msgs');
+  const follow=(chat||body.classList.contains('chat-keyboard'))&&list.clientHeight>0&&list.scrollHeight-list.clientHeight-list.scrollTop<48;
+  body.classList.toggle('kb',open);
+  body.classList.toggle('chat-keyboard',chat);
+  const lengths={'--chat-top':chat?top:null,'--chat-height':chat?height:null,
+    '--view-pan':open?top:null,'--keyboard-inset':open?Math.max(0,shell.height-top-view.height):null};
+  for(const [name,value] of Object.entries(lengths)){
+    if(value===null)body.style.removeProperty(name);
+    else if(body.style.getPropertyValue(name)!==value+'px')body.style.setProperty(name,value+'px');
+  }
+  if(follow)list.scrollTop=list.scrollHeight;
 }
 let fitFrame=0;
 function queueFit(){if(!fitFrame)fitFrame=requestAnimationFrame(()=>{fitFrame=0;fit()})}
