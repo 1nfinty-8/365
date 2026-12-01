@@ -211,7 +211,10 @@ async function playV(id){
   au=new Audio(d);playId=id;mark();
   au.onended=stopV;au.play().catch(()=>{stopV();toast('播放不了这条语音')})}
 
-$('#chatInput').addEventListener('input',e=>{autoGrow(e.target);if(pendT){clearTimeout(pendT);pendT=setTimeout(fire,3500)}});
+$('#chatInput').addEventListener('input',e=>{
+  const list=$('#msgs'),top=list.scrollTop,end=list.scrollHeight-list.clientHeight-top<48;
+  autoGrow(e.target);list.scrollTop=end?list.scrollHeight:top;
+  if(pendT){clearTimeout(pendT);pendT=setTimeout(fire,3500)}});
 
 $('#sendBtn').addEventListener('pointerdown',e=>e.preventDefault());
 $('#sendBtn').onclick=send;

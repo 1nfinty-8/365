@@ -72,22 +72,20 @@ HOOKS.page.push(n=>{page=n;dots()});
 const bg=$('#bg'),mask=$('#mask');if(!bg)return;
 let meta=document.querySelector('meta[name="theme-color"]');
 if(!meta){meta=document.createElement('meta');meta.name='theme-color';document.head.appendChild(meta)}
-const bar=document.createElement('div');
-bar.style.cssText='position:fixed;top:0;left:0;right:0;height:max(env(safe-area-inset-top),3px);z-index:150;pointer-events:none';
-document.body.appendChild(bar);
 let last='';
 const rgbOf=s=>(s.match(/[\d.]+/g)||[]).map(Number);
 function tint(){
-  const m=getComputedStyle(bg).backgroundImage.match(/url\(["']?(.*?)["']?\)/);
-  const src=m?m[1]:'',key=src+getComputedStyle(mask||bg).backgroundColor+(mask?getComputedStyle(mask).opacity:'');
+  const paint=getComputedStyle(bg),image=paint.backgroundImage;
+  const m=image.match(/url\(["']?(.*?)["']?\)/);
+  const src=m?m[1]:'',key=[image,paint.backgroundColor,document.documentElement.classList.contains('dk'),getComputedStyle(mask||bg).backgroundColor,mask&&getComputedStyle(mask).opacity].join('|');
   if(key===last)return;last=key;
-  const done=c=>{const[mr,mg,mb,ma=1]=rgbOf(mask?getComputedStyle(mask).backgroundColor:'rgba(0,0,0,0)');
+  const done=c=>{if(last!==key)return;const[mr,mg,mb,ma=1]=rgbOf(mask?getComputedStyle(mask).backgroundColor:'rgba(0,0,0,0)');
     const a=(mask?+getComputedStyle(mask).opacity:0)*ma;
     const f=c.map((v,i)=>Math.round(v*(1-a)+[mr,mg,mb][i]*a));
     const hex='#'+f.map(v=>(v||0).toString(16).padStart(2,'0')).join('');
-    bar.style.background=hex;meta.setAttribute('content',hex);
+    meta.setAttribute('content',hex);
     document.documentElement.style.setProperty('background-color',hex,'important')};
-  if(!src)return done(rgbOf(getComputedStyle(bg).backgroundColor).slice(0,3));
+  if(!src){const stop=image.match(/rgba?\([^)]*\)/);return done(rgbOf(stop?.[0]||paint.backgroundColor).slice(0,3))}
   const img=new Image();
   img.onload=()=>{try{
     const c=document.createElement('canvas');c.width=40;c.height=6;
@@ -98,6 +96,7 @@ function tint(){
     done([r/n,gg/n,b/n].map(Math.round))}catch(e){}};
   img.src=src}
 tint();
-new MutationObserver(()=>{last='';tint()}).observe(bg,{attributes:true});
-setInterval(tint,3000);
+const colors=new MutationObserver(tint);
+colors.observe(bg,{attributes:true,attributeFilter:['style']});
+colors.observe(document.documentElement,{attributes:true,attributeFilter:['class','data-wall','data-proof-wall','style']});
 })();

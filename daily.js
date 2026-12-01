@@ -35,7 +35,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #qr.show{display:block}
 .qr-bg{position:absolute;inset:0;background:rgba(0,0,0,.2);animation:fd .2s ease}
 .qr-s{position:absolute;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;height:62vh;display:flex;flex-direction:column;border-radius:26px 26px 0 0;background:var(--sys-bg);color:var(--sys-txt);-webkit-backdrop-filter:blur(30px) saturate(1.8);backdrop-filter:blur(30px) saturate(1.8);box-shadow:0 -8px 30px rgba(0,0,0,.16);padding-bottom:calc(var(--sb) + 8px);font-family:var(--cn);animation:qrUp .32s cubic-bezier(.2,.9,.3,1.1)}
-.qr-s.kb{padding-bottom:8px}
+body.kb .qr-s{bottom:var(--keyboard-inset);max-height:calc(100% - var(--view-pan) - var(--keyboard-inset) - 40px);padding-bottom:8px}
 @keyframes qrUp{from{transform:translateY(100%)}to{transform:none}}
 .qr-h{position:relative;flex:none;display:flex;align-items:center;gap:8px;padding:18px 14px 10px;border-bottom:1px solid rgba(127,127,127,.15)}
 .qr-hd{position:absolute;top:7px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:5px;background:rgba(127,127,127,.35)}
@@ -120,16 +120,9 @@ function qrRender(force){
   box.innerHTML=(L.length?L.map(m=>`<div class="qr-r ${m.role==='user'?'me':'him'}"><div class="qr-b">${esc(qrText(m))}</div></div>`).join(''):`<div class="qr-e">和${esc(S.hisName)}说点什么吧</div>`)
     +(st?`<div class="qr-r him"><div class="qr-b qr-ty">${esc(st)}</div></div>`:'');
   box.scrollTop=box.scrollHeight}
-function qrFit(){const vv=window.visualViewport,s=$('#qrS');if(!s||!qrOpen)return;
-  const kb=vv?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0;
-  s.style.bottom=kb+'px';s.classList.toggle('kb',kb>80);
-  s.style.height=Math.min(window.innerHeight*.62,(vv?vv.height:window.innerHeight)-40)+'px';
-  const b=$('#qrList');if(b)b.scrollTop=b.scrollHeight}
-window.visualViewport?.addEventListener('resize',qrFit);
-window.visualViewport?.addEventListener('scroll',qrFit);
 function openQR(){if(page==='chat')return go('chat');
   qrOpen=true;$('#qrName').textContent=S.hisName;$('#qrAv').innerHTML=avatarHTML('him');
-  $('#qr').classList.add('show');qrFit();qrRender(true);markSeen();dots();
+  $('#qr').classList.add('show');qrRender(true);markSeen();dots();
   clearInterval(qrT);qrT=setInterval(()=>qrRender(),400)}
 function closeQR(){if(!qrOpen)return;qrOpen=false;clearInterval(qrT);$('#qrIn').blur();$('#qr').classList.remove('show');markSeen();dots()}
 function qrSend(){const ta=$('#qrIn'),v=ta.value.trim();if(!v)return;
@@ -140,7 +133,7 @@ function qrSend(){const ta=$('#qrIn'),v=ta.value.trim();if(!v)return;
 $('#qrSend').addEventListener('pointerdown',e=>e.preventDefault());
 $('#qrSend').onclick=qrSend;
 $('#qrIn').addEventListener('input',e=>{const t=e.target;t.style.height='';t.style.height=Math.min(120,t.scrollHeight)+'px'});
-$('#qrIn').addEventListener('focus',()=>setTimeout(qrFit,350));
+new ResizeObserver(()=>{if(qrOpen){const list=$('#qrList');list.scrollTop=list.scrollHeight}}).observe($('#qrList'));
 $('#qrBg').onclick=closeQR;
 $('#qrX').onclick=closeQR;
 $('#qrGo').onclick=()=>{closeQR();go('chat')};
