@@ -1,7 +1,7 @@
-const RELEASE="static-e650d64f573dec24a57e407a290e4affc2c07925a0bdde3a14d7ac931f74f392", FILES={
+const RELEASE="static-2f496d6b3fc865404c1d44226e3ae3d2844d3a01d0e2111083770f6dae82a0f6", FILES={
   "anniv.js": "41ef869136bb08b3d14365d6cf9c4e8e85431848b506a19b0e895af16fcd46e7",
   "apis.js": "490c49e415afb8b763ae53d3b2b126379d94b2b8dcad7aa72d3fd7d3f6f2d780",
-  "app.js": "c5ecdca634cb863fb3f8c4c278c77ce52b34c5bcbd4781d157d3e8c6cc6efff3",
+  "app.js": "be162ec932a69c0f18a7d550ee9882352b71c596a691d3d6a6d7c28e8fb17a3d",
   "apple-touch-icon.png": "b8f7c33bb45ec06e53c1476a6807796062b4ff46bcf902cf1b73b898f5ff1ca3",
   "calendar.js": "b5147f6b348b365fa58bb3a09ecee9a22c8985ddcc0ae78bb463e3f98b6dc1d3",
   "call.js": "4d9574995df6defb4e943b6655bf67996e046fcd3470463659706d955d41db97",
@@ -11,7 +11,7 @@ const RELEASE="static-e650d64f573dec24a57e407a290e4affc2c07925a0bdde3a14d7ac931f
   "clean.js": "b74bb1a22c62e684384c435aa4725b4227ba2dee6ef75a15b11074d76076266b",
   "context.js": "a1581b9869a297975a302eef1079170c147cfb909e4deaf5ee35b49f83b2fb16",
   "daily.js": "20ac86a215c595adb760ac18bd32832084e8aaf88e043d48db8c0dc293ef451a",
-  "deeptalk.js": "2a156c34df3e8d1b6af2bc4457cf4fffafa60c48e042170ad29c74fe9000f714",
+  "deeptalk.js": "d5b8f02438f90578a3cfeab42e87416525f2db9690c50e05e12be8596be89aeb",
   "diary.js": "9da40c88d0c2161b0c17b77b3100f412950004ef1d09f81bace5c421d57179bc",
   "diarycal.js": "a68b000dc5bc8756d5ae68f560793b5e449c70e7ac32a99a4f49d188cf48d9f4",
   "disc.js": "f44db3dba1107eaf647e091a43d58e55fcfd676e644f5267c279a0bbfce19ca5",
@@ -24,7 +24,7 @@ const RELEASE="static-e650d64f573dec24a57e407a290e4affc2c07925a0bdde3a14d7ac931f
   "identity.js": "ef0c250cbb7a29a3b41c679530fb246cc5e835e14c93fba5316d37e9af616881",
   "index.html": "8c727b8dd8bfb9ac54aa943e2d434747f0411d4eae2595012c5f5cf35ad56570",
   "infinity.html": "1f5f9784e9dfc7f0227e275deecddc544a1eb8ff890cf8d9602d8dd0fa6cb6ee",
-  "infinity.js": "2ad90addcb873f03f9dbfd5e79c9e7adce5e4f14a66921d1476c69dac3012943",
+  "infinity.js": "a2f7fa7e07c59382db66b36f45c4530a57c00bb411a32bd89564594cb33c1ba4",
   "lab/fonts/Bodoni-OFL.txt": "97e32fdfa86a9aa79b85ce20b63b8618a8bf3e1110a0e631fac7f73983417b55",
   "lab/fonts/Noto-license.txt": "849f4ea9c214fa4ac3593b770c699f387534b11ce671264c1b10d85bdcb5997b",
   "lab/fonts/allura-OFL.txt": "c8cb4c94a558b6cb82ac5dc981a73a0b8aee35a5c52c8a7832fc0280c289ad49",
@@ -60,10 +60,10 @@ const RELEASE="static-e650d64f573dec24a57e407a290e4affc2c07925a0bdde3a14d7ac931f
   "lab/pleats.jpg": "999c3bbef09a90dd237290a1633143d9d8c150efbe1748940b6e9dc06256eb55",
   "lab/proof.css": "e6fb62989c6f49cb7f459c8dda586bbb05ecfde0efc2aeec7eba38a86082e65e",
   "lab/proof.js": "5ba073ec048bcecd131b4e2ffe043497576b2fb0294af17c376c96be193dd4f1",
-  "library.js": "17e276c2dc18fb1276c1e8338ed85ccc8a6c1865481dd205100ee4b603dc53bc",
+  "library.js": "ae8c6db358a6e3cb660c4377c5de659286ccc7ebe3a8adf7ab52fb4f2cd71642",
   "manifest.json": "33a04ca24c6a5ebc6253d701c2b01aaf6b97f4bdd215e87ca42cfa6326ab95f4",
   "material.js": "0ad45a8c468199877ff0593dc69130a36968a6309fb2ee13e5b6ea612941da23",
-  "memory.js": "2c0bfc7b9f7180b4704c5eef00a93099a1a000d54641068781aa41a7bcd45eb9",
+  "memory.js": "5ff7ba7540bea370a42eff0afb603d371c9283f436c6ab8f4926e517912ac047",
   "mepage.js": "944376cdfcb5d39f22673a22e41ae74efbd68a000462dd9ea6736af6390a0379",
   "momauto.js": "c01a8e67d35a83c1808a5afaf202cd2f4b4a239b9cc121c58c01e0897aa6820c",
   "moments.js": "38e899e37cee6cee5b2d4d1b3921a170617c9ba9f1e8745559ae7d1d5942b89c",
@@ -80,7 +80,7 @@ const RELEASE="static-e650d64f573dec24a57e407a290e4affc2c07925a0bdde3a14d7ac931f
   "sxlog.js": "cebb58fee82dff210ac0e3834a8d38db9c7efed177bde574503f39c984bc9aae",
   "sxsess.js": "936585502de235bdab3d3f7050c93bdfd8b937a05ed63ce0c9ce16177b65cccd",
   "theme.js": "cdd997e9658346ca828699c3595e45eddc7a05085eb15cc3f80c6549e506dfe3",
-  "trip.js": "46b4c42ca4bc9752aff7780dc16b03cb33f41c214a873680cf5cd77a167c6431",
+  "trip.js": "06835981fc49ebd8591d6c879a2ce6599339746a92f46295cca53a23d8472fdb",
   "tw.js": "ce9ce0f42fc897328e14a6a312ab1a8ca6199debeb12739d904277b177903331",
   "tweaks.js": "8db0c032b0898f8fcbb7c00e863c77af776fc2ce799f670edadb7b749a6cd814",
   "wall.js": "8eae6222590f30b6ac68bd90706b584dee1f86eb9ac4bac2be4457f9b08fe4a6",
@@ -88,5 +88,5 @@ const RELEASE="static-e650d64f573dec24a57e407a290e4affc2c07925a0bdde3a14d7ac931f
   "web.js": "c8832d9f6c89cb20a3ed28ffaad456db4e089cca945765f1ae84d84085afe7d0",
   "wish.js": "f926e239c569033b95c0a05d50d199621ccc42bd56a56940f722feadbe3eb124",
   "wordcloud.js": "71996d6f3d321f6470740569df8c343a81f89e0814960e5b760732c65ff33bc2",
-  "worldbook.js": "97b6ae7fc4fc7d99ac43757d9f107a293452e839ccc0ececb5d3e98af6be256c"
+  "worldbook.js": "d8f2f562c1a2833b13e16bb3d62519f2020836dd41df8e433b78bf7091c78cd4"
 };

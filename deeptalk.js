@@ -259,7 +259,7 @@ $('#dmESave').onclick=async()=>{if(!mEdit)return;const t=$('#dmEText').value.tri
   mEdit.title=$('#dmETitle').value.trim()||mEdit.title;mEdit.text=t;await msave();closeModal('dmEdit');renderMem();toast('改好了')};
 
 /* 他一直记得收进来的 deeptalk */
-HOOKS.persona.push(()=>{const L=[...DATA.dmem].sort((a,b)=>a.t-b.t).slice(-15);if(!L.length)return '';
+HOOKS.persona.push(({scene})=>{if(scene==='secret')return '';const L=[...DATA.dmem].sort((a,b)=>a.t-b.t).slice(-15);if(!L.length)return '';
   return '【deeptalk 的回忆】你们在 deeptalk 里认真聊过的事，你都记得。合适的时候自然地接上，不要一条条复述：\n'+L.map(m=>`- 「${m.title}」：${m.text}`).join('\n')});
 
 addMore({go:'deep',cn:'deeptalk'});

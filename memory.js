@@ -170,7 +170,8 @@ setInterval(()=>{
 
 /* ---------- 想起来：核心 + 未完成的事 + 最相关的几条 ---------- */
 function recall(scene){
-  const q=bg(DATA.chat.slice(-4).map(m=>m.text||'').join(' ').slice(-300));if(q.size<2)return [];
+  const messages=scene==='secret'?DATA.secret:DATA.chat;
+  const q=bg(messages.slice(-4).map(m=>m.text||'').join(' ').slice(-300));if(q.size<2)return [];
   const out=[];
   for(const m of DATA.memory){if(!readable(m,scene)||tier(m)==='core')continue;
     const mb=bg(m.text);let n=0;for(const x of q)if(mb.has(x))n++;if(n<2)continue;

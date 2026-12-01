@@ -437,7 +437,9 @@ function markMenu(i,o){const s=cur,p=s.parts[ch],L=lines(p.text);
 /* ---------- 共读：批注和读后感 ---------- */
 const scene=s=>`你们在「365」的图书馆里一起读${s.src?'一本书':'你们俩一起写的故事'}《${s.title}》。她在读，你在旁边陪她一起读，会在书页边上写批注、划出你喜欢的句子给她看。`;
 function ai(s,text){
-  if(s.sx)return sxAI(secretSystem(scene(s)+'这里只属于你们两个人。'),text);
+  if(s.sx||s.secretSource||(!s.src&&s.secretSource!==false)){
+    return callAI(secretSystem(scene(s)+'这里只属于你们两个人。'),[{role:'user',text}],{sx:!!s.sx,private:true});
+  }
   return callAI(sceneSystem(scene(s)),[{role:'user',text}])}
 const where=(s,p)=>`《${s.title}》第 ${s.parts.indexOf(p)+1} ${U(s)}${p.title?'「'+p.title+'」':''}`;
 const herHl=p=>{const q=quotes(p,'me');return q.length?'她在这一部分用荧光笔划了这些句子：'+q.slice(0,8).map(x=>'「'+x.slice(0,80)+'」').join('、')+'\n':''};

@@ -194,7 +194,7 @@ async function callAI(system,msgs,opt){
   if(!c.apiKey)throw new Error('还没有填 API Key，去「我的」里填一下');
   const full=[];
   for(const m of msgs){const im=m.images?.length?await IMG.many(m.images):[];full.push({role:m.role,text:m.text,images:im.length?im:undefined})}
-  const list=prep(full);const inspected=startInspection(c.model,system,list,opt?.sx,opt?.diagnostic);let r,j;
+  const list=prep(full);const inspected=startInspection(c.model,system,list,opt?.sx||opt?.private,opt?.diagnostic);let r,j;
   try{
     if(c.provider==='gemini'){
       const contents=list.map(m=>{const parts=(m.images||[]).map(d=>({inlineData:{mimeType:d.slice(5,d.indexOf(';')),data:d.split(',')[1]}}));

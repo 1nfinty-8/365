@@ -366,7 +366,7 @@ $('#tpMenu').onclick=()=>{const a=active(),acts=[[`他住在：${S.homeCity}（�
   sheet(acts)};
 
 /* ---------- 他的一天、聊天都跟着行程走 ---------- */
-HOOKS.persona.push(()=>{const t=active();
+HOOKS.persona.push(({scene})=>{if(scene==='secret')return '';const t=active();
   if(!t){const L=DATA.trips.filter(x=>endOf(x)<T()).sort((a,b)=>endOf(a).localeCompare(endOf(b))).at(-1);
     let s=`【你的生活】你住在${S.homeCity}，平时在这里工作、生活。`;
     if(L&&daysBetween(parseDate(endOf(L)),today())<=2)s+=`你前两天刚从${arr(L.stops).map(x=>x.city).join('、')}回来（${L.title}）。`;
