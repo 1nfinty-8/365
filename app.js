@@ -192,14 +192,21 @@ function aiCfg(sx){
 async function callAI(system,msgs,opt){
   const c=aiCfg(opt&&opt.sx);
   if(!c.apiKey)throw new Error('还没有填 API Key，去「我的」里填一下');
+  const selected=budgetMessages(system,msgs,opt?.diagnostic);
+  const omitted=msgs.slice(0,msgs.length-selected.length);
+  const diagnostic=opt?.diagnostic&&{...opt.diagnostic,includedMessages:selected.length,
+    omittedMessages:opt.diagnostic.omittedMessages+omitted.length,budgetOmitted:omitted.length,
+    omittedTimeRange:omitted.length?[omitted[0].t??null,omitted.at(-1).t??null]:null,
+    smartTextAllowance:opt.diagnostic.mode==='smart'?(S.contextLimits?.[contextModelKey()]||8192):null};
   const full=[];
-  for(const m of msgs){const im=m.images?.length?await IMG.many(m.images):[];full.push({role:m.role,text:m.text,images:im.length?im:undefined})}
-  const list=prep(full);const inspected=startInspection(c.model,system,list,opt?.sx||opt?.private,opt?.diagnostic);let r,j;
+  for(const m of selected){const im=m.images?.length?await IMG.many(m.images):[];full.push({role:m.role,text:m.text,images:im.length?im:undefined})}
+  const list=prep(full);let r,j;
   try{
     if(c.provider==='gemini'){
       const contents=list.map(m=>{const parts=(m.images||[]).map(d=>({inlineData:{mimeType:d.slice(5,d.indexOf(';')),data:d.split(',')[1]}}));
         if(m.text)parts.push({text:m.text});if(!parts.length)parts.push({text:'…'});return {role:m.role,parts}});
       const cats=['HARM_CATEGORY_HARASSMENT','HARM_CATEGORY_HATE_SPEECH','HARM_CATEGORY_SEXUALLY_EXPLICIT','HARM_CATEGORY_DANGEROUS_CONTENT'];
+      const inspected=startInspection(c.model,system,list,opt?.sx||opt?.private,diagnostic);
       r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(c.model)}:generateContent?key=${encodeURIComponent(c.apiKey)}`,{
         method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,generationConfig:{temperature:1},safetySettings:cats.map(x=>({category:x,threshold:'BLOCK_NONE'}))})});
@@ -210,6 +217,8 @@ async function callAI(system,msgs,opt){
       return t;
     }else{
       const messages=[{role:'system',content:system},...list.map(m=>({role:m.role==='model'?'assistant':'user',content:(m.text||'')+(m.images?.length?'\n[发了照片]':'')}))];
+      const wire=messages.slice(1).map(m=>({role:m.role,text:m.content}));
+      const inspected=startInspection(c.model,system,wire,opt?.sx||opt?.private,diagnostic);
       r=await fetch(String(c.baseUrl||'').replace(/\/+$/,'')+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+c.apiKey},body:JSON.stringify({model:c.model,messages,temperature:1})});
       j=await r.json();inspected(j.usageMetadata||j.usage);
       if(!r.ok)throw new Error(j.error?.message||('请求失败 '+r.status));

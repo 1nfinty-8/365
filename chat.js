@@ -116,7 +116,7 @@ function setTyping(on){typing=on;$('#status').textContent=on?'正在输入…':'
 function ctxMsgs(){const list=contextRows(),n=list.length;
   return list.map((m,k)=>{let t=m.text||(m.images?.length?'（发了照片）':'');
     if(m.reply)t=(m.role==='user'?`（回复${m.reply.role==='user'?'自己':'你'}说的「${m.reply.text.slice(0,40)}」）`:`[回复:${m.reply.text.slice(0,12)}] `)+t;
-    return {role:m.role,text:t,images:(m.images?.length&&(S.contextMode==='full'||k>=n-6))?m.images:undefined}})}
+    return {role:m.role,t:m.t,text:t,images:(m.images?.length&&(S.contextMode==='full'||k>=n-6))?m.images:undefined}})}
 
 /* ---------- 发送：等她发完几条再一起回 ---------- */
 function schedule(ms=3500){if(busy){again=true;return}clearTimeout(pendT);if(!pendAt)pendAt=Date.now();pendT=setTimeout(fire,ms)}

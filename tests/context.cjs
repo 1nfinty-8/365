@@ -44,6 +44,15 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict'),pat
     return [fixed,smart,full,blocked,normal.context.includedMessages,normal.system,inspectLatest];
   });
   assert.deepEqual(results,[4,5,8,true,8,'[已隐藏]',null]);
+  const budget=await page.evaluate(async()=>{
+    S.contextMode='smart';S.contextLimits={[contextModelKey()]:1400};
+    const rows=[{role:'user',t:1,text:'a'.repeat(500)},{role:'model',t:2,text:'中段'},{role:'user',t:3,text:'最新'}];
+    await contextReply('测试',rows);
+    const {context,messages,usage}=inspectLatest;
+    let blocked=false;try{await contextReply('超'.repeat(500),rows)}catch{blocked=true}
+    return [context.budgetOmitted,context.omittedTimeRange,messages.at(-1).text,usage,blocked];
+  });
+  assert.deepEqual(budget,[1,[1,1],'最新',null,true]);
   console.log('Identity draft, version activation/deactivation, context selection, capacity guard, request redaction and Secret exclusion passed');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
