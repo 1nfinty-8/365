@@ -37,13 +37,10 @@ if __name__ == '__main__':
     def git(*args):
         return subprocess.check_output(['git', '-C', ROOT, *args])
     sha = git('rev-parse', 'HEAD').decode().strip()
-    names = git('ls-tree', '-r', '--name-only', sha).decode().splitlines()
-    assets = {}
-    for name in names:
-        if static_asset(name):
-            assets[name] = git('show', sha + ':' + name)
     if sys.argv[1] in {'--lock', '--check-lock'}:
-        hashes = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in assets}
+        tracked = git('ls-files', '-z').decode().split('\0')
+        hashes = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
+                  for name in tracked if name and static_asset(name) and (ROOT / name).is_file()}
         content = json.dumps(hashes, sort_keys=True, indent=2)
         digest = hashlib.sha256(content.encode() + (ROOT/'sw.js').read_bytes() + (ROOT/'pwa/worker.js').read_bytes()).hexdigest()
         lock = 'const RELEASE="static-' + digest + '", FILES=' + content + ';\n'
@@ -53,6 +50,11 @@ if __name__ == '__main__':
         elif destination.read_text() != lock:
             raise SystemExit('Static release lock is stale')
         sys.exit(0)
+    names = git('ls-tree', '-r', '--name-only', sha).decode().splitlines()
+    assets = {}
+    for name in names:
+        if static_asset(name):
+            assets[name] = git('show', sha + ':' + name)
     assets['app.js'] = assets['app.js'].replace(b"register('sw.js',", b"register(new URL('../../sw.js',document.baseURI),")
     manifest = json.loads(assets['manifest.json'])
     manifest.update(start_url='../../', scope='../../', id='../../')
