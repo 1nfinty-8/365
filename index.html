@@ -167,6 +167,7 @@ html.dk{--accent:#B4B7BE!important;--acct:#111214!important;--accent-t:#C9CCD2!i
       <div class="f"><span>玻璃颜色</span><div class="sw" data-sw="glassTint"><input type="color" data-k="glassTint"></div></div>
       <label class="f"><span>玻璃透明度（往左更透，往右更白）</span><input type="range" min="0" max="0.9" step="0.02" data-k="glassA"></label>
       <label class="f"><span>玻璃模糊度（0 是完全清透）</span><input type="range" min="0" max="40" step="1" data-k="glassB"></label>
+      <label class="f"><span>动效模式</span><select id="performanceMode"><option value="full">完整效果</option><option value="smart">智能</option><option value="eco">节能</option></select></label>
       <div class="btns"><button class="pill ghost" id="lookReset">恢复默认外观</button></div>
       <p class="hint">每排最后的彩色圆圈可以自己选颜色。</p>
     </div>
@@ -266,6 +267,7 @@ html.dk{--accent:#B4B7BE!important;--acct:#111214!important;--accent-t:#C9CCD2!i
 <input type="file" id="picker" accept="image/*" hidden>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
 
+<script src="motion.js"></script>
 <script src="app.js"></script>
 <script src="shell.js"></script>
 <script>

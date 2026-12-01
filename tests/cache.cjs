@@ -2,6 +2,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const listeners={}, origin='https://synthetic.invalid';
 const self={registration:{scope:origin+'/365/'},addEventListener:(event,fn)=>listeners[event]=fn};
 const context=vm.createContext({self,URL,location:{origin},caches:{open:async()=>new Promise(()=>{})}});
+context.importScripts=(...names)=>names.forEach(name=>vm.runInContext(fs.readFileSync(name,'utf8'),context));
 vm.runInContext(fs.readFileSync('sw.js','utf8'),context);
 function intercepted(path,options){
   let handled=false;

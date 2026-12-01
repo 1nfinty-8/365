@@ -278,7 +278,8 @@ body.kb .inputbar{margin-bottom:8px}
 
 /* iOS 原生：编辑框 */
 .modal{position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.22);display:none;padding:calc(var(--st) + 10px) 12px 12px;overflow-y:auto;font-family:var(--cn)}
-.modal.show{display:flex;animation:fd .2s ease}
+:root{--overlay-fade:200ms;--sheet-slide:250ms;--overlay-ease:ease}
+.modal.show{display:flex;animation:fd var(--overlay-fade) var(--overlay-ease)}
 @keyframes fd{from{opacity:0}to{opacity:1}}
 .mbox{width:100%;max-width:440px;margin:auto;padding:18px 16px;border-radius:24px;background:var(--sys-solid);color:var(--sys-txt);box-shadow:0 12px 40px rgba(0,0,0,.18);color-scheme:light dark;animation:up .25s ease}
 @keyframes up{from{transform:translateY(20px)}to{transform:none}}
@@ -295,8 +296,8 @@ body.kb .inputbar{margin-bottom:8px}
 
 /* iOS 原生：底部菜单 */
 #sheet{position:fixed;inset:0;background:rgba(0,0,0,.22);display:none;flex-direction:column;justify-content:flex-end;align-items:center;z-index:50;padding:12px 10px calc(var(--sb) + 6px);font-family:var(--cn)}
-#sheet.show{display:flex;animation:fd .2s ease}
-.sh-group{width:100%;max-width:420px;border-radius:14px;overflow:hidden;background:var(--sys-bg);-webkit-backdrop-filter:blur(30px) saturate(1.8);backdrop-filter:blur(30px) saturate(1.8);margin-top:8px;animation:up .25s ease}
+#sheet.show{display:flex;animation:fd var(--overlay-fade) var(--overlay-ease)}
+.sh-group{width:100%;max-width:420px;border-radius:14px;overflow:hidden;background:var(--sys-bg);-webkit-backdrop-filter:blur(30px) saturate(1.8);backdrop-filter:blur(30px) saturate(1.8);margin-top:8px;animation:up var(--sheet-slide) var(--overlay-ease)}
 .sh-group button{display:block;width:100%;padding:17px;font-size:18px;color:var(--sys-txt);border-top:.5px solid var(--sys-sep);letter-spacing:0}
 .sh-group button:first-child{border-top:0}
 .sh-group button.danger{color:var(--sys-red)}
@@ -548,3 +549,15 @@ body.has-dock:not(.kb) .page:has(> .wrap):not(#page-home){padding-bottom:calc(va
 #app :is(#page-him,#page-conn,#page-identity)>.wrap{padding-bottom:calc(var(--nav) + 22px)}
 .preview-revision{display:block;overflow-wrap:anywhere;font:11px/1.4 var(--cn);color:var(--sub)}
 @media(prefers-reduced-motion:reduce){.pin-grid button,#app details summary::after{transition:none}}
+
+#sheet .sh-group:not(.sh-cancel){min-height:0;overflow-y:auto;overscroll-behavior-y:contain}
+#sheet .sh-cancel{flex:none}
+
+@media(prefers-reduced-motion:reduce){
+  .page :is(.dcs-r svg,.mt-sh,.tv-coin .mt,.fg-wait){animation:none!important}
+  .tp-pin.now::after{animation:none!important}
+}
+
+[data-motion-away] svg,html[data-visual-suspended] .page *,html[data-performance-mode=eco] :is(.dcs-r svg,.mt-sh,.tv-coin .mt){
+  animation-play-state:paused!important
+}

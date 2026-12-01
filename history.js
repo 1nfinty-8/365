@@ -68,7 +68,8 @@ $('#hsBody').onclick=e=>{
   const d=b.dataset.d;if(!DATA.chat.some(x=>dOf(x.t)===d))return toast('这天没有聊天');
   if(q){const p=parseDate(d);ym=[p.getFullYear(),p.getMonth()]}
   day=d;q='';$('#hsQ').value='';render();$('#page-hist').scrollTop=0};
-$('#hsQ').addEventListener('input',e=>{q=e.target.value.trim();day=null;render()});
+let searchTimer;
+$('#hsQ').addEventListener('input',e=>{q=e.target.value.trim();day=null;clearTimeout(searchTimer);searchTimer=setTimeout(render,120)});
 $('#hsBack').onclick=()=>{if(day||q){day=null;q='';$('#hsQ').value='';render();$('#page-hist').scrollTop=0}else go('chat')};
-HOOKS.page.push(n=>{if(n==='hist'){day=null;q='';ym=null;$('#hsQ').value='';render();$('#page-hist').scrollTop=0}});
+HOOKS.page.push(n=>{clearTimeout(searchTimer);if(n==='hist'){day=null;q='';ym=null;$('#hsQ').value='';render();$('#page-hist').scrollTop=0}});
 })();

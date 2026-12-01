@@ -92,8 +92,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 </style>`);
 const KEY='365-mmopen';
 let open=[];try{open=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
-function fold(root){
-  root.querySelectorAll('.mm-h').forEach(h=>{
+function foldHeading(h){
     if(!h.dataset.lb)h.dataset.lb=h.textContent.replace(/\s*·\s*\d+\s*$/,'').trim();
     const lb=h.dataset.lb,sib=[];
     for(let el=h.nextElementSibling;el&&!el.classList.contains('mm-h');el=el.nextElementSibling)sib.push(el);
@@ -101,10 +100,12 @@ function fold(root){
     if(!h.classList.contains('fh')){h.classList.add('fh','glass');h.innerHTML=`<span>${esc(lb)}</span><em>${n}</em><i></i>`}
     else{const e=h.querySelector('em');if(e&&e.textContent!==String(n))e.textContent=n}
     const on=open.includes(lb);h.classList.toggle('open',on);
-    sib.forEach(x=>x.classList.toggle('fh-hide',!on))})}
+    h.setAttribute('aria-expanded',String(on));
+    sib.forEach(x=>x.classList.toggle('fh-hide',!on))}
+function fold(root){root.querySelectorAll('.mm-h').forEach(foldHeading)}
 const roots=['#mmList','#rpSec'].map(s=>$(s)).filter(Boolean);
-roots.forEach(r=>{fold(r);new MutationObserver(()=>fold(r)).observe(r,{childList:true,subtree:true})});
+roots.forEach(r=>{fold(r);new MutationObserver(()=>fold(r)).observe(r,{childList:true})});
 $('#page-memory').addEventListener('click',e=>{const h=e.target.closest('.mm-h.fh');if(!h)return;
   const lb=h.dataset.lb;open=open.includes(lb)?open.filter(x=>x!==lb):[...open,lb];
-  localStorage.setItem(KEY,JSON.stringify(open));roots.forEach(fold)});
+  localStorage.setItem(KEY,JSON.stringify(open));foldHeading(h)});
 })();

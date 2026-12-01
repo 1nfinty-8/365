@@ -30,7 +30,7 @@ const MOT={
   flake:'<path d="M100 39v10M95.7 41.5l8.6 5M95.7 46.5l8.6-5" stroke="currentColor" stroke-width=".6" stroke-linecap="round"/>',
   wave:'<path d="M94.5 44q1.4-2.6 2.75 0t2.75 0 2.75 0 2.75 0" fill="none" stroke="currentColor" stroke-width=".7" stroke-linecap="round"/>'};
 
-let page='',cur=0,mode='case',openOut=false,rot=0,vel=0,busy=false,face=null,raf=0,lt=0,pd=null,pface=null,pang=0,pl=0,praf=0,si=1,ink='#2F2A2C',dragW=false,lv=0,spotT=0;
+let page='',cur=0,mode='case',openOut=false,rot=0,vel=0,busy=false,face=null,raf=0,lt=0,pd=null,pface=null,pang=0,pl=0,si=1,ink='#2F2A2C',dragW=false,lv=0,spotT=0;
 const BP=[];
 const A=new Audio();A.preload='auto';
 
@@ -371,9 +371,13 @@ $('#dcAdd').onclick=()=>sheet([
 $('#dcTest').onclick=async()=>{toast('正在生成…');try{const u=await tts(`乖，听得到吗？是我，${S.hisName}。`,'msg');const a=new Audio(u);a.play().catch(()=>toast('生成好了，但手机没让它自动播'))}catch(e){toast(e.message)}};
 
 /* ---------- 全部唱片 ---------- */
-function grid(){const L=DATA.disc.map((d,i)=>[d,i]).filter(x=>!x[0]._wait).reverse();
+const coversVisible=new IntersectionObserver(entries=>{
+  for(const entry of entries)entry.target.toggleAttribute('data-motion-away',!entry.isIntersecting);
+});
+function grid(){coversVisible.disconnect();const L=DATA.disc.map((d,i)=>[d,i]).filter(x=>!x[0]._wait).reverse();
   $('#dcsGrid').innerHTML=L.length?L.map(([d,i])=>`<button class="dcs-item glass" data-i="${i}"><div class="dcs-d"><div class="dcs-r" style="transform:rotate(${(i*47)%360}deg)">${discSVG(d,i)}</div></div><div class="dcs-t">${esc(d.title)}</div><div class="dcs-s">No.${p2(i+1)} · ${KIND[d.kind]||''} · ${fmtDate(d.t)}</div></button>`).join('')
-    :'<div class="empty" style="grid-column:1/-1">还没有唱片</div>'}
+    :'<div class="empty" style="grid-column:1/-1">还没有唱片</div>';
+  $('#dcsGrid').querySelectorAll('.dcs-r').forEach(node=>coversVisible.observe(node))}
 $('#dcsGrid').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;cur=+b.dataset.i;rot=0;vel=0;openOut=true;go('disc')};
 
 /* ================= 播放页 ================= */
@@ -437,9 +441,17 @@ function drawWave(now=performance.now()){const c=$('#dcpWave'),d=pd;if(!d)return
   drawBird(g,bx,bb,Math.atan(sl)*.6,fS,1.3,dk);
   g.globalAlpha=.55;g.fillStyle=ink;g.beginPath();g.arc(bx,by,1.8,0,7);g.fill();g.globalAlpha=1;
   $('#dcpCur').textContent=tm(A.currentTime);$('#dcpDur').textContent=tm(du)}
-function ptick(n){if(!$('#dcPlay').classList.contains('show')){praf=0;return}
+let waveVisible=true;
+function ptick(n){
   const dt=Math.min(50,n-(pl||n));pl=n;if(!A.paused)pang+=dt*.045*A.playbackRate;
-  if(pface)pface.style.transform=`rotate(${pang}deg)`;drawWave(n);praf=requestAnimationFrame(ptick)}
+  if(pface)pface.style.transform=`rotate(${pang}deg)`;drawWave(n);return !A.paused}
+const waveFrames=Motion.visualFrame(ptick,()=>waveVisible&&$('#dcPlay').classList.contains('show'));
+function syncWave(){
+  waveFrames.stop();pl=0;waveFrames.wake();
+}
+for(const event of ['play','pause','seeked','loadedmetadata'])A.addEventListener(event,syncWave);
+document.addEventListener('visibilitychange',syncWave);
+new IntersectionObserver(([entry])=>{waveVisible=entry.isIntersecting;syncWave()}).observe($('#dcpWave'));
 async function openPlay(d){const url=await IMG.get(d.audio);if(!url)return toast('这张唱片的声音找不到了');
   pd=d;BP.length=0;ink=getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()||'#2F2A2C';
   const i=DATA.disc.indexOf(d);$('#dcpDisc').innerHTML=faceHTML(d,i);pface=$('#dcpDisc .dc-face');pang=rot;
@@ -448,7 +460,7 @@ async function openPlay(d){const url=await IMG.get(d.audio);if(!url)return toast
   A.src=url;A.defaultPlaybackRate=SPD[si];A.playbackRate=SPD[si];
   $('#dcPlay').classList.add('show');document.body.classList.add('dcp');
   if(!d.peaks||!d.peaks.length){const k=await peaksOf(url);d.peaks=k.peaks;if(!d.dur)d.dur=k.dur;save()}
-  setBtn();if(!praf){pl=0;praf=requestAnimationFrame(ptick)}
+  setBtn();syncWave()
   A.play().catch(()=>{})}
 function closePlay(){A.pause();$('#dcPlay').classList.remove('show');document.body.classList.remove('dcp')}
 A.addEventListener('play',setBtn);A.addEventListener('pause',setBtn);A.addEventListener('ended',setBtn);

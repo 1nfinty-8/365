@@ -105,8 +105,8 @@ function createOptics(target,{wall,surfaces,active,onMode}){
       if(dirty){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);dirty=false}
       gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(u.scene,bg.width,bg.height);
-      for(const {node,gain,material,projection} of surfaces()){
-        const rect=node.getBoundingClientRect();if(!rect.width||!rect.height)continue;
+      for(const {node,rect:geometry,gain,material,projection} of surfaces()){
+        const rect=geometry||node.getBoundingClientRect();if(!rect.width||!rect.height)continue;
         const x=rect.left-screen.left,y=screen.bottom-rect.bottom;
         gl.viewport(Math.round(x*ratio),Math.round(y*ratio),Math.round(rect.width*ratio),Math.round(rect.height*ratio));
         gl.uniform2f(u.origin,rect.left-bg.left,rect.top-bg.top);

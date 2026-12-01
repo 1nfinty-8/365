@@ -27,16 +27,58 @@ const DB={db:null,
 };
 
 /* ---------- 照片、语音、铃声：每个文件一个键 img:xxx ---------- */
-const IMG={cache:new Map(),
-  async put(d){const id='img:'+uid();await DB.set(id,d);this.cache.set(id,d);return id},
+const IMG={cache:new Map(),pending:new Map(),bytes:0,maxBytes:16*1024*1024,maxEntries:96,
+  forget(id){const old=this.cache.get(id);if(old!==undefined){this.bytes-=old.length*2;this.cache.delete(id)}this.pending.delete(id)},
+  remember(id,data){
+    this.forget(id);
+    const size=data.length*2;if(!size||size>this.maxBytes)return;
+    while(this.cache.size>=this.maxEntries||this.bytes+size>this.maxBytes)this.forget(this.cache.keys().next().value);
+    this.cache.set(id,data);this.bytes+=size;
+  },
+  async put(d){const id='img:'+uid();await DB.set(id,d);this.remember(id,d);return id},
   async putAll(list){const out=[];for(const v of list||[])out.push(String(v).startsWith('data:')?await this.put(v):v);return out},
-  async get(id){id=String(id||'');if(!id)return '';if(id.startsWith('data:'))return id;if(this.cache.has(id))return this.cache.get(id);const d=await DB.get(id)||'';this.cache.set(id,d);return d},
+  async get(id){id=String(id||'');if(!id)return '';if(id.startsWith('data:'))return id;if(this.cache.has(id)){
+      const data=this.cache.get(id);this.cache.delete(id);this.cache.set(id,data);return data;
+    }
+    if(!this.pending.has(id)){
+      const read=DB.get(id).then(data=>{
+        if(this.pending.get(id)===read)this.remember(id,data||'');
+        return data||'';
+      }).finally(()=>{if(this.pending.get(id)===read)this.pending.delete(id)});
+      this.pending.set(id,read);
+    }
+    return this.pending.get(id);
+  },
   async many(ids){return (await Promise.all((ids||[]).map(i=>this.get(i)))).filter(Boolean)},
-  async del(ids){for(const id of ids||[])if(String(id).startsWith('img:')){this.cache.delete(id);await DB.del(id)}},
-  tag(id,attrs=''){id=String(id||'');if(id.startsWith('data:'))return `<img ${attrs} src="${id}" alt="">`;
-    const c=this.cache.get(id);return `<img ${attrs} data-img="${esc(id)}"${c?` src="${c}"`:''} alt="">`},
+  async del(ids){for(const id of ids||[])if(String(id).startsWith('img:')){await DB.del(id);this.forget(id)}},
+  tag(id,attrs=''){id=String(id||'');if(id.startsWith('data:'))return `<img loading="lazy" decoding="async" ${attrs} src="${id}" alt="">`;
+    return `<img loading="lazy" decoding="async" ${attrs} data-img="${esc(id)}" alt="">`},
   hydrate(root){return Promise.all([...root.querySelectorAll('img[data-img]:not([src])')].map(async el=>{const d=await IMG.get(el.dataset.img);if(d)el.src=d}))}
 };
+// Keep listeners, decoded media and reading position on unchanged visible rows.
+const listRows=new WeakMap();
+function updateRows(container,entries){
+  const previous=listRows.get(container)||new Map(),next=new Map();
+  const keys=new Set(entries.map(([key])=>key));
+  for(const [key,row] of previous)if(!keys.has(key))row.node.remove();
+  let cursor=container.firstElementChild;
+  for(const [key,html] of entries){
+    let row=previous.get(key);
+    if(!row||row.html!==html){
+      const template=document.createElement('template');template.innerHTML=html;
+      const node=template.content.firstElementChild;
+      if(row?.node.parentNode===container){
+        if(cursor===row.node)cursor=node;
+        row.node.replaceWith(node);
+      }
+      row={html,node};
+    }
+    if(row.node!==cursor)container.insertBefore(row.node,cursor);
+    cursor=row.node.nextElementSibling;next.set(key,row);
+  }
+  while(cursor){const after=cursor.nextElementSibling;cursor.remove();cursor=after}
+  listRows.set(container,next);
+}
 function pendHTML(list){return (list||[]).map((v,i)=>`<div class="pthumb">${IMG.tag(v)}<b data-rm="${i}">×</b></div>`).join('')}
 
 /* ---------- 设置和数据 ---------- */
@@ -251,6 +293,8 @@ function initSwatches(){
   $$('.sw').forEach(w=>{const k=w.dataset.sw;
     w.insertAdjacentHTML('afterbegin',SW[k].map(c=>`<button data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join(''));
     w.addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;S[k]=b.dataset.c;syncInputs();applyLook();saveSettings()})})}
+$('#performanceMode').value=document.documentElement.dataset.performanceMode;
+$('#performanceMode').onchange=e=>{try{Motion.setMode(e.target.value)}catch{e.target.value=document.documentElement.dataset.performanceMode;toast('动效设置保存失败')}};
 $('#lookReset').onclick=()=>{Object.assign(S,LOOK);syncInputs();applyLook();saveSettings();toast('外观已恢复默认')};
 $('#bgQuick').onclick=$('#bgPick').onclick=async()=>{const fs=await pickImages(1);if(!fs.length)return;
   try{toast('处理中…');const d=await readImage(fs[0],1800,.85);await DB.set('bg',d);applyBg(d);toast('背景换好啦')}catch(err){toast(err.message)}};
@@ -269,9 +313,15 @@ async function pickPhotos(max,size=1280,q=.82){const fs=await pickImages(max);co
   try{for(const f of fs)out.push(await readImage(f,size,q))}catch(e){toast(e.message)}return out}
 
 /* ---------- 底部菜单 / 编辑框 / 看大图 ---------- */
+function fitSheet(){
+  const sheet=$('#sheet.show'),vv=window.visualViewport;
+  if(sheet&&vv){sheet.style.top=vv.offsetTop+'px';sheet.style.height=vv.height+'px'}
+}
+window.visualViewport?.addEventListener('resize',fitSheet);
+window.visualViewport?.addEventListener('scroll',fitSheet);
 function sheet(acts){const s=$('#sheet');
   s.innerHTML=`<div class="sh-group">${acts.map((a,i)=>`<button data-a="${i}"${/删除|清空|撕掉|擦掉/.test(a[0])?' class="danger"':''}>${esc(a[0])}</button>`).join('')}</div><div class="sh-group sh-cancel"><button>取消</button></div>`;
-  s.classList.add('show');
+  s.classList.add('show');fitSheet();
   s.onclick=e=>{const b=e.target.closest('button');if(e.target===s||b){s.classList.remove('show');if(b&&b.dataset.a!=null)acts[+b.dataset.a][1]()}}}
 function openModal(id){$('#'+id).classList.add('show')}
 function closeModal(id){$('#'+id).classList.remove('show');document.activeElement?.blur?.()}
@@ -322,7 +372,7 @@ async function withRestoreLock(action){
   if(navigator.locks)return navigator.locks.request('365-backup-restore',action);
   return action();
 }
-const localBackupKeys=new Set(('glass-material-v1 2048 2048best 2048play dk dmopen dtcat giftchk incall inmiss last lib loc memdecay mmopen models open pulled purge1 qcache qcnt2 qcount qhist web white1 morning night recall seen move wx wish-keys').split(' ').map(k=>'365-'+k));
+const localBackupKeys=new Set(('performance-mode glass-material-v1 2048 2048best 2048play dk dmopen dtcat giftchk incall inmiss last lib loc memdecay mmopen models open pulled purge1 qcache qcnt2 qcount qhist web white1 morning night recall seen move wx wish-keys').split(' ').map(k=>'365-'+k));
 function backupLocalKey(k){return localBackupKeys.has(k)||/^365-seen-[a-z0-9-]+$/.test(k)}
 function backupPlan(d){
   const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
@@ -403,6 +453,7 @@ async function restoreBackup({entries,local}){
         store.delete(RESTORE_JOURNAL);
       }catch(e){tx.abort();reject(e)}
     });
+    for(const key of entries.keys())if(key.startsWith('img:'))IMG.forget(key);
   }catch(e){await recoverRestore();throw e}
 }
 async function shareFile(file){
@@ -489,4 +540,4 @@ async function boot(){
   }catch(e){toast('启动出错：'+e.message)}
 }
 document.addEventListener('DOMContentLoaded',boot);
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));

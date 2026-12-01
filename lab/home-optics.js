@@ -8,15 +8,20 @@
   const lens=document.createElement('span');lens.id='lensGeometry';lens.setAttribute('aria-hidden','true');bar.prepend(lens);
   const ctx=source.getContext('2d');
   let image=null,src='',engine=null,alive=true,pressed=null,complexity=0;
-  const visible=node=>node&&node.getClientRects().length;
+  const diagnostics=document.querySelector('meta[name=preview-revision]')&&new URLSearchParams(location.search).has('motionDebug')?Object.create(null):null;
+  if(diagnostics)window.opticsWakeCounts=diagnostics;
+  function changed(reason,duration=0){
+    if(diagnostics)diagnostics[reason]=(diagnostics[reason]||0)+1;
+    engine.animate(duration);
+  }
   const projections=new WeakMap();
   const surfaces=()=>{
     const state=bar.dataset.lensState,groups=GlassMaterial.groups;
     const result=[];
     function put(node,id,feedback=1){
-      if(!visible(node))return;
+      if(!node)return;
       const rect=node.getBoundingClientRect();
-      if(rect.bottom<0||rect.top>innerHeight)return;
+      if(!rect.width||!rect.height||rect.bottom<0||rect.top>innerHeight)return;
       const phase=id==='moving'&&!matchMedia('(prefers-reduced-motion: reduce)').matches?rect.left*.012:0;
       let projection=null;
       if(id==='tool'&&node.matches('#materialPanel,.sh-group,.mbox')){
@@ -24,7 +29,7 @@
         if(!projection){projection=document.createElement('canvas');projection.className='gm-projection';
           projection.setAttribute('aria-hidden','true');node.prepend(projection);projections.set(node,projection)}
       }
-      result.push({node,projection,gain:feedback*(1-.40*complexity),material:{...groups[id],phase}});
+      result.push({node,rect,projection,gain:feedback*(1-.40*complexity),material:{...groups[id],phase}});
     }
     const page=document.querySelector('.page.active');
     page?.querySelectorAll('.home-links button,.days-entry,.card.glass,.sec.me-go,.head [aria-label="返回"]').forEach(node=>{
@@ -35,6 +40,7 @@
     for(const node of document.querySelectorAll('#sheet.show .sh-group,.modal.show .mbox,#materialPanel:not([hidden])'))put(node,'tool');
     return result;
   };
+  let analysis=null;
   function paint(){
     const r=source.getBoundingClientRect(),pixel=Math.min(1.5,devicePixelRatio,2048/Math.max(1,r.width,r.height));
     const w=Math.max(1,Math.round(r.width*pixel)),h=Math.max(1,Math.round(r.height*pixel));
@@ -42,7 +48,7 @@
     const kind=document.documentElement.dataset.proofWall,style=getComputedStyle(bg);
     const url=style.backgroundImage.match(/^url\(["']?(.*?)["']?\)$/)?.[1]||'';
     if(src!==url){
-      src=url;image=null;
+      src=url;image=null;analysis=null;
       if(url){const img=new Image();img.onload=()=>{if(src===url&&alive){image=img;engine.refresh()}};img.src=url}
     }
     const dark=kind==='dark'||(!kind&&document.documentElement.classList.contains('dk'));
@@ -62,7 +68,12 @@
       // #bg and the source share the same overscan and center/cover box.
       const offset=(position,space)=>position.endsWith('%')?space*parseFloat(position)/100:parseFloat(position)*pixel||0;
       ctx.drawImage(image,offset(style.backgroundPositionX,w-iw),offset(style.backgroundPositionY,h-ih),iw,ih);
-      if(!kind){ctx.fillStyle=getComputedStyle(document.querySelector('#mask')).backgroundColor;ctx.fillRect(0,0,w,h)}
+      const mask=kind?'':getComputedStyle(document.querySelector('#mask')).backgroundColor;
+      if(mask){ctx.fillStyle=mask;ctx.fillRect(0,0,w,h)}
+      const sampleKey=[w,h,style.backgroundPositionX,style.backgroundPositionY,mask,dark,pixel].join('|');
+      if(analysis?.image===image&&analysis.key===sampleKey){
+        complexity=analysis.complexity;onDark=analysis.onDark;
+      }else{
       const thumb=document.createElement('canvas');thumb.width=thumb.height=24;
       const probe=thumb.getContext('2d');probe.drawImage(source,0,0,24,24);
       const data=probe.getImageData(0,0,24,24).data;let variation=0;
@@ -71,6 +82,8 @@
       let luminance=0;
       for(let i=0;i<data.length;i+=4)luminance+=.2126*data[i]+.7152*data[i+1]+.0722*data[i+2];
       onDark=luminance/(24*24)<142;
+      analysis={image,key:sampleKey,complexity,onDark};
+      }
     }
     document.documentElement.dataset.surfaceTone=onDark?'dark':'light';
   }
@@ -83,19 +96,22 @@
   }});
   document.addEventListener('glass-renderer',event=>{useGL=event.detail==='gl';engine.setMode(useGL)});
   document.addEventListener('glass-material-change',()=>engine.animate(0));
-  document.addEventListener('pointerdown',event=>{pressed=event.target.closest('.days-entry,.home-links button');if(pressed)engine.animate(180)},true);
-  for(const type of ['pointerup','pointercancel'])document.addEventListener(type,()=>{if(pressed){pressed=null;engine.animate(200)}},true);
-  HOOKS.page.push(()=>engine.animate(280));engine.setMode(useGL);
+  document.addEventListener('pointerdown',event=>{pressed=event.target.closest('.days-entry,.home-links button');if(pressed)engine.animate(Motion.timings.press)},true);
+  for(const type of ['pointerup','pointercancel'])document.addEventListener(type,()=>{if(pressed){pressed=null;engine.animate(Motion.timings.release)}},true);
+  HOOKS.page.push(()=>engine.animate(Motion.timings.page));engine.setMode(useGL);
   const wallObserver=new MutationObserver(()=>engine.refresh());
   wallObserver.observe(document.documentElement,{attributes:true,attributeFilter:['class','data-wall','data-proof-wall','style']});
   wallObserver.observe(bg,{attributes:true,attributeFilter:['style']});
-  const motion=new MutationObserver(()=>engine.animate(parseFloat(getComputedStyle(bar).getPropertyValue('--snap-ms'))+40));
+  const motion=new MutationObserver(()=>changed("lens",parseFloat(getComputedStyle(bar).getPropertyValue('--snap-ms'))+40));
   motion.observe(bar,{attributes:true,attributeFilter:['style','data-lens-state']});
   const layout=new ResizeObserver(()=>engine.refresh());layout.observe(app);layout.observe(document.querySelector('#materialPanel'));
   const sizes=new ResizeObserver(()=>engine.animate(40));sizes.observe(home.querySelector('.wrap'));sizes.observe(bar);
-  const changes=new MutationObserver(()=>engine.animate(0));
+  const changes=new MutationObserver(records=>{
+    const page=document.querySelector('.page.active');
+    if(page&&records.some(record=>page.contains(record.target)))changed('active-page');
+  });
   changes.observe(app,{subtree:true,childList:true,attributes:true,attributeFilter:['class','data-digit-version']});
-  const layerChanges=new MutationObserver(()=>engine.animate(240));
+  const layerChanges=new MutationObserver(()=>changed("overlay",Motion.timings.overlay));
   for(const el of document.querySelectorAll('#sheet,.modal,#materialPanel'))layerChanges.observe(el,{attributes:true,attributeFilter:['class','hidden']});
   const fontDone=()=>engine.refresh();
   document.fonts.addEventListener('loadingdone',fontDone);
