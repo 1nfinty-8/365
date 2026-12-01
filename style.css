@@ -530,3 +530,21 @@ body.has-dock:not(.kb) .page:has(> .wrap):not(#page-home){padding-bottom:calc(va
 #page-identity .btns{display:flex;flex-wrap:wrap;gap:12px}
 #page-identity .btns button{min-height:44px}
 #page-identity .wrap{padding-bottom:calc(var(--nav) + 16px)}
+
+@font-face{font-family:TitleDidot;src:local('Didot'),url('lab/fonts/gfsdidot.ttf') format('truetype');font-display:swap}
+@font-face{font-family:TitleSong;src:local('Songti SC'),url('lab/fonts/title-song.woff') format('woff');font-display:swap}
+#app .page .head h2,#app #page-identity #identityName,#himGrid .hm-prof .cn{font-family:TitleDidot,TitleSong,'Songti SC',serif;font-weight:500}
+#app .page .head h2[lang=en]{font-family:TitleDidot,Didot,'Bodoni 72',serif;font-weight:500}
+#page-secret #sxLock{overflow:auto;justify-content:safe center;padding:14px 20px max(24px,env(safe-area-inset-bottom));gap:12px}
+.pin-grid{display:grid;grid-template-columns:repeat(3,clamp(52px,16vw,68px));gap:10px 18px;align-items:center}
+.pin-grid button{min-height:44px;font:15px var(--cn)}
+.pin-grid [data-digit]{aspect-ratio:1;border-radius:50%;font:300 26px var(--cn);transition:transform .16s ease-out,box-shadow .16s}
+.pin-grid [data-digit]:active{transform:scale(.94);box-shadow:inset 0 2px 5px #fffa}
+.pin-dots{font:18px var(--cn);letter-spacing:.11em}
+#app :is(#page-identity,#page-conn) details>summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;cursor:pointer;list-style:none;gap:12px}
+#app :is(#page-identity,#page-conn) summary::-webkit-details-marker{display:none}
+#app :is(#page-identity,#page-conn) summary::after{content:"";width:14px;height:14px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' stroke='black' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") center/contain no-repeat;transition:transform .18s}
+#app :is(#page-identity,#page-conn) details[open]>summary::after{transform:rotate(180deg)}
+#app :is(#page-him,#page-conn,#page-identity)>.wrap{padding-bottom:calc(var(--nav) + 22px)}
+.preview-revision{display:block;overflow-wrap:anywhere;font:11px/1.4 var(--cn);color:var(--sub)}
+@media(prefers-reduced-motion:reduce){.pin-grid button,#app details summary::after{transition:none}}

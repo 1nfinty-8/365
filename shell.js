@@ -26,7 +26,7 @@
     preselect(cancelled?null:index);state(cancelled?'cancelled':'settling');position(index);
     bar.style.removeProperty('--stretch');
     timer=setTimeout(()=>{
-      if(!cancelled&&index!==selected()){
+      if(!cancelled&&(index!==selected()||buttons[index].dataset.go==='home')){
         internalCommit=true;
         try{go(buttons[index].dataset.go,'tab')}finally{internalCommit=false}
       }

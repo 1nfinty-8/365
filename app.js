@@ -201,7 +201,7 @@ function go(name,action){
   if(!document.getElementById('page-'+name))return;
   if(TABS.includes(name)){
     activeTab=name;
-    if(action==='tab')name=tabRoutes.get(activeTab).at(-1);
+    if(action==='tab'&&name!=='home')name=tabRoutes.get(activeTab).at(-1);
     else tabRoutes.set(activeTab,[name]);
   }else{
     const index=trail.indexOf(name);
