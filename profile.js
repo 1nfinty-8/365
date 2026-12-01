@@ -25,17 +25,18 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 
 $('#tabbar').insertAdjacentHTML('beforebegin',`
 <section class="page" id="page-hprof"><div class="wrap">
-  <div class="head"><button class="iconbtn glass" data-go="him" aria-label="返回">${BACK}</button><h2>他的档案</h2><em>profile</em></div>
+  <div class="head"><button class="iconbtn glass" data-go="identity" aria-label="返回">${BACK}</button><h2>他的档案</h2><em>profile</em></div>
   <div class="pf-card glass" id="pfCard"></div>
   <button class="pf-add glass" id="pfAdd">＋ 加一项</button>
   <p class="hint" style="text-align:center">点一项可以改。加的时候内容留空，他会自己填。</p>
 </div></section>`);
 
 /* 「关于他」最上面的卡片 */
-function card(){const g=$('#himGrid');if(!g)return;let c=g.querySelector('[data-go="hprof"]');
-  if(!c){g.insertAdjacentHTML('afterbegin','<button class="card glass hm-prof" data-go="hprof"></button>');c=g.querySelector('[data-go="hprof"]')}
-  const sub=P().filter(x=>x.k!=='姓名'&&x.v).slice(0,3).map(x=>x.v).join(' · ');
-  c.innerHTML=`${avatarHTML('him')}<div><div class="cn">${esc(nameOf())}</div><div class="hm-pl">${esc(sub)||'他的档案'}</div></div>`}
+function card(){const g=$('#himGrid');if(!g)return;let c=g.querySelector('[data-go="identity"]');
+  if(!c){g.insertAdjacentHTML('afterbegin','<button class="card glass hm-prof" data-go="identity"></button>');c=g.querySelector('[data-go="identity"]')}
+  const sub=['星座','MBTI','生日'].map(k=>P().find(x=>x.k===k)?.v).filter(Boolean).join(' · ');
+  $('#identityName').textContent=nameOf();
+  c.innerHTML=`${avatarHTML('him')}<div><div class="cn">${esc(nameOf())}</div><div class="hm-pl">${esc(sub)}</div></div>`}
 
 function render(){
   $('#pfCard').innerHTML=`<span class="pf-no">No.001</span><div class="pf-top">${avatarHTML('him')}<b>${esc(nameOf())}</b><em>profile</em></div>`
@@ -74,5 +75,5 @@ HOOKS.persona.push(()=>{const L=P().filter(x=>x.v);
 
 HOOKS.ready.push(card);
 HOOKS.refresh.push(card);
-HOOKS.page.push(n=>{if(n==='him')card();if(n==='hprof')render()});
+HOOKS.page.push(n=>{if(n==='him'||n==='identity')card();if(n==='hprof')render()});
 })();
