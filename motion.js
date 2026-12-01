@@ -7,8 +7,9 @@ const Motion=(()=>{
       ['#materialPanel:not([hidden])',()=>$('#materialCancel').click()],
       ['#viewer.show',node=>node.click()], ['#sheet.show',()=>$('#sheet .sh-cancel button').click()],
       ['.modal.show',node=>closeModal(node.id)], ['#callUI.show',()=>{}],
-      ['#gfView.show',()=>$('#gvBack').click()], ['#reader.show',()=>$('#rdBack').click()],
-      ['#dcPlay.show',()=>$('#dcpX').click()], ['#qr.show',()=>$('#qrX').click()]
+      ['#gfView.show',()=>$('#gvBack').click()], ['#reader.show',()=>$('#rdSet.show')?$('#rdAa').click():$('#rdBack').click()],
+      ['#dcPlay.show',()=>$('#dcpX').click()], ['#sxDr.show',()=>$('#sdBg').click()],
+      ['#ifView.show',node=>node.querySelector('[data-vx]').click()], ['#fgView.show',node=>node.querySelector('[data-fx]').click()], ['#qr.show',()=>$('#qrX').click()]
     ];
     const open=overlays.flatMap(([selector,close])=>[...document.querySelectorAll(selector)].map(node=>({node,close,z:Number(getComputedStyle(node).zIndex)||0})));
     open.sort((a,b)=>b.z-a.z||((a.node.compareDocumentPosition(b.node)&Node.DOCUMENT_POSITION_FOLLOWING)?1:-1));

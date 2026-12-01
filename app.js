@@ -313,9 +313,15 @@ async function pickPhotos(max,size=1280,q=.82){const fs=await pickImages(max);co
   try{for(const f of fs)out.push(await readImage(f,size,q))}catch(e){toast(e.message)}return out}
 
 /* ---------- 底部菜单 / 编辑框 / 看大图 ---------- */
+function fitSheet(){
+  const sheet=$('#sheet.show'),vv=window.visualViewport;
+  if(sheet&&vv){sheet.style.top=vv.offsetTop+'px';sheet.style.height=vv.height+'px'}
+}
+window.visualViewport?.addEventListener('resize',fitSheet);
+window.visualViewport?.addEventListener('scroll',fitSheet);
 function sheet(acts){const s=$('#sheet');
   s.innerHTML=`<div class="sh-group">${acts.map((a,i)=>`<button data-a="${i}"${/删除|清空|撕掉|擦掉/.test(a[0])?' class="danger"':''}>${esc(a[0])}</button>`).join('')}</div><div class="sh-group sh-cancel"><button>取消</button></div>`;
-  s.classList.add('show');
+  s.classList.add('show');fitSheet();
   s.onclick=e=>{const b=e.target.closest('button');if(e.target===s||b){s.classList.remove('show');if(b&&b.dataset.a!=null)acts[+b.dataset.a][1]()}}}
 function openModal(id){$('#'+id).classList.add('show')}
 function closeModal(id){$('#'+id).classList.remove('show');document.activeElement?.blur?.()}
