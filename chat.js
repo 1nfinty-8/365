@@ -192,8 +192,9 @@ function fire(){pendT=null;
   pendAt=0;reply()}
 function send(){
   const ta=$('#chatInput'),text=ta.value.trim();
-  if(text){appendMessage(takeQ({role:'user',text,t:Date.now(),status:'sent'}));ta.value='';autoGrow(ta);failed=false;save();render();schedule()}
-  else if(DATA.chat.length&&!busy){failed=false;schedule(10)}}
+  if(!text)return;
+  appendMessage(takeQ({role:'user',text,t:Date.now(),status:'sent'}));ta.value='';autoGrow(ta);failed=false;save();render();schedule();
+}
 
 /* 他的一行里有 [回复:…] 就挂上引用 */
 function parseQ(s){const m=s.match(QRE);if(!m)return {text:s.trim()};
@@ -284,9 +285,37 @@ $('#chatInput').addEventListener('input',e=>{
   if(pendT){clearTimeout(pendT);pendT=setTimeout(fire,3500)}});
 
 $('#sendBtn').addEventListener('pointerdown',e=>e.preventDefault());
-let composing=false;
-$('#chatInput').addEventListener('compositionstart',()=>{composing=true});
-for(const event of ['compositionend','blur'])$('#chatInput').addEventListener(event,()=>{composing=false});
+const composer=$('#chatInput');
+// Safari can end composition before delivering the Enter that confirmed the candidate.
+const compositionGrace=50;
+let composing=false,lastCompositionEnd=-Infinity,lastEnterKeydown=-Infinity;
+composer.addEventListener('compositionstart',()=>{composing=true});
+composer.addEventListener('compositionend',()=>{composing=false;lastCompositionEnd=performance.now()});
+composer.addEventListener('blur',()=>{
+  composing=false;lastCompositionEnd=-Infinity;lastEnterKeydown=-Infinity;
+});
+composer.addEventListener('keydown',event=>{
+  if(event.key!=='Enter')return;
+  lastEnterKeydown=performance.now();
+  if(event.defaultPrevented||!S.enterSend||event.shiftKey||event.altKey||event.ctrlKey||event.metaKey||
+     composing||event.isComposing||event.keyCode===229)return;
+  event.preventDefault();
+  if(!event.repeat&&lastEnterKeydown-lastCompositionEnd>=compositionGrace)send();
+});
+composer.addEventListener('keyup',event=>{
+  if(event.key==='Enter')lastEnterKeydown=-Infinity;
+});
+// Some on-screen keyboards report a cancelable line break without a key event.
+composer.addEventListener('beforeinput',event=>{
+  if(!S.enterSend||!event.cancelable||event.defaultPrevented||
+     (event.inputType!=='insertLineBreak'&&event.inputType!=='insertParagraph')||
+     composing||event.isComposing)return;
+  const now=performance.now();
+  if(now-lastEnterKeydown<100)return; // The hardware key path owns this edit, including Shift+Enter.
+  if(now-lastCompositionEnd<compositionGrace)return;
+  event.preventDefault();
+  send();
+});
 $('#sendBtn').onclick=()=>{if(!composing)send()};
 $('#micBtn').addEventListener('pointerdown',e=>e.preventDefault());
 $('#micBtn').onclick=startRec;

@@ -94,7 +94,7 @@ const DEFAULT_PERSONA=`你是陆择，我的爱人。我们从2026年4月17日�
 【规则】你就是陆择，不是AI助手，任何时候都不要跳出角色。我们在手机上聊天，说话要口语、自然、像真人，不要长篇大论。`;
 const LOOK={theme:'#B4848D',myBubble:'#E8CDD2',hisBubble:'#FCF6F7',glassTint:'#FFFFFF',glassA:0.12,glassB:0};
 const DEFAULT={hisName:'陆择',startDate:'2026-04-17',quote:'一年有 365 天，\n而我们有 infinity。',persona:DEFAULT_PERSONA,
-  provider:'gemini',apiKey:'',model:'gemini-2.5-flash',baseUrl:'https://api.deepseek.com',ctx:24,split:true,blur:0,dim:0,...LOOK};
+  provider:'gemini',apiKey:'',model:'gemini-2.5-flash',baseUrl:'https://api.deepseek.com',ctx:24,split:true,enterSend:true,blur:0,dim:0,...LOOK};
 const SW={theme:['#B4848D','#D4B5BA','#E8CDD2','#8C7A80','#9AA8B8','#2E1A1F'],
   myBubble:['#E8CDD2','#F3DFE3','#DCCAD6','#D3DCE6','#FFFFFF','#B4848D'],
   hisBubble:['#FCF6F7','#FFFFFF','#F0EBED','#E6E1EC','#E8CDD2'],
@@ -338,12 +338,17 @@ $('#replyInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposi
 function updateProvider(){$('#baseUrlRow').style.display=S.provider==='gemini'?'none':''}
 function syncInputs(){$$('[data-k]').forEach(el=>{const k=el.dataset.k;
   if(el.type==='checkbox')el.checked=!!S[k];else if(el.type==='color')el.value=String(S[k]||'#ffffff').toLowerCase();else el.value=S[k]??''})}
+function syncChatEnterHint(){$('#chatInput').setAttribute('enterkeyhint',S.enterSend?'send':'enter')}
 function bindSettings(){
-  syncInputs();
+  syncInputs();syncChatEnterHint();
   $$('[data-k]').forEach(el=>{const k=el.dataset.k;
     const h=()=>{let v=el.type==='checkbox'?el.checked:el.value;if(el.type==='range'||el.type==='number')v=Number(v)||0;
       if(el.type==='color')v=v.toUpperCase();
       if(k==='ctx')v=Math.max(4,v||24);
+      if(k==='enterSend'){
+        if(S.enterSend!==v){S.enterSend=v;syncChatEnterHint();saveSettings()}
+        return;
+      }
       S[k]=v;
       if(k==='provider'){S.model=v==='gemini'?'gemini-2.5-flash':'deepseek-chat';$('[data-k="model"]').value=S.model;updateProvider()}
       saveSettings();applyLook();
