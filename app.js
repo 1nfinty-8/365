@@ -251,7 +251,9 @@ async function callAI(system,msgs,opt){
 const sxAI=(system,msgs)=>callAI(system,typeof msgs==='string'?[{role:'user',text:msgs}]:msgs,{sx:true});
 function personaText(context={scene:"other"}){
   const reviewed=DATA.identities?.some(v=>v.active);
-  let s=reviewed?'【原有人格、关系与虚拟世界资料】其中的生活设定用于角色叙事；以用户启用的 Identity 描述现实身份。\n'+S.persona:S.persona;
+  let s='【身份与能力】现实身份为 AI。以下原始档案中的生活背景用于角色叙事；能力与权限以本次提供的工具为准。';
+  if(reviewed)s+='用户启用的自我描述补充身份与关系设定。';
+  s+='\n【原有人格、关系与虚拟世界资料】\n'+S.persona;
   context.sources?.push({source:'settings.persona',end:s.length});
   for(const f of HOOKS.persona){try{const x=f(context);if(x){s+='\n\n'+x;context.sources?.push({source:promptModules.get(f)||'persona hook',end:s.length})}}catch(e){}}
   return s}

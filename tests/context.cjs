@@ -6,6 +6,7 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict'),pat
   await page.route('http://127.0.0.1:4173/**',r=>r.fulfill({path:path.join(__dirname,'../.preview',new URL(r.request().url()).pathname.replace(/^\/$/,'/index.html'))}));
   await page.goto('http://127.0.0.1:4173/?labPage=him');
   await page.waitForFunction(()=>document.documentElement.dataset.previewReady==='true');
+  assert(await page.evaluate(()=>personaText().includes('现实身份为 AI')&&personaText().includes(S.persona)));
   const card=page.locator('#himGrid > button').first();
   assert.equal(await card.getAttribute('data-go'),'identity');
   assert.equal(await card.locator('.hm-pl').innerText(),'天蝎座 · ENTJ · 11月12日');
