@@ -38,13 +38,13 @@
           store.put(versions,'identities');
         };
       });
-      DATA.identities=versions;render();
-    }catch(error){toast(error.message)}
+      DATA.identities=versions;render();return true;
+    }catch(error){toast(error.message);return false}
   }
   $('#identitySave').onclick=async()=>{const text=$('#identityText').value.trim();if(text)await write([...DATA.identities,{id:uid(),at:Date.now(),text,layers:readLayers(),active:false}])};
   $('#identityEdit').onclick=()=>{const v=selected();if(v){show('identityEditor');$('#identityText').value=v.text;for(const k of Object.keys(layerFields))$('#identity'+k).value=v.layers?.[k]||''}};
-  $('#identityUse').onclick=async()=>{const v=selected();if(v&&confirm('启用所选自我描述？')){await write(DATA.identities.map(x=>({...x,active:x.id===v.id})));show(null)}};
-  $('#identityOff').onclick=async()=>{if(confirm('恢复使用原有人设？')){await write(DATA.identities.map(x=>({...x,active:false})));show(null)}};
+  $('#identityUse').onclick=async()=>{const v=selected();if(v&&confirm('启用所选自我描述？')){if(await write(DATA.identities.map(x=>({...x,active:x.id===v.id}))))show(null)}};
+  $('#identityOff').onclick=async()=>{if(confirm('恢复使用原有人设？')){if(await write(DATA.identities.map(x=>({...x,active:false}))))show(null)}};
   $('#identityGenerate').onclick=async e=>{
     const button=e.currentTarget;button.disabled=true;
     const editor=$('#identityText'),before=editor.value;

@@ -1,4 +1,4 @@
-const RELEASE="static-de89c1c1ed5717c3baa4b16c090bb35f2b31210aa0eeeced4d9643a531d921e2", FILES={
+const RELEASE="static-7c1e81df1a5c295ddb0129c1402f384d5b9bcb3c347de5f5128374827d84124c", FILES={
   "anniv.js": "41ef869136bb08b3d14365d6cf9c4e8e85431848b506a19b0e895af16fcd46e7",
   "apis.js": "490c49e415afb8b763ae53d3b2b126379d94b2b8dcad7aa72d3fd7d3f6f2d780",
   "app.js": "fbbaf86b743e0472bde5b5ad793e27dba9e769eebe35cecb829c02c0726e2e54",
@@ -21,7 +21,7 @@ const RELEASE="static-de89c1c1ed5717c3baa4b16c090bb35f2b31210aa0eeeced4d9643a531
   "him.js": "ff8799051f6bf541c9cf5fc9f32d437896207ddba1a8e1cc5d746b1880983026",
   "history.js": "473891b44ca2482d91c562852dca420f23814e4a0ae0de1be9931174ba82debf",
   "hub.js": "3cfca6c795017d209dfc57c6dd231ff7d2edf6d217b104754f34554c5a0003e4",
-  "identity.js": "ef0c250cbb7a29a3b41c679530fb246cc5e835e14c93fba5316d37e9af616881",
+  "identity.js": "0f7c6650c099ab95a1dd730d442cc673ca437fe42b5d56be74ef1c993c4a873b",
   "index.html": "8c727b8dd8bfb9ac54aa943e2d434747f0411d4eae2595012c5f5cf35ad56570",
   "infinity.html": "1f5f9784e9dfc7f0227e275deecddc544a1eb8ff890cf8d9602d8dd0fa6cb6ee",
   "infinity.js": "a2f7fa7e07c59382db66b36f45c4530a57c00bb411a32bd89564594cb33c1ba4",
