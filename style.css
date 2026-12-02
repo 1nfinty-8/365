@@ -590,3 +590,16 @@ body.kb #sheet:has(> .chat-actions){inset:0}
 #sheet > .chat-actions button:active{background:var(--sys-fill)}
 #sheet > .chat-actions button.danger{color:color-mix(in srgb,var(--sys-red) 64%,var(--sys-txt))}
 .chat-actions svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+#sheet > .chat-actions-incoming{
+  border-radius:max(26px,var(--gm-tool-radius,26px));
+  border:1px solid color-mix(in srgb,var(--sys-bg) 92%,white);
+  box-shadow:inset 0 1px 1px #ffffff30,0 8px 26px rgb(22 21 24 / calc(.09 + var(--gm-tool-shadow,.07)));
+  corner-shape:squircle;
+}
+#sheet > .chat-actions-incoming .gm-projection{opacity:.44}
+#sheet > .chat-actions-incoming button{
+  justify-content:flex-start;border-top:0;padding-inline:15px;
+}
+#sheet > .chat-dismiss-incoming{
+  box-shadow:0 5px 14px rgb(22 21 24 / .13),0 0 0 200vmax rgb(20 16 24 / .13);
+}

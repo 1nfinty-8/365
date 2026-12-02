@@ -39,13 +39,13 @@ const roots=process.env.BASELINE_PREVIEW?
       const touch=(type,points=[])=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points});
       const sheet=page.locator('#sheet.show');
       const panel=page.locator('.chat-actions');
-      const pointAt=async height=>page.evaluate(height=>{
+      const pointAt=async (height,selector='.bubble')=>page.evaluate(({height,selector})=>{
         const list=document.querySelector('#msgs'),y=list.getBoundingClientRect().top+list.clientHeight*height;
-        const target=[...list.querySelectorAll('.bubble')].find(n=>{
-          const r=n.getBoundingClientRect();return r.bottom>y&&r.top<y+50;
+        const target=[...list.querySelectorAll(selector)].find(n=>{
+          const r=n.getBoundingClientRect();return r.bottom>y&&r.top<y+90;
         });
         const r=target.getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)};
-      },height);
+      },{height,selector});
       const hold=async point=>{await touch('touchStart',[point]);await sheet.waitFor();await touch('touchEnd')};
       const idle=()=>page.evaluate(()=>({draws:sample.draws,uploads:sample.uploads}));
       const top=()=>page.locator('#msgs').evaluate(n=>n.scrollTop);
@@ -54,7 +54,7 @@ const roots=process.env.BASELINE_PREVIEW?
         const row=[...list.querySelectorAll('[data-chat-key]')].find(n=>n.getBoundingClientRect().bottom>edge);
         return {key:row.dataset.chatKey,offset:row.getBoundingClientRect().top-edge};
       });
-      const point=await pointAt(.44);
+      const point=await pointAt(.44,'.row.him .bubble');
       await hold(point);await page.keyboard.press('Escape');await sheet.waitFor({state:'hidden'});
       await page.waitForTimeout(550);
       const initial=await resources(),start=await metrics(),initialTop=await top();
@@ -91,6 +91,24 @@ const roots=process.env.BASELINE_PREVIEW?
       if(after){
         assert.equal(await panel.count(),0);
         assert.equal(final.jsEventListeners,initial.jsEventListeners);
+        for(const [side,up] of [['him',false],['me',true]]){
+          const r=await page.evaluate(side=>{
+            const list=document.querySelector('#msgs'),middle=list.getBoundingClientRect().top+list.clientHeight/2;
+            const candidates=[...list.querySelectorAll('.row.'+side+' .bubble')].map(n=>n.getBoundingClientRect());
+            return candidates.reduce((a,b)=>Math.abs(a.top-middle)<Math.abs(b.top-middle)?a:b).toJSON();
+          },side);
+          await hold({x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)});
+          const box=await panel.boundingBox(),incoming=side==='him';
+          assert(up?box.y+box.height<=r.top:box.y>=r.bottom);
+          assert(Math.abs((incoming?box.x-r.left:box.x+box.width-r.right))<1);
+          assert.equal(await panel.locator('button').first().evaluate(n=>n.firstChild.nodeName==='svg'),incoming);
+          if(incoming&&process.env.MENU_SCREENSHOT){
+            await page.waitForTimeout(260);
+            await page.screenshot({path:process.env.MENU_SCREENSHOT});
+          }
+          await page.keyboard.press('Escape');
+          await panel.waitFor({state:'detached'});
+        }
         const nearTop=await pointAt(.15),nearBottom=await pointAt(.85);
         await hold(nearTop);
         assert((await panel.boundingBox()).y>nearTop.y);
@@ -100,10 +118,6 @@ const roots=process.env.BASELINE_PREVIEW?
         await sheet.waitFor({state:'hidden'});
         await hold(nearBottom);
         assert((await panel.boundingBox()).y<nearBottom.y);
-        if(process.env.MENU_SCREENSHOT){
-          await page.waitForTimeout(260);
-          await page.screenshot({path:process.env.MENU_SCREENSHOT});
-        }
         const incomingAnchor=await anchor();
         await page.evaluate(()=>{
           DATA.chat.push({role:'model',text:'合成新消息',t:1700010000000});refreshAll();

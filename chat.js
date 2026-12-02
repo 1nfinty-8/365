@@ -448,9 +448,13 @@ function placeMenu(){
   const gap=7,above=Math.max(0,r.top-top-gap),below=Math.max(0,bottom-r.bottom-gap);
   const width=Math.min(208,right-left-2*gap);
   const natural=buttons.offsetHeight+panel.offsetHeight-panel.clientHeight;
-  const up=below<natural&&above>below,space=Math.floor(up?above:below);
+  const preferUp=!state.incoming;
+  const preferred=preferUp?above:below,alternate=preferUp?below:above;
+  const up=preferred>=natural||preferred>=alternate?preferUp:!preferUp;
+  const space=Math.floor(up?above:below);
+  state.up=up;
   if(r.bottom<=top||r.top>=bottom||space<44||width<100){closeMenu(true);return false}
-  const aligned=target.closest('.row').classList.contains('me')?r.right-width:r.left;
+  const aligned=state.incoming?r.left:r.right-width;
   const panelLeft=Math.min(right-gap-width,Math.max(left+gap,aligned));
   const cutLeft=Math.max(left,r.left),cutRight=Math.min(right,r.right);
   const cutTop=Math.max(top,r.top),cutBottom=Math.min(bottom,r.bottom);
@@ -463,20 +467,27 @@ function placeMenu(){
 }
 function removeMenu(state){
   if(exitingMenu===state)exitingMenu=null;
-  state.panel.remove();
+  state.panel.remove();state.shade.remove();
 }
 function closeMenu(immediate=false){
   menuFrame.stop();
   messageList.removeEventListener('touchmove',preventClaimedScroll);
   const state=chatMenu;if(!state)return;
   chatMenu=null;
-  const {panel,shade,opening}=state;
-  const opacity=!immediate&&opening?.playState==='running'?Number(getComputedStyle(panel).opacity):1;
-  opening?.cancel();
+  const {panel,shade,buttons,incoming}=state;
+  const layers=incoming?[panel,shade,buttons]:[panel];
+  const current=immediate?[]:layers.map(node=>{
+    const style=state.opening?.playState==='running'?getComputedStyle(node):null;
+    return node===buttons?{transform:style?.transform??'none'}:{opacity:style?Number(style.opacity):1};
+  });
+  menuMotion.stop();
   if(panel.parentNode===chatSheet)chatSheet.classList.remove('show');
-  shade.remove();
-  panel.inert=true;
-  const animation=!immediate&&menuMotion.play(panel,[{opacity},{opacity:0}],{duration:Motion.timings.chatMenuOut,fill:'forwards'});
+  shade.inert=panel.inert=true;
+  if(!incoming)shade.remove();
+  const options={duration:Motion.timings.chatMenuOut,easing:'ease-in',fill:'forwards'};
+  const animations=!immediate&&layers.map((node,index)=>menuMotion.play(node,[current[index],
+    node===buttons?{transform:menuOffset(state)}:{opacity:0}],options));
+  const animation=animations?.[0];
   if(!animation){removeMenu(state);return}
   exitingMenu=state;
   animation.finished.then(()=>{if(exitingMenu===state)removeMenu(state)},()=>{});
@@ -486,6 +497,7 @@ function stopMenu(){
   menuMotion.stop();
   if(exitingMenu)removeMenu(exitingMenu);
 }
+function menuOffset(state){return 'translateY('+(state.up?4:-4)+'px)'}
 function openMenu(target){
   if(chatMenu&&!chatMenu.panel.isConnected)closeMenu(true);
   const row=target.closest('.row[data-chat-key]');
@@ -498,11 +510,14 @@ function openMenu(target){
   panel.className='sh-group chat-actions';panel.setAttribute('role','group');panel.setAttribute('aria-label','消息快捷操作');
   panel.append(buttons);
   const imageIndex=Array.from(row.querySelectorAll('.cimg')).indexOf(target);
-  const state={key,imageIndex,shade,panel,buttons};
+  const incoming=row.classList.contains('him');
+  const state={key,imageIndex,shade,panel,buttons,incoming};
+  if(incoming){panel.classList.add('chat-actions-incoming');shade.classList.add('chat-dismiss-incoming')}
   for(const [icon,label,action] of messageActions(m,target)){
     const button=document.createElement('button');
     button.type='button';if(icon==='delete')button.className='danger';
-    button.innerHTML=esc(label)+'<svg viewBox="0 0 24 24" aria-hidden="true">'+actionIcons[icon]+'</svg>';
+    const svg='<svg viewBox="0 0 24 24" aria-hidden="true">'+actionIcons[icon]+'</svg>';
+    button.innerHTML=incoming?svg+esc(label):esc(label)+svg;
     button.onclick=()=>{
       if(chatMenu!==state)return;
       const current=visibleMessages.get(key)?.message;
@@ -516,7 +531,12 @@ function openMenu(target){
   chatMenu=state;
   chatSheet.classList.add('show');
   if(!placeMenu())return false;
-  state.opening=menuMotion.play(panel,[{opacity:0},{opacity:1}],{duration:Motion.timings.chatMenuIn,easing:'ease-out'});
+  const options={duration:Motion.timings.chatMenuIn,easing:'cubic-bezier(.2,.7,.3,1)'};
+  state.opening=menuMotion.play(panel,[{opacity:0},{opacity:1}],options);
+  if(incoming){
+    menuMotion.play(shade,[{opacity:0},{opacity:1}],options);
+    menuMotion.play(buttons,[{transform:menuOffset(state)},{transform:'none'}],options);
+  }
   return true;
 }
 
