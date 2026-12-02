@@ -29,7 +29,7 @@
         if(!projection){projection=document.createElement('canvas');projection.className='gm-projection';
           projection.setAttribute('aria-hidden','true');node.prepend(projection);projections.set(node,projection)}
       }
-      result.push({node,rect,projection,gain:feedback*(1-.40*complexity),material:{...groups[id],phase}});
+      result.push({node,rect,projection,gain:feedback*(GlassMaterial.compensateTexture?1:1-.40*complexity),material:{...groups[id],phase}});
     }
     const page=document.querySelector('.page.active');
     page?.querySelectorAll('.home-links button,.days-entry,.card.glass,.sec.me-go,.head [aria-label="返回"]').forEach(node=>{
@@ -69,7 +69,6 @@
       const offset=(position,space)=>position.endsWith('%')?space*parseFloat(position)/100:parseFloat(position)*pixel||0;
       ctx.drawImage(image,offset(style.backgroundPositionX,w-iw),offset(style.backgroundPositionY,h-ih),iw,ih);
       const mask=kind?'':getComputedStyle(document.querySelector('#mask')).backgroundColor;
-      if(mask){ctx.fillStyle=mask;ctx.fillRect(0,0,w,h)}
       const sampleKey=[w,h,style.backgroundPositionX,style.backgroundPositionY,mask,dark,pixel].join('|');
       if(analysis?.image===image&&analysis.key===sampleKey){
         complexity=analysis.complexity;onDark=analysis.onDark;
@@ -81,7 +80,12 @@
       complexity=Math.min(1,variation/(24*24*48));
       let luminance=0;
       for(let i=0;i<data.length;i+=4)luminance+=.2126*data[i]+.7152*data[i+1]+.0722*data[i+2];
-      onDark=luminance/(24*24)<142;
+      // The visible wallpaper tone is used for text; the glass texture stays unmasked.
+      probe.clearRect(0,0,24,24);
+      if(mask){probe.fillStyle=mask;probe.fillRect(0,0,24,24)}
+      const [r,g,b,a]=probe.getImageData(0,0,1,1).data;
+      const alpha=a/255;
+      onDark=(1-alpha)*luminance/(24*24)+alpha*(.2126*r+.7152*g+.0722*b)<142;
       analysis={image,key:sampleKey,complexity,onDark};
       }
     }

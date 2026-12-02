@@ -4,7 +4,29 @@
   const source=get('source'), output=get('output'), scene=get('scene'), surface=get('surface');
   const fixture=get('fixture'), variant=get('variant'), attenuation=get('attenuation');
   const ctx=source.getContext('2d');
+  const b1=document.documentElement.hasAttribute('data-b1');
   const material={opacity:18,refract:22,tint:0,blur:0,edge:21,shine:14,wobble:10,width:.85,angle:-136,dispersion:.15,shadow:.07,radius:32,phase:0};
+  let theme;
+  if(b1){
+    document.querySelector('h1').textContent='B1 · 光学对照';
+    theme=document.createElement('div');
+    theme.style.cssText='position:absolute;inset:0;pointer-events:none';
+    source.after(theme);
+    const form=document.querySelector('form');
+    for(const [key,label,max,step] of [
+      ['fill','额外填充',100,1],['blur','背景模糊',4,.1],['refract','折射',60,1],
+      ['shine','高光',40,1],['shadow','暗边',.4,.01]
+    ]){
+      const row=document.createElement('label'),input=document.createElement('input');
+      input.type='range';input.id='b1-'+key;
+      Object.assign(input,{min:0,max,step,value:material[key]??0});
+      const caption=document.createElement('span');
+      const change=()=>{material[key]=Number(input.value);caption.textContent=label+' · '+input.value};
+      change();
+      input.addEventListener('input',()=>{change();update()});
+      row.append(caption,input);form.append(row);
+    }
+  }
   const original=new Image();
   let custom=null, complexity=0, gain=1, mode='', mask='';
   const rect=node=>{const r=node.getBoundingClientRect();return [r.width,r.height].map(n=>Math.round(n*100)/100)};
@@ -55,7 +77,8 @@
     }
     const masked=['masked','glassMask'].includes(variant.value);
     mask=masked?(fixture.value==='night'?'rgba(8,8,10,.35)':'rgba(246,247,249,.35)'):'none';
-    if(masked)rectangle(mask,0,0,w,h);
+    if(b1)theme.style.background=masked?mask:'transparent';
+    else if(masked)rectangle(mask,0,0,w,h);
     const thumb=document.createElement('canvas');thumb.width=thumb.height=24;
     const probe=thumb.getContext('2d');probe.drawImage(source,0,0,24,24);
     const data=probe.getImageData(0,0,24,24).data;

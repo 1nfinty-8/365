@@ -3,7 +3,7 @@ const GlassMaterial=(()=>{
   const key='365-glass-material-v1';
   const labels={base:'底部导航底座',idle:'静止选中透镜',moving:'动态移动透镜',home:'首页入口胶囊',card:'功能入口卡片',tool:'浮动工具与弹层'};
   const fields={
-    opacity:['材质透明度 %',0,100,1,18],refract:['Refract · 折射',0,60,1,22],
+    opacity:['光学层透明度 %',0,100,1,18],fill:['额外填充 %',0,100,1,0],refract:['Refract · 折射',0,60,1,22],
     tint:['Tint · 染色 %',0,20,1,0],blur:['Blur · 模糊 px',0,4,.1,0],
     edge:['Edge · 边缘厚度',0,60,1,21],shine:['Shine · 高光',0,40,1,14],
     wobble:['Wobble · 波动',0,40,1,10],width:['高光宽度 px',.25,3,.05,.85],
@@ -18,7 +18,7 @@ const GlassMaterial=(()=>{
     Object.assign(groups.base,{refract:10,shine:10,radius:37});Object.assign(groups.idle,{refract:16,shine:11,radius:37});
     Object.assign(groups.moving,{refract:32,shine:20,dispersion:.35,radius:37});
     Object.assign(groups.card,{radius:24});Object.assign(groups.tool,{radius:22});
-    return {version:1,groups,motion:initial(motion),weight:500};
+    return {version:2,groups,motion:initial(motion),weight:500,compensateTexture:true};
   }
   function checked(values,spec){
     const result={};for(const [k,[,min,max]] of Object.entries(spec)){
@@ -26,15 +26,21 @@ const GlassMaterial=(()=>{
     }return result;
   }
   function decode(raw){
-    if(raw?.version!==1||![400,500].includes(raw.weight))throw Error('不支持的预设版本或字重');
-    const groups={};for(const id of Object.keys(labels))groups[id]=checked(raw.groups?.[id],fields);
-    return {version:1,groups,motion:checked(raw.motion,motion),weight:raw.weight};
+    if(![1,2].includes(raw?.version)||![400,500].includes(raw.weight))throw Error('不支持的预设版本或字重');
+    const legacy=raw.version===1;
+    if(!legacy&&typeof raw.compensateTexture!=='boolean')throw Error('纹理增益设置无效');
+    const groups={};
+    for(const id of Object.keys(labels)){
+      const values=raw.groups?.[id];
+      groups[id]=checked(legacy?{...values,fill:0}:values,fields);
+    }
+    return {version:2,groups,motion:checked(raw.motion,motion),weight:raw.weight,compensateTexture:legacy?false:raw.compensateTexture};
   }
   let saved=defaults();
   try{const raw=localStorage.getItem(key);if(raw)saved=decode(JSON.parse(raw))}catch{}
   let draft=decode(saved),mode='初始化中',group='home';
   const panel=document.createElement('aside');panel.id='materialPanel';panel.hidden=true;panel.setAttribute('aria-label','Material Lab');
-  panel.innerHTML='<header><b lang="en">Material Lab</b><output id="materialMode"></output><button type="button" id="materialFold" aria-expanded="true">收起</button></header><section><nav><button data-place="home">首页</button><button data-place="days">Our Days.</button><button data-place="more">MORE</button></nav><label>组件 <select id="materialGroup"></select></label><div id="materialFields"></div><button id="materialGroupReset">恢复此组件默认值</button><details><summary>底栏动态与排版</summary><div id="materialMotion"></div><label>英文标题字重 <select id="materialWeight"><option>400</option><option>500</option></select></label><small id="weightProbe"></small></details><div class="material-actions"><button id="materialReset">恢复默认</button><button id="materialImport">导入</button><button id="materialExport">导出</button><input id="materialFile" type="file" accept="application/json,.json" hidden><button id="materialCancel">取消</button><button id="materialSave">保存</button></div><small role="status" id="materialNote"></small></section>';
+  panel.innerHTML='<header><b lang="en">Material Lab</b><output id="materialMode"></output><button type="button" id="materialFold" aria-expanded="true">收起</button></header><section><nav><button data-place="home">首页</button><button data-place="days">Our Days.</button><button data-place="more">MORE</button></nav><label>组件 <select id="materialGroup"></select></label><label>保留原始折射与高光增益 <input type="checkbox" id="materialTexture"></label><div id="materialFields"></div><button id="materialGroupReset">恢复此组件默认值</button><details><summary>底栏动态与排版</summary><div id="materialMotion"></div><label>英文标题字重 <select id="materialWeight"><option>400</option><option>500</option></select></label><small id="weightProbe"></small></details><div class="material-actions"><button id="materialReset">恢复默认</button><button id="materialImport">导入</button><button id="materialExport">导出</button><input id="materialFile" type="file" accept="application/json,.json" hidden><button id="materialCancel">取消</button><button id="materialSave">保存</button></div><small role="status" id="materialNote"></small></section>';
   const legacy=document.querySelector('#materialLegacy');
   panel.querySelector('.material-actions').before(legacy);
   legacy.hidden=false;
@@ -46,7 +52,7 @@ const GlassMaterial=(()=>{
     for(const [k,value] of Object.entries({'--swell':m.swell,'--elasticity':m.stretch,'--snap-ms':m.snap,
       '--snap-ease':'cubic-bezier(.22,'+(1+m.spring*.85)+','+(.18+m.damping*.46)+',1)'}))bar.style.setProperty(k,value);
     for(const [id,g] of Object.entries(draft.groups)){
-      for(const [k,v] of Object.entries({radius:g.radius+'px',shadow:g.shadow,shine:g.shine/100,blur:g.blur+'px',tint:g.tint/100,edge:g.edge/100,alpha:1-g.opacity/100,width:g.width+'px',angle:g.angle+'deg'}))
+      for(const [k,v] of Object.entries({radius:g.radius+'px',shadow:g.shadow,shine:g.shine/100,blur:g.blur+'px',tint:g.tint/100,fill:g.fill/100,edge:g.edge/100,alpha:1-g.opacity/100,width:g.width+'px',angle:g.angle+'deg'}))
         doc.style.setProperty('--gm-'+id+'-'+k,v);
     }
     document.dispatchEvent(new Event('glass-material-change'));
@@ -62,6 +68,7 @@ const GlassMaterial=(()=>{
   }
   function updateMode(){
     find('materialMode').textContent=mode;
+    find('materialTexture').disabled=mode.startsWith('CSS');
     panel.querySelectorAll('#materialFields input').forEach(input=>{
       input.disabled=mode.startsWith('CSS')&&['refract','dispersion','wobble'].includes(input.dataset.parameter);
       input.title=input.disabled?'需要 WebGL 壁纸采样':'';
@@ -69,10 +76,12 @@ const GlassMaterial=(()=>{
   }
   function refresh(){
     sliders(find('materialFields'),fields,draft.groups[group]);updateMode();sliders(find('materialMotion'),motion,draft.motion);
+    find('materialTexture').checked=draft.compensateTexture;
     find('materialGroup').value=group;find('materialWeight').value=draft.weight;
   }
   for(const [id,name] of Object.entries(labels))find('materialGroup').add(new Option(name,id));
   find('materialGroup').onchange=e=>{group=e.target.value;refresh()};
+  find('materialTexture').onchange=e=>{draft.compensateTexture=e.target.checked;apply()};
   find('materialWeight').onchange=e=>{draft.weight=Number(e.target.value);apply()};
   function probe(){
     const sample=document.createElement('canvas');sample.width=320;sample.height=45;const ctx=sample.getContext('2d');
@@ -98,5 +107,5 @@ const GlassMaterial=(()=>{
     try{if(f.size>32768)throw Error('预设过大');const next=decode(JSON.parse(await f.text()));if(panel.hidden)return;draft=next;refresh();apply();find('materialNote').textContent='预设已试用，保存后生效。'}
     catch(err){find('materialNote').textContent='导入失败：'+err.message}};
   apply();
-  return {get groups(){return draft.groups},setMode(value){mode=value;updateMode()},open};
+  return {get groups(){return draft.groups},get compensateTexture(){return draft.compensateTexture},setMode(value){mode=value;updateMode()},open};
 })();

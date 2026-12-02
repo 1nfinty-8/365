@@ -8,7 +8,7 @@
   --en:Didot,'Bodoni 72',Georgia,serif;
   --ti:Didot,'Bodoni 72','Noto Serif SC','Songti SC','STSong',serif;
   --cn:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;
-  --blur:0px;--dim:.35;
+  --blur:0px;--dim:0;
   /* 顶部让出灵动岛，再多留 16px 避开系统那层雾 */
   --st:calc(max(env(safe-area-inset-top),14px) + 16px);
   --sb:max(env(safe-area-inset-bottom),8px);
@@ -481,12 +481,12 @@ html[data-optics=gl] #app #tabbar{box-shadow:0 3px 12px rgba(18,22,26,var(--gm-b
 html[data-optics=css] .gm-projection{display:none}
 #app .head em,#app .sec h3 em{font:italic var(--english-weight) 15px/1.45 var(--en);font-synthesis:none}
 
-html[data-optics=css] #app #page-home .home-links button{--fallback-alpha:var(--gm-home-alpha);--fallback-shadow:var(--gm-home-shadow);--fallback-radius:var(--gm-home-radius);--fallback-shine:var(--gm-home-shine);--fallback-edge:var(--gm-home-edge);--fallback-blur:var(--gm-home-blur);--fallback-width:var(--gm-home-width);--fallback-angle:var(--gm-home-angle);--fallback-tint:var(--gm-home-tint)}
-html[data-optics=css] #app :is(.days-entry,.card.glass,.sec.me-go){--fallback-alpha:var(--gm-card-alpha);--fallback-shadow:var(--gm-card-shadow);--fallback-radius:var(--gm-card-radius);--fallback-shine:var(--gm-card-shine);--fallback-edge:var(--gm-card-edge);--fallback-blur:var(--gm-card-blur);--fallback-width:var(--gm-card-width);--fallback-angle:var(--gm-card-angle);--fallback-tint:var(--gm-card-tint)}
-html[data-optics=css] #app #tabbar{--fallback-alpha:var(--gm-base-alpha);--fallback-shadow:var(--gm-base-shadow);--fallback-radius:var(--gm-base-radius);--fallback-shine:var(--gm-base-shine);--fallback-edge:var(--gm-base-edge);--fallback-blur:var(--gm-base-blur);--fallback-width:var(--gm-base-width);--fallback-angle:var(--gm-base-angle);--fallback-tint:var(--gm-base-tint)}
-html[data-optics=css] #app #tabbar::before{--fallback-alpha:var(--gm-idle-alpha);--fallback-shadow:var(--gm-idle-shadow);--fallback-radius:var(--gm-idle-radius);--fallback-shine:var(--gm-idle-shine);--fallback-edge:var(--gm-idle-edge);--fallback-blur:var(--gm-idle-blur);--fallback-width:var(--gm-idle-width);--fallback-angle:var(--gm-idle-angle);--fallback-tint:var(--gm-idle-tint)}
-html[data-optics=css] #app #tabbar:not([data-lens-state=idle])::before{--fallback-alpha:var(--gm-moving-alpha);--fallback-shadow:var(--gm-moving-shadow);--fallback-radius:var(--gm-moving-radius);--fallback-shine:var(--gm-moving-shine);--fallback-edge:var(--gm-moving-edge);--fallback-blur:var(--gm-moving-blur);--fallback-width:var(--gm-moving-width);--fallback-angle:var(--gm-moving-angle);--fallback-tint:var(--gm-moving-tint)}
-html[data-optics=css] :is(#app .head [aria-label="返回"],#sheet .sh-group,.modal .mbox,#materialPanel){--fallback-alpha:var(--gm-tool-alpha);--fallback-shadow:var(--gm-tool-shadow);--fallback-radius:var(--gm-tool-radius);--fallback-shine:var(--gm-tool-shine);--fallback-edge:var(--gm-tool-edge);--fallback-blur:var(--gm-tool-blur);--fallback-width:var(--gm-tool-width);--fallback-angle:var(--gm-tool-angle);--fallback-tint:var(--gm-tool-tint)}
+html[data-optics=css] #app #page-home .home-links button{--fallback-alpha:var(--gm-home-alpha);--fallback-shadow:var(--gm-home-shadow);--fallback-radius:var(--gm-home-radius);--fallback-shine:var(--gm-home-shine);--fallback-edge:var(--gm-home-edge);--fallback-blur:var(--gm-home-blur);--fallback-width:var(--gm-home-width);--fallback-angle:var(--gm-home-angle);--fallback-tint:var(--gm-home-tint);--fallback-fill:var(--gm-home-fill)}
+html[data-optics=css] #app :is(.days-entry,.card.glass,.sec.me-go){--fallback-alpha:var(--gm-card-alpha);--fallback-shadow:var(--gm-card-shadow);--fallback-radius:var(--gm-card-radius);--fallback-shine:var(--gm-card-shine);--fallback-edge:var(--gm-card-edge);--fallback-blur:var(--gm-card-blur);--fallback-width:var(--gm-card-width);--fallback-angle:var(--gm-card-angle);--fallback-tint:var(--gm-card-tint);--fallback-fill:var(--gm-card-fill)}
+html[data-optics=css] #app #tabbar{--fallback-alpha:var(--gm-base-alpha);--fallback-shadow:var(--gm-base-shadow);--fallback-radius:var(--gm-base-radius);--fallback-shine:var(--gm-base-shine);--fallback-edge:var(--gm-base-edge);--fallback-blur:var(--gm-base-blur);--fallback-width:var(--gm-base-width);--fallback-angle:var(--gm-base-angle);--fallback-tint:var(--gm-base-tint);--fallback-fill:var(--gm-base-fill)}
+html[data-optics=css] #app #tabbar::before{--fallback-alpha:var(--gm-idle-alpha);--fallback-shadow:var(--gm-idle-shadow);--fallback-radius:var(--gm-idle-radius);--fallback-shine:var(--gm-idle-shine);--fallback-edge:var(--gm-idle-edge);--fallback-blur:var(--gm-idle-blur);--fallback-width:var(--gm-idle-width);--fallback-angle:var(--gm-idle-angle);--fallback-tint:var(--gm-idle-tint);--fallback-fill:var(--gm-idle-fill)}
+html[data-optics=css] #app #tabbar:not([data-lens-state=idle])::before{--fallback-alpha:var(--gm-moving-alpha);--fallback-shadow:var(--gm-moving-shadow);--fallback-radius:var(--gm-moving-radius);--fallback-shine:var(--gm-moving-shine);--fallback-edge:var(--gm-moving-edge);--fallback-blur:var(--gm-moving-blur);--fallback-width:var(--gm-moving-width);--fallback-angle:var(--gm-moving-angle);--fallback-tint:var(--gm-moving-tint);--fallback-fill:var(--gm-moving-fill)}
+html[data-optics=css] :is(#app .head [aria-label="返回"],#sheet .sh-group,.modal .mbox,#materialPanel){--fallback-alpha:var(--gm-tool-alpha);--fallback-shadow:var(--gm-tool-shadow);--fallback-radius:var(--gm-tool-radius);--fallback-shine:var(--gm-tool-shine);--fallback-edge:var(--gm-tool-edge);--fallback-blur:var(--gm-tool-blur);--fallback-width:var(--gm-tool-width);--fallback-angle:var(--gm-tool-angle);--fallback-tint:var(--gm-tool-tint);--fallback-fill:var(--gm-tool-fill)}
 html[data-optics=css] #app #page-home .home-links button,
 html[data-optics=css] #app :is(.days-entry,.card.glass,.sec.me-go),
 html[data-optics=css] #app #tabbar,
@@ -494,7 +494,7 @@ html[data-optics=css] #app #tabbar::before,
 html[data-optics=css] #app #tabbar:not([data-lens-state=idle])::before,
 html[data-optics=css] :is(#app .head [aria-label="返回"],#sheet .sh-group,.modal .mbox,#materialPanel){
  border-radius:var(--fallback-radius);border:1px solid rgba(115,114,120,calc(var(--fallback-edge)*var(--fallback-alpha)));
- background:linear-gradient(var(--fallback-angle),rgba(255,255,255,calc(var(--fallback-shine)*var(--fallback-alpha))),transparent 32%),rgba(120,137,151,var(--fallback-tint));
+ background:linear-gradient(var(--fallback-angle),rgba(255,255,255,calc(var(--fallback-shine)*var(--fallback-alpha))),transparent 32%),linear-gradient(rgba(120,137,151,var(--fallback-tint)),rgba(120,137,151,var(--fallback-tint))),rgba(148,166,186,var(--fallback-fill,0));
  box-shadow:inset 0 var(--fallback-width) 1px rgba(255,255,255,calc(var(--fallback-shine)*var(--fallback-alpha))),0 3px 12px rgba(30,25,29,var(--fallback-shadow));
  -webkit-backdrop-filter:blur(var(--fallback-blur));backdrop-filter:blur(var(--fallback-blur))}
 html[data-optics=css] #materialPanel{background-color:color-mix(in srgb,var(--bg) 91%,transparent)}

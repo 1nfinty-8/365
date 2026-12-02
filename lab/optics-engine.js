@@ -28,7 +28,7 @@ const opticalFragment=`precision highp float;
 varying vec2 uv;
 uniform sampler2D wall;
 uniform vec2 size,origin,scene;
-uniform float radius,bend,gloss,wave,phase,edgeWidth,tint,blur,opacity,thickness,angle,dispersion,shade;
+uniform float radius,bend,gloss,wave,phase,edgeWidth,tint,blur,opacity,fill,thickness,angle,dispersion,shade;
 float roundBox(vec2 p,vec2 halfSize,float r){
   vec2 q=abs(p)-halfSize+r;
   return length(max(q,0.))+min(max(q.x,q.y),0.)-r;
@@ -69,7 +69,9 @@ void main(){
   float rim=exp(-abs(d+thickness)/max(.35,thickness));
   color*=1.-rim*shade*(.42+.28*normal.y);
   color=mix(color,vec3(1.),clamp(glint*gloss,0.,.76));
-  alpha*=opacity;gl_FragColor=vec4(color*alpha,alpha);
+  float opticalAlpha=alpha*opacity;
+  float fillAlpha=alpha*fill*(1.-opticalAlpha);
+  gl_FragColor=vec4(color*opticalAlpha+vec3(.58,.65,.73)*fillAlpha,opticalAlpha+fillAlpha);
 }`;
 
 // The scene owns the visible wallpaper and texture. Every surface uses its screen-space rect.
@@ -86,7 +88,7 @@ function createOptics(target,{wall,surfaces,active,onMode}){
     gl=target.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:true,powerPreference:'low-power'});
     if(!gl)throw Error('WebGL 不可用');
     pipeline=wallpaperPipeline(gl,opticalFragment);
-    for(const key of ['size','origin','scene','radius','bend','gloss','wave','phase','edgeWidth','tint','blur','opacity','thickness','angle','dispersion','shade'])u[key]=gl.getUniformLocation(pipeline.program,key);
+    for(const key of ['size','origin','scene','radius','bend','gloss','wave','phase','edgeWidth','tint','blur','opacity','fill','thickness','angle','dispersion','shade'])u[key]=gl.getUniformLocation(pipeline.program,key);
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   }
   function frame(now=performance.now()){
@@ -115,7 +117,7 @@ function createOptics(target,{wall,surfaces,active,onMode}){
         gl.uniform1f(u.bend,material.refract*.35*gain);
         gl.uniform1f(u.wave,material.wobble*.075*gain);
         gl.uniform1f(u.edgeWidth,material.width);gl.uniform1f(u.thickness,.16+material.edge*.034);
-        gl.uniform1f(u.opacity,1-material.opacity*.01);gl.uniform1f(u.angle,material.angle*Math.PI/180);
+        gl.uniform1f(u.opacity,1-material.opacity*.01);gl.uniform1f(u.fill,(material.fill??0)*.01);gl.uniform1f(u.angle,material.angle*Math.PI/180);
         gl.uniform1f(u.dispersion,material.dispersion);gl.uniform1f(u.shade,material.shadow);
         gl.uniform1f(u.gloss,material.shine*.065*gain);
         gl.uniform1f(u.phase,material.phase);gl.uniform1f(u.tint,material.tint*.01);gl.uniform1f(u.blur,material.blur);
