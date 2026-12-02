@@ -78,7 +78,8 @@ function observeTyping(node){
   observedTyping=node;
   if(node)typingObserver?.observe(node);
 }
-const active=()=>messageList.clientHeight>0&&!document.hidden;
+const chatPage=$('#page-chat');
+const active=()=>chatPage.classList.contains('active')&&!document.hidden;
 const nearLatest=()=>messageList.scrollHeight-messageList.clientHeight-messageList.scrollTop<48;
 function messageKey(message){
   if(!identities.has(message))identities.set(message,'chat-'+(++sequence));
@@ -149,10 +150,8 @@ function handoffTyping(key,html){
   cached.delete('typing');cached.set(key,{node:row,html});
   return text;
 }
-function render(firstReply){
-  const box=$('#msgs'),C=DATA.chat;
-  const visible=active(),follow=visible?nearLatest():followLatest;
-  const anchor=visible&&!follow?captureAnchor():[];
+function render(firstReply,forceHydration=false){
+  const box=messageList,C=DATA.chat,visible=active();
   const added=[],nextMessages=new Map(),showTyping=waiting();
   if(!C.length&&!showTyping){
     observeTyping(null);
@@ -166,7 +165,7 @@ function render(firstReply){
     const m=C[i],p=C[i-1],n=C[i+1],me=m.role==='user';
     const newTime=!p||m.t-p.t>3e5;
     const key=messageKey(m);nextMessages.set(key,{message:m,index:i});
-    if(arrivals.delete(m)&&visible&&follow)added.push([key,m.role]);
+    if(arrivals.delete(m)&&visible)added.push([key,m.role]);
     if(newTime)rows.push(["time-"+key,`<div class="tstamp">${fmtDate(m.t)}</div>`]);
     const start=newTime||p.role!==m.role;
     let end=!n||n.role!==m.role||n.t-m.t>3e5;
@@ -184,9 +183,18 @@ function render(firstReply){
       :`<div class="rcpt">${m.status==='sent'?'已送达':'已读'+(m.readAt?' '+fmtTime(m.readAt):'')}</div>`]);
   }
   if(showTyping){const l=C.at(-1);rows.push(['typing',`<div class="row him${l&&l.role==='model'?'':' gs'}">${avatarHTML('him')}<div class="stack"><div class="bubble tail typing" role="status"><span class="typing-label">正在输入</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div></div></div>`])}
+  const cached=listRows.get(box);
+  let cursor=box.firstElementChild;
+  const unchanged=cached?.size===rows.length&&rows.every(([key,html])=>{
+    const row=cached.get(key),same=row?.node===cursor&&row.html===html;
+    if(same)cursor=cursor.nextElementSibling;
+    return same;
+  })&&!cursor;
+  const follow=visible&&(!unchanged||added.length)?nearLatest():followLatest;
+  const anchor=visible&&!follow&&!unchanged?captureAnchor():[];
   const firstKey=firstReply&&messageKey(firstReply),firstRow=firstKey&&rows.find(([key])=>key===firstKey);
   const text=firstRow&&handoffTyping(...firstRow);
-  updateRows(box,rows);
+  if(!unchanged)updateRows(box,rows);
   observeTyping(visible&&showTyping?listRows.get(box).get('typing')?.node.querySelector('.typing')??null:null);
   const nodes=listRows.get(box);
   // Retain data-i for existing auxiliary modules without using it as row identity.
@@ -197,15 +205,18 @@ function render(firstReply){
   visibleMessages=nextMessages;
   entrances.prune();
   pruneSwipe();
-  if(visible){
+  if(visible&&!unchanged){
     followLatest=follow;
     if(follow){box.scrollTop=box.scrollHeight;readingAnchor=[]}
     else {restoreAnchor(anchor);readingAnchor=anchor}
   }
   menuFrame.wake();
-  const imageAnchor=visible&&!follow?{top:box.scrollTop,anchor:readingAnchor}:null;
-  IMG.hydrate(box,imageAnchor?image=>imageAnchors.set(image,imageAnchor):undefined);
-  for(const [key,role] of added){
+  // Hydration still runs on explicit refresh, including older rows whose media was unavailable.
+  if(!unchanged||forceHydration){
+    const imageAnchor=visible&&!follow?{top:box.scrollTop,anchor:readingAnchor}:null;
+    IMG.hydrate(box,imageAnchor?image=>imageAnchors.set(image,imageAnchor):undefined);
+  }
+  for(const [key,role] of follow?added:[]){
     if(key===firstKey&&text)entrances.play(text,[{opacity:.35},{opacity:1}],{duration:Motion.timings.messageReceive,easing:'ease-out'});
     else playArrival(nodes.get(key)?.node.querySelector('.stack'),role);
   }
@@ -750,6 +761,6 @@ window.addEventListener('pagehide',()=>{stopVisuals();observeTyping(null)});
 window.addEventListener('pageshow',()=>{if(active())render()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopVisuals();observeTyping(null);stopV();if(rec)stopRec(true)}else if($('#page-chat').classList.contains('active'))render()});
 HOOKS.ready.push(render);
-HOOKS.refresh.push(render);
+HOOKS.refresh.push(()=>render(undefined,true));
 HOOKS.page.push(n=>{if(n==='chat'){render()}else{stopVisuals();observeTyping(null);stopV();if(rec)stopRec(true)}});
 })();

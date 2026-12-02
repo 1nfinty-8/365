@@ -93,8 +93,8 @@
   }
   const active=()=>true;
   let useGL=new URLSearchParams(location.search).get('renderer')!=='css';
-  const app=document.querySelector('#app');
-  engine=createOptics(output,{wall:{source,home:app,paint},surfaces,active,onMode(mode){
+  const app=document.querySelector('#app'),messages=document.querySelector('#msgs');
+  engine=createOptics(output,{wall:{source,home:app,paint},surfaces,active,scrollAffectsSurfaces:target=>target!==messages,onMode(mode){
     GlassMaterial.setMode(mode);document.documentElement.dataset.optics=mode==='WebGL'?'gl':'css';
     const status=document.querySelector('#opticsStatus');if(status)status.textContent='实际渲染 · '+mode;
   }});
@@ -112,7 +112,7 @@
   const sizes=new ResizeObserver(()=>engine.animate(40));sizes.observe(home.querySelector('.wrap'));sizes.observe(bar);
   const changes=new MutationObserver(records=>{
     const page=document.querySelector('.page.active');
-    if(page&&records.some(record=>page.contains(record.target)))changed('active-page');
+    if(page&&records.some(record=>page.contains(record.target)&&!messages.contains(record.target)))changed('active-page');
   });
   changes.observe(app,{subtree:true,childList:true,attributes:true,attributeFilter:['class','data-digit-version']});
   const layerChanges=new MutationObserver(()=>changed("overlay",Motion.timings.overlay));

@@ -3,7 +3,7 @@
   const bar=document.getElementById('tabbar');
   const buttons=[...bar.querySelectorAll('button')];
   const reduced=Motion.reduced;
-  let pointer=null,timer=0,pending=null,internalCommit=false;
+  let pointer=null,timer=0,pending=null,internalCommit=false,buttonWidth=0;
   const selected=()=>Math.max(0,buttons.findIndex(b=>b.classList.contains('on')));
   const state=name=>bar.dataset.lensState=name;
   const parameter=key=>parseFloat(getComputedStyle(bar).getPropertyValue(key));
@@ -13,8 +13,14 @@
     if(next===previewTab)return;
     previewTab?.classList.remove('preselected');previewTab=next;previewTab?.classList.add('preselected');
   }
-  function position(index,width=buttons[0].getBoundingClientRect().width){
-    bar.style.setProperty('--lens-x',index*width+'px');
+  function measureWidth(){
+    const width=buttons[0].getBoundingClientRect().width;
+    if(width)buttonWidth=width;
+    return width;
+  }
+  function position(index,width=buttonWidth||measureWidth()){
+    const x=index*width+'px';
+    if(bar.style.getPropertyValue('--lens-x')!==x)bar.style.setProperty('--lens-x',x);
   }
   function reset(){
     clearTimeout(timer);pending=null;
@@ -45,6 +51,7 @@
     if(!event.isPrimary||event.button!==0||!button)return;
     clearTimeout(timer);pending=null;
     const first=buttons[0].getBoundingClientRect();
+    if(first.width)buttonWidth=first.width;
     pointer={id:event.pointerId,start:event.clientX,last:event.clientX,time:event.timeStamp,
       left:first.left,width:first.width,index:buttons.indexOf(button)};
     preselect(pointer.index);state('pressed');position(pointer.index,first.width);
@@ -78,7 +85,12 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden){if(pointer)cancel();reset()}});
   HOOKS.page.push(()=>{if(!internalCommit){if(pointer)cancel();reset()}});
   HOOKS.ready.push(reset);
-  const resize=()=>{document.body.classList.toggle('has-dock',bar.getBoundingClientRect().height>0);if(pointer)cancel();else position(pending??selected())};
+  const resize=()=>{
+    const visible=bar.getBoundingClientRect().height>0;
+    const width=visible?measureWidth():0;
+    document.body.classList.toggle('has-dock',visible);
+    if(pointer)cancel();else if(width)position(pending??selected(),width);
+  };
   if(window.ResizeObserver)new ResizeObserver(resize).observe(bar);else window.addEventListener('resize',resize);
   reset();
 })();

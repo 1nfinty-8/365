@@ -59,6 +59,18 @@
         await saveData('chat');
         await DB.set('preview-seeded',true);
       }
+      const chatPerf=Number(new URLSearchParams(location.search).get('chatPerf'));
+      if([100,1000,10000].includes(chatPerf)){
+        const photo='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="220"><rect width="160" height="220" fill="#8a9c9d"/></svg>');
+        const [media]=await IMG.putAll([photo]);
+        DATA.chat=Array.from({length:chatPerf},(_,i)=>({
+          role:i%3?'model':'user',text:'历史 '+i+(i%23===0?' · 合成长段文字。'.repeat(46):''),
+          t:1700000000000+i*1000,status:'read',
+          ...(i>=chatPerf-300&&i%47===0?{images:[media]}:{})
+        }));
+        S.split=true;S.contextMode='fixed';
+        window.webReply=async()=> '合成回复第一段\n合成回复第二段';
+      }
       if(new URLSearchParams(location.search).get('imageViewer')==='1'){
         const samples=[[1600,900,'横图','#7baca9'],[900,1600,'竖图','#ad8e9e'],[360,2200,'长图','#95a487']];
         for(const [width,height,label,color] of samples){

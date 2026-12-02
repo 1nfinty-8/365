@@ -1,7 +1,9 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright');
 const origin='http://127.0.0.1:4173';
-const configurations=process.env.BASELINE_PREVIEW?
+const totals=process.env.HISTORIES?process.env.HISTORIES.split(',').map(Number):[100,1000,10000];
+const configurations=process.env.BASELINE_ONLY?
+  [['before',process.env.BASELINE_PREVIEW]]:process.env.BASELINE_PREVIEW?
   [['before',process.env.BASELINE_PREVIEW],['after',path.resolve('.preview')]]:
   [['after',path.resolve('.preview')]];
 const near=(a,b)=>Math.abs(a-b)<3;
@@ -12,7 +14,7 @@ const photo='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.
   try{
     for(const [label,root] of configurations){
       const isAfter=label==='after';
-      for(const total of [100,1000,10000]){
+      for(const total of totals){
         const page=await browser.newPage({viewport:{width:402,height:874},deviceScaleFactor:2,isMobile:true,hasTouch:true,serviceWorkers:'block'});
         const errors=[];page.on('pageerror',e=>errors.push(e.message));
         await page.addInitScript(()=>{
@@ -32,24 +34,37 @@ const photo='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.
           const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();
           return r.fulfill({path:path.join(root,u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname)});
         });
-        await page.goto(origin+'/?wall=stripes');
+        await page.goto(origin+'/?wall=stripes&motionDebug');
         await page.waitForFunction(()=>document.documentElement.dataset.previewReady==='true'&&document.documentElement.dataset.optics==='gl');
         await page.locator('#splash').waitFor({state:'hidden'});
         const cdp=await page.context().newCDPSession(page);
         await cdp.send('Performance.enable');
-        await page.evaluate(total=>{
-          DATA.chat=Array.from({length:total},(_,i)=>({role:i%3?'model':'user',text:'历史 '+i,t:1700000000000+i*1000,status:'read'}));
+        await page.evaluate(async ({total,photo})=>{
+          const [media]=await IMG.putAll([photo]);
+          DATA.chat=Array.from({length:total},(_,i)=>({
+            role:i%3?'model':'user',text:'历史 '+i+(i%23===0?' · 合成长段文字。'.repeat(46):''),
+            t:1700000000000+i*1000,status:'read',
+            ...(i>=total-300&&i%47===0?{images:[media]}:{})
+          }));
           window.webReply=async()=> '合成回复第一段\n合成回复第二段';
           S.split=true;go('chat');
-        },total);
+        },{total,photo});
         const rows=page.locator('#msgs .row[data-i]'),send=page.locator('#sendBtn'),input=page.locator('#chatInput');
         assert.equal(await rows.count(),Math.min(total,300));
         const measure=async()=>Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(m=>[m.name,m.value]));
         const counters=async()=>{await cdp.send('HeapProfiler.collectGarbage');return cdp.send('Memory.getDOMCounters')};
-        const before=await measure();
         const initialResources=await counters();
+        const before=await measure();
+        const phases={};
+        let phaseStart=before;
+        async function phase(name){
+          const now=await measure();
+          phases[name]={layouts:now.LayoutCount-phaseStart.LayoutCount,layoutMs:(now.LayoutDuration-phaseStart.LayoutDuration)*1000,taskMs:(now.TaskDuration-phaseStart.TaskDuration)*1000};
+          phaseStart=now;
+        }
         await page.evaluate(()=>{
           metrics.frames=[];metrics.long=[];metrics.uploads=0;metrics.draws=0;
+          for(const key of Object.keys(opticsWakeCounts))delete opticsWakeCounts[key];
           window.frameSampling=true;
           function frame(t){if(window.frameSampling){metrics.frames.push(t);requestAnimationFrame(frame)}}
           requestAnimationFrame(frame);
@@ -58,6 +73,7 @@ const photo='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.
           await input.fill('合成发送 '+i+'\n'+('多行输入 '.repeat(i*4)));
           await send.click();
         }
+        await phase('send');
         await page.waitForFunction(()=>DATA.chat.some(m=>m.text==='合成回复第一段'));
         await page.evaluate(()=>{const list=document.querySelector('#msgs');list.scrollTop=list.scrollHeight*.43});
         const anchor=()=>page.evaluate(()=>{
@@ -68,9 +84,13 @@ const photo='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.
         const historical=await anchor();
         await page.waitForFunction(()=>DATA.chat.some(m=>m.text==='合成回复第二段'));
         const incoming=await anchor();assert.equal(incoming.text,historical.text);assert(near(incoming.offset,historical.offset));
+        await phase('reply');
+        const scrollDraws=await page.evaluate(()=>metrics.draws);
         for(let i=0;i<24;i++){
           await page.evaluate(index=>{const box=document.querySelector('#msgs');box.scrollTop=(box.scrollHeight-box.clientHeight)*(index%8)/10},i);
         }
+        await phase('scroll');
+        const scrollingDraws=await page.evaluate(()=>metrics.draws)-scrollDraws;
         // A decoded image above the anchor changes row height after the DOM was painted.
         const preImage=await anchor();
         const imageId=await page.evaluate(async ({data,index})=>{
@@ -95,6 +115,7 @@ const photo='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.
           },i%2===0);
           await page.waitForTimeout(25);
         }
+        await phase('imageAndKeyboard');
         await page.evaluate(()=>{const list=document.querySelector('#msgs');list.scrollTop=list.scrollHeight});
         await input.fill('切页时已发送');
         await send.click();
@@ -119,16 +140,18 @@ const photo='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.
         }
         for(let i=0;i<12;i++)await page.evaluate(()=>{go('home');go('chat')});
         await page.waitForFunction(()=>!document.querySelector('#msgs .typing'));
+        await phase('navigationAndSend');
         const after=await measure();
         const end=await page.evaluate(()=>{
           window.frameSampling=false;
           const {frames,long,draws,uploads,contexts,entrances,maxAnimations}=metrics;
           const deltas=frames.slice(1).map((t,i)=>t-frames[i]).sort((a,b)=>a-b);
-          return {samples:deltas.length,p95:deltas[Math.floor(deltas.length*.95)],p99:deltas[Math.floor(deltas.length*.99)],
+          return {samples:deltas.length,p50:deltas[Math.floor(deltas.length*.5)],p95:deltas[Math.floor(deltas.length*.95)],p99:deltas[Math.floor(deltas.length*.99)],
             maxFrame:deltas.at(-1),framesOver34:deltas.filter(t=>t>34).length,longTasks:long.length,longestLongTask:Math.max(0,...long),
-            draws,uploads,contexts:contexts.size,entrances,maxAnimations};
+            draws,uploads,contexts:contexts.size,entrances,maxAnimations,opticsWakes:{...opticsWakeCounts}};
         });
         const finalResources=await counters();
+        const cleanHeap=await measure();
         // Leave only static content visible, with all chat replies settled.
         await page.evaluate(()=>go('home'));await page.waitForTimeout(450);
         const idleStart=await page.evaluate(()=>[metrics.draws,metrics.uploads]);
@@ -163,7 +186,8 @@ const photo='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.
         assert.deepEqual(errors,[]);
         (results.data[label]??={})[total]={...end,layouts:after.LayoutCount-before.LayoutCount,
           styleRecalculations:after.RecalcStyleCount-before.RecalcStyleCount,layoutMs:(after.LayoutDuration-before.LayoutDuration)*1000,
-          initialResources,finalResources,cycleStart,cycleEnd,idleDraws:0,idleUploads:0};
+          initialResources,finalResources,cycleStart,cycleEnd,idleDraws:0,idleUploads:0,phases,scrollingDraws,
+          heapBytes:{start:before.JSHeapUsedSize,end:cleanHeap.JSHeapUsedSize}};
         await page.close();
         console.log(label,total,results.data[label][total]);
       }

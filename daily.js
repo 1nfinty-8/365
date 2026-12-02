@@ -167,7 +167,14 @@ function annivTips(){const t=today(),out=[],ml=x=>x%365===0?`${x/365} 周年`:`�
       else{const nm=Math.min(Math.ceil((n+1)/100)*100,Math.ceil((n+1)/365)*365);if(nm-n<=7)out.push(`「${a.name}」的${ml(nm)}还有 ${nm-n} 天`)}}}
   return out}
 const RC=[['一年前的今天',d=>new Date(d.getFullYear()-1,d.getMonth(),d.getDate())],['一个月前的今天',d=>new Date(d.getFullYear(),d.getMonth()-1,d.getDate())],['一周前的今天',d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()-7)]];
-function dayOf(iso){const on=t=>isoDate(new Date(t))===iso;
+function dayOf(iso){
+  const start=parseDate(iso),end=new Date(start);
+  end.setDate(end.getDate()+1);
+  const from=start.getTime(),until=end.getTime();
+  const on=t=>{
+    const timestamp=typeof t==='number'?t:new Date(t).getTime();
+    return timestamp>=from&&timestamp<until;
+  };
   return {chat:DATA.chat.filter(m=>m.text&&on(m.t)),diary:DATA.diary.filter(d=>d.date===iso),moments:DATA.moments.filter(p=>on(p.t))}}
 function findRecall(){const t=today();
   for(const[label,f]of RC){const d=f(t);if(label!=='一周前的今天'&&d.getDate()!==t.getDate())continue;

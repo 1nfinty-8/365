@@ -238,7 +238,7 @@ function secretSystem(scene){let s=sceneSystem(scene,"secret");if((S.sxExtra||''
 const TABS=['home','chat','moments','me'];
 const tabRoutes=new Map(TABS.map(tab=>[tab,[tab]]));
 const routeScroll=new Map();
-let activeTab='home';
+let activeTab='home',pendingScrollRestore=0;
 function go(name,action){
   const trail=tabRoutes.get(activeTab);
   const previous=trail.at(-1);
@@ -255,7 +255,9 @@ function go(name,action){
   if(name===previous)return;
   const oldPage=document.getElementById('page-'+previous);
   const oldScroll=previous==='chat'?$('#msgs'):oldPage;
-  if(oldScroll)routeScroll.set(previous,oldScroll.scrollTop);
+  // A page left before its restore frame has no new scroll position to save.
+  if(pendingScrollRestore){cancelAnimationFrame(pendingScrollRestore);pendingScrollRestore=0}
+  else if(oldScroll)routeScroll.set(previous,oldScroll.scrollTop);
   $$('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+name));
   $$('#tabbar button').forEach(b=>{
     const selected=b.dataset.go===activeTab;
@@ -264,7 +266,8 @@ function go(name,action){
   closeReply();
   HOOKS.page.forEach(f=>{try{f(name)}catch(e){console.error(e)}});
   const node=name==='chat'?$('#msgs'):document.getElementById('page-'+name);
-  if(routeScroll.has(name))requestAnimationFrame(()=>{
+  if(routeScroll.has(name))pendingScrollRestore=requestAnimationFrame(()=>{
+    pendingScrollRestore=0;
     if(document.getElementById('page-'+name).classList.contains('active'))node.scrollTop=routeScroll.get(name);
   });
 }

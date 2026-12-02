@@ -75,7 +75,7 @@ void main(){
 }`;
 
 // The scene owns the visible wallpaper and texture. Every surface uses its screen-space rect.
-function createOptics(target,{wall,surfaces,active,onMode,fragment=opticalFragment,extension}){
+function createOptics(target,{wall,surfaces,active,onMode,fragment=opticalFragment,extension,scrollAffectsSurfaces}){
   let gl,pipeline,u={},dirty=true,disposed=false,raf=0,visible=true,wanted=true;
   let until=0,lastMode='',failure='';
   const cleanups=[];
@@ -142,7 +142,7 @@ function createOptics(target,{wall,surfaces,active,onMode,fragment=opticalFragme
   function animate(ms){until=performance.now()+ms;request()}
   const ro=new ResizeObserver(refresh);ro.observe(wall.source);ro.observe(target.parentElement);
   const io=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)refresh();else target.hidden=true});io.observe(wall.home);
-  listen(window,'scroll',request,true);listen(window,'resize',refresh);
+  listen(window,'scroll',event=>{if(!scrollAffectsSurfaces||scrollAffectsSurfaces(event.target))request()},true);listen(window,'resize',refresh);
   listen(window.visualViewport,'resize',refresh);listen(window.visualViewport,'scroll',request);
   listen(document,'visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0}else refresh()});
   listen(target,'webglcontextlost',e=>{e.preventDefault();failure='上下文丢失';mode('CSS · '+failure)});
