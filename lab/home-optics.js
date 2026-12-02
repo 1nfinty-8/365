@@ -24,7 +24,7 @@
       if(!rect.width||!rect.height||rect.bottom<0||rect.top>innerHeight)return;
       const phase=id==='moving'&&!matchMedia('(prefers-reduced-motion: reduce)').matches?rect.left*.012:0;
       let projection=null;
-      if(id==='tool'&&node.matches('#materialPanel,.sh-group,.mbox')){
+      if(id==='tool'&&node.matches('.sh-group,.mbox')){
         projection=projections.get(node);
         if(!projection){projection=document.createElement('canvas');projection.className='gm-projection';
           projection.setAttribute('aria-hidden','true');node.prepend(projection);projections.set(node,projection)}
@@ -37,7 +37,7 @@
       put(node,id,node===pressed?1.22:1);
     });
     put(bar,'base');put(lens,state==='idle'?'idle':'moving');
-    for(const node of document.querySelectorAll('#sheet.show .sh-group,.modal.show .mbox,#materialPanel:not([hidden])'))put(node,'tool');
+    for(const node of document.querySelectorAll('#sheet.show .sh-group,.modal.show .mbox'))put(node,'tool');
     return result;
   };
   let analysis=null;
@@ -108,7 +108,7 @@
   wallObserver.observe(bg,{attributes:true,attributeFilter:['style']});
   const motion=new MutationObserver(()=>changed("lens",parseFloat(getComputedStyle(bar).getPropertyValue('--snap-ms'))+40));
   motion.observe(bar,{attributes:true,attributeFilter:['style','data-lens-state']});
-  const layout=new ResizeObserver(()=>engine.refresh());layout.observe(app);layout.observe(document.querySelector('#materialPanel'));
+  const layout=new ResizeObserver(()=>engine.refresh());layout.observe(app);
   const sizes=new ResizeObserver(()=>engine.animate(40));sizes.observe(home.querySelector('.wrap'));sizes.observe(bar);
   const changes=new MutationObserver(records=>{
     const page=document.querySelector('.page.active');
@@ -116,7 +116,7 @@
   });
   changes.observe(app,{subtree:true,childList:true,attributes:true,attributeFilter:['class','data-digit-version']});
   const layerChanges=new MutationObserver(()=>changed("overlay",Motion.timings.overlay));
-  for(const el of document.querySelectorAll('#sheet,.modal,#materialPanel'))layerChanges.observe(el,{attributes:true,attributeFilter:['class','hidden']});
+  for(const el of document.querySelectorAll('#sheet,.modal'))layerChanges.observe(el,{attributes:true,attributeFilter:['class','hidden']});
   const fontDone=()=>engine.refresh();
   document.fonts.addEventListener('loadingdone',fontDone);
   window.addEventListener('pagehide',event=>{

@@ -455,21 +455,16 @@ html[data-optics="gl"] #app #page-home .home-links button,html[data-optics="gl"]
 #readingList summary{font-size:18px;cursor:pointer}
 #readingList summary small{display:block;font-size:13px;color:var(--sub)}
 #readingList p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
-#materialPanel{position:fixed;z-index:151;right:max(10px,env(safe-area-inset-right));bottom:calc(var(--nav) + 14px);
- width:min(355px,calc(100vw - 24px));max-height:52vh;max-height:52dvh;overflow:auto;overscroll-behavior:contain;
- padding:10px 14px;color:var(--ink);background:color-mix(in srgb,var(--bg) 88%,transparent);
- border:1px solid var(--line);border-radius:var(--gm-tool-radius,22px);font:14px/1.5 var(--cn)}
-#materialPanel[hidden],#materialPanel.folded section{display:none}
-#materialPanel.folded{width:auto}
-#materialPanel header,#materialPanel nav,.material-actions,#materialPanel label{display:flex;align-items:center;gap:8px}
-#materialPanel header{justify-content:space-between}
-#materialPanel b{font:500 20px var(--en)}
-#materialPanel button{padding:8px 6px;color:inherit}
-#materialPanel label{justify-content:space-between;padding:4px 0}
-#materialPanel input[type=range]{width:38%;margin-left:auto}#materialPanel output{min-width:2em}
-#materialPanel summary{padding:10px 0;cursor:pointer}
+#materialSettings,#materialLegacy{margin-top:14px;border-top:1px solid var(--line)}
+#materialSettings summary,#materialLegacy summary{padding:10px 0;cursor:pointer}
+#materialEditor{font:14px/1.5 var(--cn)}
+#materialEditor label,.material-actions{display:flex;align-items:center;gap:8px}
+#materialEditor label{justify-content:space-between;padding:4px 0}
+#materialEditor input[type=range]{min-width:0;width:38%;margin-left:auto}
+#materialEditor output{min-width:2em;color:var(--sub)}
+#materialEditor button{min-height:44px;padding:8px 6px;color:inherit}
 .material-actions{flex-wrap:wrap;border-top:1px solid var(--line)}
-#materialPanel nav button,#materialSave{text-decoration:underline;text-underline-offset:4px}
+#materialSave{text-decoration:underline;text-underline-offset:4px}
 #app .days-entry,#app .page .card.glass,#app .sec.me-go{--corner:var(--gm-card-radius);--depth:var(--gm-card-shadow);--shine:var(--gm-card-shine)}
 #app #page-home .home-links button{--corner:var(--gm-home-radius);--depth:var(--gm-home-shadow);--shine:var(--gm-home-shine)}
 #app #tabbar{border-radius:var(--gm-base-radius);box-shadow:0 3px 10px rgba(18,22,26,var(--gm-base-shadow))}
@@ -481,7 +476,6 @@ html[data-optics=gl] #app :is(.days-entry,.card.glass,.sec.me-go){background:tra
 html[data-optics=gl] #app #tabbar{box-shadow:0 3px 12px rgba(18,22,26,var(--gm-base-shadow));border-color:transparent}
 #sheet .sh-group,.modal .mbox{border-radius:var(--gm-tool-radius,22px);box-shadow:0 6px 20px rgba(22,21,24,var(--gm-tool-shadow,.07))}
 @media(prefers-reduced-motion:reduce){#tabbar #lensGeometry,.days-entry{transition:none}.days-entry:active{transform:none}#tabbar #lensGeometry{transform:translateX(var(--lens-x))}}
-#materialPanel,.sh-group,.mbox{isolation:isolate}
 .sh-group,.mbox{position:relative}
 .gm-projection{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none;z-index:-1;opacity:.58}
 html[data-optics=css] .gm-projection{display:none}
@@ -492,27 +486,20 @@ html[data-optics=css] #app :is(.days-entry,.card.glass,.sec.me-go){--fallback-al
 html[data-optics=css] #app #tabbar{--fallback-alpha:var(--gm-base-alpha);--fallback-shadow:var(--gm-base-shadow);--fallback-radius:var(--gm-base-radius);--fallback-shine:var(--gm-base-shine);--fallback-edge:var(--gm-base-edge);--fallback-blur:var(--gm-base-blur);--fallback-width:var(--gm-base-width);--fallback-angle:var(--gm-base-angle);--fallback-tint:var(--gm-base-tint);--fallback-fill:var(--gm-base-fill)}
 html[data-optics=css] #app #tabbar::before{--fallback-alpha:var(--gm-idle-alpha);--fallback-shadow:var(--gm-idle-shadow);--fallback-radius:var(--gm-idle-radius);--fallback-shine:var(--gm-idle-shine);--fallback-edge:var(--gm-idle-edge);--fallback-blur:var(--gm-idle-blur);--fallback-width:var(--gm-idle-width);--fallback-angle:var(--gm-idle-angle);--fallback-tint:var(--gm-idle-tint);--fallback-fill:var(--gm-idle-fill)}
 html[data-optics=css] #app #tabbar:not([data-lens-state=idle])::before{--fallback-alpha:var(--gm-moving-alpha);--fallback-shadow:var(--gm-moving-shadow);--fallback-radius:var(--gm-moving-radius);--fallback-shine:var(--gm-moving-shine);--fallback-edge:var(--gm-moving-edge);--fallback-blur:var(--gm-moving-blur);--fallback-width:var(--gm-moving-width);--fallback-angle:var(--gm-moving-angle);--fallback-tint:var(--gm-moving-tint);--fallback-fill:var(--gm-moving-fill)}
-html[data-optics=css] :is(#app .head [aria-label="返回"],#sheet .sh-group,.modal .mbox,#materialPanel){--fallback-alpha:var(--gm-tool-alpha);--fallback-shadow:var(--gm-tool-shadow);--fallback-radius:var(--gm-tool-radius);--fallback-shine:var(--gm-tool-shine);--fallback-edge:var(--gm-tool-edge);--fallback-blur:var(--gm-tool-blur);--fallback-width:var(--gm-tool-width);--fallback-angle:var(--gm-tool-angle);--fallback-tint:var(--gm-tool-tint);--fallback-fill:var(--gm-tool-fill)}
+html[data-optics=css] :is(#app .head [aria-label="返回"],#sheet .sh-group,.modal .mbox){--fallback-alpha:var(--gm-tool-alpha);--fallback-shadow:var(--gm-tool-shadow);--fallback-radius:var(--gm-tool-radius);--fallback-shine:var(--gm-tool-shine);--fallback-edge:var(--gm-tool-edge);--fallback-blur:var(--gm-tool-blur);--fallback-width:var(--gm-tool-width);--fallback-angle:var(--gm-tool-angle);--fallback-tint:var(--gm-tool-tint);--fallback-fill:var(--gm-tool-fill)}
 html[data-optics=css] #app #page-home .home-links button,
 html[data-optics=css] #app :is(.days-entry,.card.glass,.sec.me-go),
 html[data-optics=css] #app #tabbar,
 html[data-optics=css] #app #tabbar::before,
 html[data-optics=css] #app #tabbar:not([data-lens-state=idle])::before,
-html[data-optics=css] :is(#app .head [aria-label="返回"],#sheet .sh-group,.modal .mbox,#materialPanel){
+html[data-optics=css] :is(#app .head [aria-label="返回"],#sheet .sh-group,.modal .mbox){
  border-radius:var(--fallback-radius);border:1px solid rgba(115,114,120,calc(var(--fallback-edge)*var(--fallback-alpha)));
  background:linear-gradient(var(--fallback-angle),rgba(255,255,255,calc(var(--fallback-shine)*var(--fallback-alpha))),transparent 32%),linear-gradient(rgba(120,137,151,var(--fallback-tint)),rgba(120,137,151,var(--fallback-tint))),rgba(148,166,186,var(--fallback-fill,0));
  box-shadow:inset 0 var(--fallback-width) 1px rgba(255,255,255,calc(var(--fallback-shine)*var(--fallback-alpha))),0 3px 12px rgba(30,25,29,var(--fallback-shadow));
  -webkit-backdrop-filter:blur(var(--fallback-blur));backdrop-filter:blur(var(--fallback-blur))}
-html[data-optics=css] #materialPanel{background-color:color-mix(in srgb,var(--bg) 91%,transparent)}
-html[data-surface-tone=dark] :is(#page-home,#tabbar,#page-days,#page-reading,#page-anniv,#page-cal,#page-diary,#page-dycal,#page-wish,#page-review,#page-rv,#page-library,#page-shelf,#page-more,#page-me,#materialPanel){
+html[data-surface-tone=dark] :is(#page-home,#tabbar,#page-days,#page-reading,#page-anniv,#page-cal,#page-diary,#page-dycal,#page-wish,#page-review,#page-rv,#page-library,#page-shelf,#page-more,#page-me){
  --ink:#f2ece6;--sub:#d2c8c4;--line:#e8dcd82b;color:var(--ink)}
 html[data-surface-tone=light] :is(#page-days,#page-reading){--ink:#372f30;--sub:#60585a;color:var(--ink)}
-html[data-surface-tone=dark] #materialPanel{background-color:rgba(37,42,50,.96);color-scheme:dark}
-#materialPanel{overflow:hidden;display:flex;flex-direction:column}
-#materialPanel header{flex:none;gap:6px}
-#materialPanel section{min-height:0;overflow:auto;overscroll-behavior:contain}
-#materialPanel .gm-projection{opacity:.22}
-#materialPanel[hidden]{display:none}
 
 /* The scroll clearance follows the dock's actual bottom inset in both browser modes. */
 :root{--nav:calc(62px + max(10px,env(safe-area-inset-bottom)))}

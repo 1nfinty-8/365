@@ -4,7 +4,6 @@ const Motion=(()=>{
   const timings=Object.freeze({press:180,release:200,page:280,overlay:240,messageSend:160,messageReceive:190,chatMenuIn:150,chatMenuOut:120,swipeReturn:190});
   function dismissOverlay(){
     const overlays=[
-      ['#materialPanel:not([hidden])',()=>$('#materialCancel').click()],
       ['#viewer.show',node=>node.click()], ['#sheet.show',node=>node.querySelector('.chat-dismiss,.sh-cancel button')?.click()],
       ['.modal.show',node=>closeModal(node.id)], ['#callUI.show',()=>{}],
       ['#gfView.show',()=>$('#gvBack').click()], ['#reader.show',()=>$('#rdSet.show')?$('#rdAa').click():$('#rdBack').click()],

@@ -13,13 +13,12 @@ const homeMore=$('#page-home .card[data-go="more"]');
 // Only exact destination matches are duplicates. The memory archive and Infinity have distinct routes.
 const catalog=new Map([
   ['library',{cn:'图书馆',ce:'library'}],['capsule',{cn:'时间胶囊',ce:'capsule'}],
-  ['memory',{cn:'记忆',ce:'memories'}],['cloud',{cn:'词云',ce:'words'}],
-  ['material',{cn:'Material Lab',action:'data-material-lab'}]
+  ['memory',{cn:'记忆',ce:'memories'}],['cloud',{cn:'词云',ce:'words'}]
 ]);
 const sections=[
   ['私人收藏',['library','capsule','cloud']],
   ['对话与记忆',['deep','memory','secret']],
-  ['日常手记',['todo','memo','wx','material']]
+  ['日常手记',['todo','memo','wx']]
 ];
 function render(){
   const elsewhere=new Set(['him',...Array.from(document.querySelectorAll('.days-entry[data-go],#himGrid [data-go]'),el=>el.dataset.go)]);
