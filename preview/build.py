@@ -84,10 +84,15 @@ page.write_text(page.read_text().replace('<html lang="zh-CN">', '<html lang="zh-
     .replace('<div id="scene">', '<div class="compare-labels"><span>B1 · 原模型</span><span>B2 · 研究模型</span></div><div id="scene">')
     .replace('<script src="experiment.js">', '<script src="samples.js"></script><script src="model.js"></script><script src="compare.js"></script><script src="experiment.js">'))
 
+b3 = OUT / 'b3'
+shutil.copytree(ROOT / 'preview/stage-b3', b3, dirs_exist_ok=True)
+page = b3 / 'index.html'
+page.write_text(page.read_text().replace('<head>', f'<head><meta http-equiv="Content-Security-Policy" content="{policy}"><meta name="preview-revision" content="{revision}"><script>{guard}</script>', 1))
+
 # A branch alias may hand off to the immutable deployment. No application or storage runs here.
 if host:
     from html import escape
-    links = {'b2': 'b2/', 'b1': 'b1/', 'stage-a': 'stage-a/', 'home': '', 'chat': '?labPage=chat', 'viewport': '?labPage=chat&viewportAudit=1', 'secret': '?labPage=secret', 'him': '?labPage=him', 'version': '?labPage=me', 'light': '?wall=light', 'dark': '?wall=dark',
+    links = {'b3': 'b3/', 'b2': 'b2/', 'b1': 'b1/', 'stage-a': 'stage-a/', 'home': '', 'chat': '?labPage=chat', 'viewport': '?labPage=chat&viewportAudit=1', 'secret': '?labPage=secret', 'him': '?labPage=him', 'version': '?labPage=me', 'light': '?wall=light', 'dark': '?wall=dark',
              'wallpaper': '?wall=sample', 'stripes-gl': '?wall=stripes&renderer=gl',
              'stripes-css': '?wall=stripes&renderer=css', 'settings': '?typeLab=1', 'more': '?labPage=more', 'type': '?lettering=1', 'days': '?labPage=days', 'solid': '?wall=solid'}
     (OUT / 'open').mkdir(exist_ok=True)

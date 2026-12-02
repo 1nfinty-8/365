@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>365 · 水庭光照研究</title>
+<link rel="stylesheet" href="scene.css">
+</head>
+<body>
+<main>
+<header><a href="../">365 infinity</a><h1>水庭</h1><p>同一空间的晨光与月光</p></header>
+<div class="environment" role="group" aria-label="光照环境">
+<button id="dawn" type="button" aria-pressed="true">晨光</button>
+<button id="moon" type="button" aria-pressed="false">月光</button>
+</div>
+<div id="court" aria-label="建筑、水面与光学玻璃">
+<canvas id="court-source" aria-hidden="true"></canvas><canvas id="court-optics" hidden aria-hidden="true"></canvas>
+<span id="court-glass" aria-hidden="true"></span>
+</div>
+<form aria-label="研究变量">
+<label>光线方向 <input id="direction" type="range" min="-175" max="-30" value="-146"></label>
+<label>光源强度 <input id="light" type="range" min="0" max="100" value="78"></label>
+<label>环境光 <input id="ambient" type="range" min="0" max="100" value="78"></label>
+<label>光学模型 <select id="model"><option value="b1">B1</option><option value="b2">B2 增强</option></select></label>
+</form>
+<p id="render-status" role="status"></p>
+<details><summary>材质继承验证</summary>
+<p>这里是本次预览的内存配置，应用与撤销只影响这一页。</p>
+<label>全局折射 <input id="refract" type="range" min="0" max="60" value="22"></label>
+<div class="material-actions"><button id="apply" type="button">应用</button><button id="cancel" type="button">取消</button><button id="undo" type="button">撤销</button><button id="reset" type="button">恢复默认</button></div>
+<output id="material-status"></output>
+</details>
+</main>
+<script src="../lab/optics-engine.js"></script>
+<script src="../b2/model.js"></script>
+<script type="module" src="scene.mjs"></script>
+</body>
+</html>

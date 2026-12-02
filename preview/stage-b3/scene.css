@@ -1,0 +1,19 @@
+*{box-sizing:border-box}
+:root{color-scheme:light;background:#eee9df;color:#292620;font:15px/1.5 system-ui,sans-serif}
+body{margin:0}main{max-width:590px;margin:auto;padding:18px 16px 32px}
+header a{color:#5d5348;font:italic 16px Georgia,serif;text-decoration:none}
+h1{font:400 36px/1.2 'Songti SC','Noto Serif CJK SC',serif;margin:8px 0 2px}
+header p{margin:0 0 14px;color:#5d5348}.environment{display:flex;gap:8px;margin-bottom:10px}
+button,select,input{font:inherit}button{cursor:pointer;border:1px solid #827463;border-radius:25px;padding:7px 14px;background:transparent;color:inherit}
+button[aria-pressed=true]{background:#453d32;color:#fff3e0}
+#court{position:relative;width:100%;aspect-ratio:1122/1402;isolation:isolate;overflow:hidden;background:#524739 url(atrium.webp) center/cover}
+#court canvas{position:absolute;inset:0;width:100%;height:100%}
+#court-glass{position:absolute;left:48%;top:60%;width:43%;height:14%;border-radius:25px;pointer-events:none}
+#court[data-renderer=css] #court-glass{border:1px solid #e7e4d75c;box-shadow:inset 0 1px 2px #f7e7cd66}
+form{display:grid;grid-template-columns:1fr 1fr;gap:9px 16px;margin-top:14px}
+label{display:grid;gap:3px;color:#453d32}
+input{width:100%;accent-color:#745d45}
+select{min-height:31px;border:1px solid #a59b87;border-radius:7px;color:#352d23;background:#f6f0e4}
+#render-status{margin:6px 0 12px;font-size:13px;color:#5b5145}details{border-block-start:1px solid #b0a491;padding-top:9px}
+summary{cursor:pointer}.material-actions{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.material-actions button{padding:5px 10px}
+output{font-size:13px}
