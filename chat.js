@@ -157,7 +157,7 @@ function render(firstReply){
   if(!C.length&&!showTyping){
     observeTyping(null);
     updateRows(box,[["empty",`<div class="empty">和${esc(S.hisName)}说点什么吧</div>`]]);
-    visibleMessages=nextMessages;readingAnchor=[];entrances.prune();menuFrame.wake();return;
+    visibleMessages=nextMessages;readingAnchor=[];entrances.prune();pruneSwipe();menuFrame.wake();return;
   }
   let lastUser=-1;for(let i=C.length-1;i>=0;i--)if(C[i].role==='user'){lastUser=i;break}
   const rt=needRetry();
@@ -196,6 +196,7 @@ function render(firstReply){
   }
   visibleMessages=nextMessages;
   entrances.prune();
+  pruneSwipe();
   if(visible){
     followLatest=follow;
     if(follow){box.scrollTop=box.scrollHeight;readingAnchor=[]}
@@ -540,6 +541,84 @@ function openMenu(target){
   return true;
 }
 
+/* ---------- 滑动引用 ---------- */
+const swipeThreshold=56;
+const swipeMotion=Motion.visualGroup();
+const swipeArrow=document.createElement('span');
+swipeArrow.className='chat-swipe-arrow';
+swipeArrow.hidden=true;
+swipeArrow.setAttribute('aria-hidden','true');
+swipeArrow.innerHTML='<svg viewBox="0 0 24 24">'+actionIcons.reply+'</svg>';
+document.body.append(swipeArrow);
+let swipe=null,swipeExit=null;
+const swipeFrame=Motion.visualFrame(()=>{
+  if(swipe?.arrow)paintSwipe(swipe);
+  return false;
+},()=>Boolean(swipe?.arrow));
+function paintSwipe(state){
+  const travel=Math.min(68,Math.min(state.distance,swipeThreshold)*.84+Math.max(0,state.distance-swipeThreshold)*.32);
+  state.stack.style.translate=-travel+'px';
+  state.arrow.style.translate=-travel+'px -50%';
+  state.arrow.style.opacity=Math.min(1,travel/43);
+  state.arrow.style.scale=Motion.reduced.matches?'1':state.distance>=swipeThreshold?'1.06':'.88';
+}
+function removeSwipe(state){
+  state.stack.style.removeProperty('translate');
+  state.arrow.hidden=true;
+  if(swipeExit===state)swipeExit=null;
+}
+function settleSwipe(commit,immediate=false){
+  swipeFrame.stop();
+  const state=swipe;swipe=null;
+  if(!state?.arrow)return;
+  const {id,stack,arrow,row,key}=state;
+  if(stack.hasPointerCapture(id))stack.releasePointerCapture(id);
+  const record=visibleMessages.get(key);
+  if(commit&&row.isConnected&&record?.message===state.message&&DATA.chat.includes(record.message))setQuote(record.message);
+  if(!immediate&&stack.isConnected){
+    const options={duration:Motion.timings.swipeReturn,easing:'cubic-bezier(.2,.8,.25,1)'};
+    const animation=swipeMotion.play(stack,[{translate:stack.style.translate||'0px'},{translate:'0px'}],options);
+    if(animation){
+      swipeExit=state;
+      swipeMotion.play(arrow,[{opacity:Number(arrow.style.opacity),translate:arrow.style.translate},{opacity:0,translate:'0px -50%'}],options);
+      animation.finished.then(()=>{if(swipeExit===state)removeSwipe(state)},()=>{});
+      return;
+    }
+  }
+  removeSwipe(state);
+}
+function stopSwipe(){
+  settleSwipe(false,true);
+  swipeMotion.stop();
+  if(swipeExit)removeSwipe(swipeExit);
+}
+function pruneSwipe(){
+  if((swipe&&!swipe.stack.isConnected)||(swipeExit&&!swipeExit.stack.isConnected))stopSwipe();
+}
+function moveSwipe(e){
+  const state=swipe;
+  if(state?.id!==e.pointerId)return;
+  const distance=state.x-e.clientX,vertical=Math.abs(e.clientY-state.y);
+  if(!state.arrow){
+    if(Math.hypot(distance,vertical)<=9)return;
+    if(distance<=vertical*1.25){swipe=null;return}
+    cancelHold();
+    claimedPress=state;
+    const rect=state.stack.getBoundingClientRect();
+    swipeArrow.style.left=rect.right+9+'px';
+    swipeArrow.style.top=(rect.top+rect.bottom)/2+'px';
+    swipeArrow.style.opacity=0;
+    swipeArrow.hidden=false;state.arrow=swipeArrow;
+    state.stack.setPointerCapture(e.pointerId);
+  }
+  state.distance=Math.max(0,distance);
+  if(state.distance>=swipeThreshold&&!state.signaled){
+    state.signaled=true;
+    Motion.haptic('selection');
+  }
+  swipeFrame.wake();
+}
+
 function cancelHold(){
   clearTimeout(hold?.timer);
   hold=null;
@@ -549,9 +628,16 @@ messageList.addEventListener('pointerdown',e=>{
   const target=e.target.closest('.bubble,.cimg');
   if(!e.isPrimary||e.button!==0||!target?.closest('.row[data-chat-key]'))return;
   const press={id:e.pointerId,x:e.clientX,y:e.clientY,touch:e.pointerType==='touch'};
+  const row=target.closest('.row[data-chat-key]'),stack=target.closest('.stack');
+  if(press.touch&&!chatMenu&&stack&&row.classList.contains('him')&&press.x>=30&&press.x<=innerWidth-30){
+    if(swipeExit)stopSwipe();
+    const key=row.dataset.chatKey,message=visibleMessages.get(key)?.message;
+    if(message)swipe={...press,row,stack,key,message,distance:0};
+  }
   press.timer=setTimeout(()=>{
     if(hold!==press)return;
     hold=null;
+    settleSwipe(false,true);
     if(target.isConnected&&openMenu(target)){
       claimedPress=press;
       if(press.touch){
@@ -564,18 +650,27 @@ messageList.addEventListener('pointerdown',e=>{
 },{passive:true});
 window.addEventListener('pointermove',e=>{
   if(hold?.id===e.pointerId&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>9)cancelHold();
+  moveSwipe(e);
 },{passive:true});
 window.addEventListener('pointerup',e=>{
   if(hold?.id===e.pointerId)cancelHold();
+  if(swipe?.id===e.pointerId){
+    if(swipe.arrow){
+      moveSwipe(e);
+      paintSwipe(swipe);
+    }
+    settleSwipe(Boolean(swipe?.arrow&&swipe.distance>=swipeThreshold));
+  }
   if(claimedPress?.id===e.pointerId)messageList.removeEventListener('touchmove',preventClaimedScroll);
 },{passive:true});
 window.addEventListener('pointercancel',e=>{
   if(hold?.id===e.pointerId)cancelHold();
+  if(swipe?.id===e.pointerId)settleSwipe(false,true);
   if(claimedPress?.id===e.pointerId)closeMenu(true);
 },{passive:true});
 document.addEventListener('pointerdown',e=>{
   if(!e.isPrimary){
-    cancelHold();
+    cancelHold();stopSwipe();
     if(claimedPress)closeMenu(true);
     return;
   }
@@ -596,9 +691,13 @@ messageList.addEventListener('contextmenu',e=>{
   e.preventDefault();
   if(e.pointerType==='mouse'||e.button===2)openMenu(target);
 });
-messageList.addEventListener('scroll',()=>{cancelHold();menuFrame.wake()},{passive:true});
-window.visualViewport?.addEventListener('resize',menuFrame.wake);
-window.visualViewport?.addEventListener('scroll',menuFrame.wake);
+messageList.addEventListener('scroll',()=>{cancelHold();settleSwipe(false,true);menuFrame.wake()},{passive:true});
+function chatViewportChanged(){
+  settleSwipe(false,true);
+  menuFrame.wake();
+}
+window.visualViewport?.addEventListener('resize',chatViewportChanged);
+window.visualViewport?.addEventListener('scroll',chatViewportChanged);
 window.addEventListener('resize',menuFrame.wake);
 chatSheet.addEventListener('pointerdown',e=>{
   if(chatMenu?.panel.isConnected&&document.activeElement===$('#chatInput'))e.preventDefault();
@@ -616,7 +715,7 @@ messageList.onclick=e=>{
 };
 
 function stopVisuals(){
-  entrances.stop();anchorFrame.stop();cancelHold();claimedPress=null;stopMenu();
+  entrances.stop();anchorFrame.stop();cancelHold();claimedPress=null;stopMenu();stopSwipe();
 }
 Motion.reduced.addEventListener('change',stopVisuals);
 messageList.addEventListener('pointercancel',()=>entrances.stop(),{passive:true});

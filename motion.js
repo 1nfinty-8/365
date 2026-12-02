@@ -1,7 +1,7 @@
 // Shared visual policy. Business work never subscribes to this scheduler.
 const Motion=(()=>{
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const timings=Object.freeze({press:180,release:200,page:280,overlay:240,messageSend:160,messageReceive:190,chatMenuIn:150,chatMenuOut:120});
+  const timings=Object.freeze({press:180,release:200,page:280,overlay:240,messageSend:160,messageReceive:190,chatMenuIn:150,chatMenuOut:120,swipeReturn:190});
   function dismissOverlay(){
     const overlays=[
       ['#materialPanel:not([hidden])',()=>$('#materialCancel').click()],

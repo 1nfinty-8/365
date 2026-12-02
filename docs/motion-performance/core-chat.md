@@ -86,3 +86,14 @@ node tests/chat-waiting.cjs
 `Motion.haptic(type)` 仅向原生容器注册的 `window.webkit.messageHandlers.hapticFeedback` 发送一次语义字符串。独立 Safari 和主屏幕 PWA 在没有桥接时直接返回。消息触屏长按成功打开菜单时发出一次 `light`。
 
 未来 iOS 容器可将 `light`／`medium` 映射到 `UIImpactFeedbackGenerator`，将 `selection` 映射到 `UISelectionFeedbackGenerator`，将 `success`／`warning`／`error` 映射到 `UINotificationFeedbackGenerator`。桥接只应向受信任的应用页面开放。
+
+## 滑动引用
+
+触摸从陆择的气泡或图片开始，保留左右各 30 CSS px 的边缘区，约 9 px 后判定左向且横向占优。拖动使用 `translate`，显示位移上限为 68 px。原始横向行程达到 56 px 时发出一次 `selection`，松手时仍达到阈值才通过稳定消息键调用现有引用栏。纵向滚动、切页、后台和取消事件放弃手势。减少动态保留跟手定位并立即复位。
+
+回复箭头只复用一个页面外的 SVG 节点。开始时读取一次气泡组的矩形；手势过程中合并指针更新，静止时停止帧调度。当前聊天气泡的材质为随节点移动的 CSS 背景，现有 WebGL 采样表面不包含聊天气泡或回复箭头。
+
+```sh
+python3 preview/build.py
+BASELINE_PREVIEW=/path/to/baseline/.preview PERF_OUTPUT=/tmp/chat-swipe.json node tests/chat-swipe-reply.cjs
+```

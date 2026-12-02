@@ -603,3 +603,12 @@ body.kb #sheet:has(> .chat-actions){inset:0}
 #sheet > .chat-dismiss-incoming{
   box-shadow:0 5px 14px rgb(22 21 24 / .13),0 0 0 200vmax rgb(20 16 24 / .13);
 }
+
+#msgs .row.him[data-chat-key] .stack{touch-action:pan-y pinch-zoom}
+.chat-swipe-arrow{
+  position:fixed;z-index:10;translate:0 -50%;
+  display:grid;place-items:center;width:28px;height:28px;border-radius:50%;
+  color:var(--sys-txt);background:var(--sys-bg);opacity:0;pointer-events:none;
+}
+.chat-swipe-arrow[hidden]{display:none}
+.chat-swipe-arrow svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
