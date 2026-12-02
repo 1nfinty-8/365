@@ -61,10 +61,16 @@ shutil.copytree(ROOT / "lab", OUT / "lab", dirs_exist_ok=True)
 lab = OUT / "lab/index.html"
 lab.write_text(lab.read_text().replace("<head>", f'<head><meta http-equiv="Content-Security-Policy" content="{policy}"><script>{guard}</script>', 1))
 
+stage_a = OUT / 'stage-a'
+shutil.copytree(ROOT / 'preview/stage-a', stage_a, dirs_exist_ok=True)
+audit = stage_a / 'index.html'
+revision = os.environ.get('VERCEL_GIT_COMMIT_SHA') or 'local'
+audit.write_text(audit.read_text().replace('<head>', f'<head><meta http-equiv="Content-Security-Policy" content="{policy}"><meta name="preview-revision" content="{revision}"><script>{guard}</script>', 1))
+
 # A branch alias may hand off to the immutable deployment. No application or storage runs here.
 if host:
     from html import escape
-    links = {'home': '', 'chat': '?labPage=chat', 'viewport': '?labPage=chat&viewportAudit=1', 'secret': '?labPage=secret', 'him': '?labPage=him', 'version': '?labPage=me', 'light': '?wall=light', 'dark': '?wall=dark',
+    links = {'stage-a': 'stage-a/', 'home': '', 'chat': '?labPage=chat', 'viewport': '?labPage=chat&viewportAudit=1', 'secret': '?labPage=secret', 'him': '?labPage=him', 'version': '?labPage=me', 'light': '?wall=light', 'dark': '?wall=dark',
              'wallpaper': '?wall=sample', 'stripes-gl': '?wall=stripes&renderer=gl',
              'stripes-css': '?wall=stripes&renderer=css', 'settings': '?typeLab=1', 'more': '?labPage=more', 'type': '?lettering=1', 'days': '?labPage=days', 'solid': '?wall=solid'}
     (OUT / 'open').mkdir(exist_ok=True)

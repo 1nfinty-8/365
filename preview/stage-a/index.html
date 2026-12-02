@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>365 · 光学对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f1eb;color:#252523;font:15px/1.5 system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:16px}h1{font-size:22px;margin:0 0 12px}p{margin:10px 0}
+form{display:grid;gap:8px;margin:14px 0}label{display:flex;justify-content:space-between;gap:8px;align-items:center}
+select,input{font:inherit;max-width:64%}a{color:inherit}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+#scene{position:relative;width:100%;height:300px;overflow:hidden;background:#d5d1cb}
+#source,#output{position:absolute;inset:0;width:100%;height:100%}
+#surface{position:absolute;left:12%;top:36%;width:76%;height:30%;pointer-events:none}
+</style>
+</head>
+<body><main>
+<h1>光学对照</h1>
+<a href="../">应用与 Material Lab 生命周期对照</a>
+<form>
+<label>场景 <select id="fixture"><option value="original">原始样张</option><option value="grid">黑白网格</option><option value="window">高对比窗框</option><option value="plant">复杂植物纹理</option><option value="dawn">建筑晨光</option><option value="night">建筑月光</option><option id="custom" value="custom" disabled>本机壁纸</option></select></label>
+<label>本机壁纸 <input id="photo" type="file" accept="image/*"></label>
+<label>对照 <select id="variant"><option value="raw">原图 · 关闭玻璃</option><option value="masked">加遮罩 · 关闭玻璃</option><option value="glassRaw">原图 · 开启玻璃</option><option value="glassMask" selected>加遮罩 · 开启玻璃</option></select></label>
+<label><span>启用应用纹理衰减</span><input id="attenuation" type="checkbox"></label>
+</form>
+<div id="scene"><canvas id="source"></canvas><canvas id="output" hidden></canvas><div id="surface"></div></div>
+<p id="status" role="status"></p>
+<details><summary>参数与实测值</summary><pre id="data"></pre></details>
+<p>本机图片只在此页面解码和绘制。独立样张复用当前 shader；应用的叠层与降级请在应用预览内对照。</p>
+</main>
+<script src="../lab/optics-engine.js"></script><script src="experiment.js"></script>
+</body></html>
