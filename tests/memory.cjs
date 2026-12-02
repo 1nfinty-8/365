@@ -12,6 +12,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  });
  await page.goto('http://127.0.0.1:4173');await page.waitForFunction(()=>typeof S!=='undefined'&&S.model==='synthetic'&&DATA.chat.length);
  await page.waitForTimeout(350);
+ assert.equal(await page.evaluate(()=>new Set(Array.from({length:10000},newBatchId)).size),10000);
 
  await page.evaluate(async()=>{const timestamp=Date.now()+100000;DATA.chat=Array.from({length:45},(_,i)=>({role:'user',text:'合成读书'+i,t:timestamp}));await saveData('chat');});
  const run=async()=>{await page.evaluate(()=>{document.querySelector('#mmSum').click();document.querySelector('#sheet [data-a="0"]').click()});await page.waitForTimeout(350)};

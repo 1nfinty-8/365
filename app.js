@@ -112,10 +112,13 @@ const DATA={chat:[],moments:[],anniv:null,diary:[],capsule:[],memory:[],library:
 const LISTS=['chat','moments','diary','capsule','wish','screen','phone','calls'];
 const strip=v=>Array.isArray(v)?v.map(o=>{if(!o||typeof o!=='object')return o;const c={};for(const k in o)if(k[0]!=='_')c[k]=o[k];return c}):v;
 const knownChatRows=new WeakSet();
+function newBatchId(){
+  return Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');
+}
 function saveData(k){
   if(k==='chat')for(const row of DATA.chat){
     if(knownChatRows.has(row))continue;
-    knownChatRows.add(row);row.batchId??=uid();row.batchTracked=true;
+    knownChatRows.add(row);row.batchId??=newBatchId();row.batchTracked=true;
   }
   return DB.set(k,strip(DATA[k]));
 }
@@ -132,7 +135,7 @@ function pendingBatch(key,legacyTime,eligible){
 }
 const batchSnapshots=new WeakMap();
 function markBatch(messages,key){
-  for(const m of messages)if(!m.batchId)m.batchId=uid();
+  for(const m of messages)if(!m.batchId)m.batchId=newBatchId();
   batchSnapshots.set(messages,{cursor:JSON.stringify(DATA[key]),rows:messages.map(m=>[m.role,m.t,m.text,m.batchId])});
 }
 async function commitBatch(key,batch,changes,draining=false){
@@ -421,7 +424,11 @@ function backupPlan(d){
     if(!(Object.hasOwn(d,k)||Object.hasOwn(extra,k)))continue;
     const v=Object.hasOwn(d,k)?d[k]:extra[k];
     requireValue(Array.isArray(v)||(k==='anniv'&&v===null),k);
-    if(k==='chat')requireValue(v.every(m=>object(m)&&['user','model'].includes(m.role)&&Number.isFinite(m.t)),k);
+    if(k==='chat'){
+      const tracked=new Set();
+      requireValue(v.every(m=>object(m)&&['user','model'].includes(m.role)&&Number.isFinite(m.t)
+        &&(!m.batchTracked||(typeof m.batchId==='string'&&m.batchId&&!tracked.has(m.batchId)&&tracked.add(m.batchId)))),k);
+    }
     if(k==='identities'){
       const ids=new Set();
       requireValue(v.every(x=>object(x)&&typeof x.id==='string'&&!ids.has(x.id)&&ids.add(x.id)
@@ -436,7 +443,8 @@ function backupPlan(d){
   for(const key of ['memProgress','recapProgress']){
     if(!entries.has(key)){entries.set(key,[]);continue}
     const cursor=entries.get(key);
-    requireValue(cursor.length<=1&&cursor.every(c=>object(c)&&Number.isFinite(c.t)&&Array.isArray(c.ids)&&c.ids.every(id=>typeof id==='string')),key);
+    requireValue(cursor.length<=1&&cursor.every(c=>object(c)&&Number.isFinite(c.t)&&Array.isArray(c.ids)&&c.ids.every(id=>typeof id==='string')
+      &&(c.processedIds===undefined||Array.isArray(c.processedIds)&&c.processedIds.every(id=>typeof id==='string'))),key);
   }
   for(const [id,src] of Object.entries(d.images)){
     requireValue(/^img:[a-z0-9]+$/.test(id)&&media(src),'媒体');
