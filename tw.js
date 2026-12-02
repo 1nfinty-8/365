@@ -49,10 +49,6 @@ $('#tabbar').insertAdjacentHTML('beforebegin',`
   <div id="twBody"></div>
 </section>`);
 
-/* 「关于他」里的卡片：他的手机 → 他的推特 */
-function card(){const c=$('#himGrid [data-go="phone"]');if(c){c.dataset.go='tw';c.innerHTML='<div class="cn">他的推特</div><div class="ce">his X</div>'}}
-card();
-
 /* ---------- 刷出时间线：用秘密的模型 ---------- */
 async function gen(more){
   if(busy)return;busy=true;body();
@@ -101,7 +97,6 @@ $('#twMenu').onclick=()=>{if(open)sheet([['重新刷今天的时间线',()=>gen(
 function lock(){open=false;if($('#page-tw').classList.contains('active'))body()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)lock()});
 
-HOOKS.ready.push(card);
 HOOKS.page.push(n=>{document.body.classList.toggle('twb',n==='tw');
   if(n==='tw'){open=false;body();$('#twBody').scrollTop=0}else open=false});
 })();

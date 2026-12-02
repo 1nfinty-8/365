@@ -43,7 +43,6 @@ function pip(x,y,p){let c=false;for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){co
 
 document.head.insertAdjacentHTML('beforeend',`<style>
 :root{--fen:"Cormorant Garamond",var(--en);--fsc:"Pinyon Script","Snell Roundhand",cursive}
-#himGrid .hm-trip{grid-column:1/-1;min-height:clamp(110px,15vh,150px)}
 .tp-hero{padding:20px 22px 16px;margin-bottom:14px;text-align:center}
 .tp-lb{font-size:12px;color:var(--sub);letter-spacing:3px}
 .tp-city{font-family:var(--ti);font-size:30px;letter-spacing:4px;margin-top:4px}
@@ -192,18 +191,12 @@ html.dk .tv-coin{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,
 
 $('#tabbar').insertAdjacentHTML('beforebegin',`
 <section class="page" id="page-trip"><div class="wrap">
-  <div class="head"><button class="iconbtn glass" data-go="him" aria-label="返回">${BACK}</button><h2>他的足迹</h2><em>footprints</em><span class="sp"></span><button class="iconbtn glass" id="tpMenu" style="letter-spacing:1px">···</button></div>
+  <div class="head"><button class="iconbtn glass" data-go="him" aria-label="返回">${BACK}</button><h2>足迹</h2><em>footprints</em><span class="sp"></span><button class="iconbtn glass" id="tpMenu" style="letter-spacing:1px">···</button></div>
   <div id="tpBody"></div>
 </div></section>`);
 $('#app').insertAdjacentHTML('beforeend',`
 <div class="modal" id="tpTrip"><div class="tv-sheet tg" id="tpSheet"></div></div>
 <div class="modal" id="tpCoin"><div class="tp-cbox tg" id="tpCBox"></div></div>`);
-
-/* 「关于他」里加一张卡 */
-function card(){if($('#himGrid [data-go="trip"]'))return;const g=$('#himGrid');if(!g)return;const d=g.querySelector('.hm-day');
-  const h='<button class="card glass hm-trip" data-go="trip"><div class="cn">他的足迹</div><div class="ce">footprints</div><div class="hm-now" id="tpNow"></div></button>';
-  if(d)d.insertAdjacentHTML('afterend',h);else g.insertAdjacentHTML('afterbegin',h)}
-card();
 
 /* ---------- 位置 ---------- */
 function her(){try{const l=JSON.parse(localStorage.getItem('365-loc'));if(l&&l.lat!=null)return l}catch(e){}return S.wxCity||null}
@@ -299,8 +292,7 @@ function drawMap(){const cv=$('#tpMap');if(!cv)return;const W=cv.clientWidth;if(
   const hm=home(),h=her(),w=where();
   if(hm)L.push([hm.lat,hm.lon,'home']);if(h)L.push([h.lat,h.lon,'her']);if(w.lat!=null)L.push([w.lat,w.lon,'now']);
   $('#tpPins').innerHTML=L.map(([a,b,c])=>{const[x,y]=P(a,b);return `<i class="tp-pin ${c}" style="left:${x}px;top:${y}px"></i>`}).join('')}
-function renderNow(){const el=$('#tpNow');if(!el)return;const w=where(),d=km(w,her());
-  el.textContent=(w.home?'在家 · ':'在')+w.city+(d!=null&&d>=30?` · 离你 ${fk(d)} km`:'')}
+function renderNow(){const trip=active();$('#tpNow').textContent=(trip&&stopNow(trip)?.city)||'365 · 在家'}
 function renderAll(){renderNow();render()}
 
 /* ---------- 打开一趟行程：登机牌 + 明信片（只显示到过的城市） ---------- */
@@ -374,8 +366,8 @@ HOOKS.persona.push(()=>{const t=active();
   const s=stopNow(t);
   return `【你现在在外面】你这趟「${t.title}」${t.why?'：'+t.why:''}。今天是第 ${dayOf(t)+1} 天，一共 ${t.days} 天，你现在在${s.city}${t.country?'（'+t.country+'）':''}。${s.spots?.length?'你在这里喜欢的地方：'+s.spots.map(x=>x.name).join('、')+'。':''}你的一天、和她聊天都要和这趟行程对得上（时差、天气、在做什么），但不用每句都提。`});
 
-HOOKS.ready.push(()=>{if(!Array.isArray(DATA.trips))DATA.trips=[];if(!Array.isArray(DATA.coins))DATA.coins=[];card();geoHome();renderNow();setTimeout(tick,6000)});
-HOOKS.page.push(n=>{page=n;if(n==='trip'){render();tick()}if(n==='him'){card();renderNow();tick()}});
+HOOKS.ready.push(()=>{if(!Array.isArray(DATA.trips))DATA.trips=[];if(!Array.isArray(DATA.coins))DATA.coins=[];geoHome();renderNow();setTimeout(tick,6000)});
+HOOKS.page.push(n=>{page=n;if(n==='trip'){render();tick()}if(n==='him'){renderNow();tick()}});
 setInterval(()=>{if(!document.hidden)tick()},30*60000);
 window.addEventListener('resize',()=>{if(page==='trip')drawMap()});
 })();

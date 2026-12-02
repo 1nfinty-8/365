@@ -23,13 +23,26 @@ function sorted(L){L=arr(L);return L.map((x,i)=>({...x,prev:isPrev(x,i,L)}))
 
 document.head.insertAdjacentHTML('beforeend',`<style>
 #phGrid [data-app="memo"]{display:none!important}
-#himGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
-#himGrid > .card:not(.hm-prof){grid-column:auto;min-height:88px;padding:10px 8px}
-#himGrid .hm-now{margin-top:4px;overflow-wrap:anywhere}
-.hm-now{margin-top:10px;font-size:12.5px;color:var(--accent-t);letter-spacing:2px;font-family:var(--ti)}
+#himGrid{display:flex;flex-direction:column;gap:18px}
+#himGrid .hm-prof{margin-bottom:2px}
+#himGrid .hm-day{display:block;min-height:0;padding:16px 18px;text-align:left}
+#himGrid .hm-day time{font-variant-numeric:tabular-nums;color:var(--sub)}
+#himGrid .hm-line{display:flex;align-items:baseline;justify-content:space-between;gap:14px}
+#himGrid .hm-title{font-size:17px;letter-spacing:.1em}
+#himGrid .hm-detail{color:var(--sub);font-size:13px;overflow-wrap:anywhere}
+#himGrid .hm-day .hm-detail{display:block;margin-top:4px}
+#himGrid .hm-trip{width:100%;min-height:52px;padding:4px 2px;text-align:left}
+#himGrid .hm-trip .hm-detail{text-align:right}
+#himGrid .hm-pair{display:flex;flex-wrap:wrap;gap:8px}
+#himGrid .hm-pair .card{min-height:44px;padding:8px 16px}
+#himGrid .hm-list{border-block-end:1px solid var(--line)}
+#himGrid .hm-list button{width:100%;min-height:48px;padding:9px 2px;text-align:left;border-block-start:1px solid var(--line)}
+#himGrid .hm-list .hm-detail{text-align:right}
+#himGrid :is(.hm-day,.hm-pair .card){box-shadow:none;backdrop-filter:none}
+html[data-surface-tone=dark] #page-him{--ink:#f2ece6;--sub:#d2c8c4;--line:#e8dcd82b;color:var(--ink)}
 .hd-hero{position:relative;padding:20px 20px 14px;margin-bottom:12px}
 .hd-date{display:flex;align-items:baseline;gap:10px}
-.hd-date b{font-family:var(--num);font-style:italic;font-weight:300;font-size:60px;line-height:1;letter-spacing:-2px}
+.hd-date b{font-size:16px;font-weight:500;font-variant-numeric:tabular-nums}
 .hd-date span{font-size:13px;color:var(--sub);letter-spacing:2px}
 .hd-mood{position:absolute;top:22px;right:20px;font-size:13px;letter-spacing:3px;padding:4px 12px;border-radius:99px;border:1px solid var(--accent);color:var(--accent-t)}
 .hd-sum{font-family:var(--ti);font-size:15px;line-height:1.8;margin-top:12px;letter-spacing:1px;color:#5b4950}
@@ -100,26 +113,36 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 $('#tabbar').insertAdjacentHTML('beforebegin',`
 <section class="page" id="page-him"><div class="wrap">
   <div class="head"><button class="iconbtn glass" data-go="home" aria-label="返回">${BACK}</button><h2 lang="en">About him.</h2></div>
-  <div class="grid" id="himGrid">
-    <button class="card glass hm-day" data-go="hday"><div class="cn">他的一天</div><div class="ce">his day</div><div class="hm-now" id="hmNow"></div></button>
-    <button class="card glass" data-go="phone"><div class="cn">他的手机</div><div class="ce">his phone</div></button>
-    <button class="card glass" data-go="hmemo"><div class="cn">他的备忘录</div><div class="ce">his notes</div></button>
+  <div id="himGrid">
+    <button class="card glass hm-day" data-go="hday"><span class="hm-line"><span class="hm-title">一日</span><time id="hmTime" hidden></time></span><span class="hm-detail" id="hmNow"></span></button>
+    <button class="hm-line hm-trip" data-go="trip"><span class="hm-title">足迹</span><span class="hm-detail" id="tpNow">365 · 在家</span></button>
+    <div class="hm-pair">
+      <button class="card glass" data-go="cards">记忆</button>
+      <button class="card glass" data-go="hmemo">手记</button>
+    </div>
+    <div class="hm-list">
+      <button class="hm-line" data-go="disc"><span class="hm-title">声音</span><span class="hm-detail" id="dcNow"></span></button>
+      <button class="hm-line" data-go="gift"><span class="hm-title">礼物</span><span class="hm-detail" id="gfNow"></span></button>
+      <button class="hm-line" data-go="tw" lang="en"><span class="hm-title">X</span></button>
+    </div>
   </div>
 </div></section>
 <section class="page" id="page-hday"><div class="wrap">
-  <div class="head"><button class="iconbtn glass" data-go="him" aria-label="返回">${BACK}</button><h2>他的一天</h2><em>his day</em><span class="sp"></span><button class="iconbtn glass" id="hdMore" style="letter-spacing:1px">···</button></div>
+  <div class="head"><button class="iconbtn glass" data-go="him" aria-label="返回">${BACK}</button><h2>一日</h2><em>his day</em><span class="sp"></span><button class="iconbtn glass" id="hdMore" style="letter-spacing:1px">···</button></div>
   <div id="hdBody"></div>
 </div></section>
 <section class="page" id="page-hmemo"><div class="wrap">
-  <div class="head"><button class="iconbtn glass" id="hnBack" aria-label="返回">${BACK}</button><h2>他的备忘录</h2><em id="hnSub">notes</em><span class="sp"></span><button class="pill ghost" id="hnMore">再翻一页</button></div>
+  <div class="head"><button class="iconbtn glass" id="hnBack" aria-label="返回">${BACK}</button><h2>手记</h2><em id="hnSub">notes</em><span class="sp"></span><button class="pill ghost" id="hnMore">再翻一页</button></div>
   <div id="hnList"></div>
 </div></section>`);
 
 /* ---------- 他的一天 ---------- */
 const days=()=>[...DATA.hday].sort((a,b)=>a.date.localeCompare(b.date));
-function renderNow(){const el=$('#hmNow');if(!el)return;
+function renderNow(){const el=$('#hmNow'),time=$('#hmTime');
   const r=DATA.hday.find(x=>x.date===T()),x=r&&sorted(r.items).at(-1);
-  el.textContent=dayBusy?'正在回想…':x?`${x.time} · ${x.title}`:'今天还没偷看'}
+  time.hidden=!x;
+  time.textContent=x?.time||'';
+  el.textContent=dayBusy?'正在回想…':x?.title||'暂无今日记录'}
 function tcell(x){
   return `<div class="hd-t">${esc(x.time)}${x.prev?'<small>昨晚</small>':''}${x.local?`<small>当地 ${esc(x.local)}</small>${x.ld&&x.ld!=='当天'?`<small>${esc(x.ld)}</small>`:''}`:''}</div>`}
 function renderDay(){
@@ -130,7 +153,7 @@ function renderDay(){
   const d=parseDate(r.date),items=sorted(r.items),isT=r.date===T(),tz=items.some(x=>x.local);
   const stale=isT&&!dayBusy&&mins(hm(new Date()))-mins(r.upto)>=60;
   b.innerHTML=`<div class="hd-hero glass">
-      <div class="hd-date"><b>${pad(d.getDate())}</b><span>${d.getMonth()+1}月 · 星期${WK(d)}${isT?' · 今天':''}</span></div>
+      <div class="hd-date"><b>${d.getMonth()+1}月${d.getDate()}日</b><span>星期${WK(d)}${isT?' · 今天':''}</span></div>
       ${r.mood?`<div class="hd-mood">${esc(r.mood)}</div>`:''}
       ${r.summary?`<p class="hd-sum">${esc(r.summary)}</p>`:''}
       <div class="hd-pg"><button data-dv="-1"${di>0?'':' disabled'}>‹ 前一天</button><button data-dv="1"${di<L.length-1?'':' disabled'}>后一天 ›</button></div>

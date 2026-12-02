@@ -56,7 +56,6 @@ window.INF={count:()=>DATA.frag.length,busy:()=>busy,pick:()=>pick(),list:()=>sh
 ['https://fonts.googleapis.com','https://fonts.loli.net'].forEach(h=>document.head.insertAdjacentHTML('beforeend',
   `<link rel="stylesheet" href="${h}/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap">`));
 document.head.insertAdjacentHTML('beforeend',`<style>
-#himGrid .hm-frag{grid-column:1/-1;min-height:clamp(110px,15vh,150px)}
 #page-cards{padding:0;overflow:hidden;--fen:"Cormorant Garamond",var(--en)}
 body.ifb #tabbar{display:none}
 #ifFrame{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent}
@@ -299,7 +298,7 @@ ${VOICE}
     const j=parse(raw);if(!j.story||!j.title)throw new SyntaxError('empty');
     Object.assign(f,{era:ERAS.includes(j.era)?j.era:era,year:j.year,age:(j.age>0&&j.age<120)?j.age:'',
       place:j.place.slice(0,10),title:j.title.slice(0,16),story:j.story,sum:j.sum.slice(0,40)});
-    const waited=vc===f;delete f._wait;DATA.frag.push(f);await save();card();
+    const waited=vc===f;delete f._wait;DATA.frag.push(f);await save();
     if(page==='cards'){
       if(waited){const w=Math.max(0,f._t0+2000-Date.now());
         setTimeout(()=>{if(vc!==f)return;$$('.mf-wait,.mf-hint').forEach(x=>{x.style.animation='none';x.style.opacity=0});surface();
@@ -362,7 +361,7 @@ VIEW().addEventListener('click',e=>{const f=vc;
   if(e.target.closest('[data-va]')){ansC=f;$('#ifACard').textContent=f.title;$('#ifAText').value='';openModal('ifAns');return}
   if(e.target.closest('[data-vm]'))sheet([
     ['复制这段',()=>navigator.clipboard?.writeText(`${f.title}\n\n${f.story}`).then(()=>toast('已复制'))],
-    ['删除这段记忆',async()=>{if(!confirm('删除这段记忆？他也会忘掉这件事。'))return;DATA.frag=DATA.frag.filter(x=>x!==f);await save();closeView();fire();card()}]])});
+    ['删除这段记忆',async()=>{if(!confirm('删除这段记忆？他也会忘掉这件事。'))return;DATA.frag=DATA.frag.filter(x=>x!==f);await save();closeView();fire()}]])});
 $('#ifASave').onclick=async()=>{const f=ansC,v=$('#ifAText').value.trim();if(!f)return;if(!v)return toast('写点什么吧');
   (f.thread=f.thread||[]).push({who:'me',text:v,t:Date.now()});await save();closeModal('ifAns');if(vc===f)vRender('full',true);respond(f)};
 
@@ -374,13 +373,8 @@ $('#ifMenu').onclick=()=>sheet([
   [`想听哪一段：${S.fragEra||'随便'}`,()=>sheet([['随便',()=>{S.fragEra='';saveSettings();toast('随他想起什么')}],
     ...ERAS.map(x=>[x,()=>{S.fragEra=x;saveSettings();toast(`下一张讲${x}的事`)}])])],
   ['全部清空',async()=>{if(!DATA.frag.length)return toast('本来就是空的');if(!confirm('清空所有记忆？他也会全部忘掉。'))return;
-    DATA.frag=[];await save();fire();card();toast('清空了')}]]);
+    DATA.frag=[];await save();fire();toast('清空了')}]]);
 
-/* ---------- 「关于他」里的卡片 ---------- */
-function card(){const g=$('#himGrid');if(!g)return;let c=$('#himGrid [data-go="cards"]');
-  if(!c){g.insertAdjacentHTML('beforeend','<button class="card glass hm-frag" data-go="cards"><div class="cn">他的记忆</div><div class="ce">memories</div><div class="hm-now" id="mfNow"></div></button>');c=$('#himGrid [data-go="cards"]')}
-  const t=$('#himGrid [data-go="trip"]');if(t&&t.nextElementSibling!==c)t.after(c);
-  const n=$('#mfNow'),L=DATA.frag.at(-1);if(n)n.textContent=L?`${DATA.frag.length} 段 · ${L.title}`:'抽一张，听他讲一段过去'}
 $$('#moreGrid [data-go="infinity"]').forEach(x=>x.remove());
 
 /* ---------- 收进他的记忆：想起过的事，他一直记得 ---------- */
@@ -388,9 +382,8 @@ HOOKS.persona.push(()=>{const L=DATA.frag.filter(f=>f.title);if(!L.length)return
   return '【你自己的往事】这些是你的过去，她都看过。要一直记得，细节不能说错，可以在聊天里自然地提起：\n'
     +L.slice(-30).map(f=>`- ${f.era||''}${f.year?'，'+f.year:''}${f.age?'，'+f.age+'岁':''}${f.place?'，'+f.place:''}：${f.title}——${f.sum||String(f.story).slice(0,40)}`).join('\n')});
 
-HOOKS.ready.push(()=>{if(!Array.isArray(DATA.frag))DATA.frag=[];card()});
+HOOKS.ready.push(()=>{if(!Array.isArray(DATA.frag))DATA.frag=[]});
 HOOKS.page.push(n=>{page=n;document.body.classList.toggle('ifb',n==='cards');
-  if(n==='him')setTimeout(card,0);
   if(n==='cards'){const f=$('#ifFrame');if(!f.hasAttribute('src'))f.src='infinity.html';else fire()}
   else closeView()});
 })();

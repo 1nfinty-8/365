@@ -38,7 +38,6 @@ const A=new Audio();A.preload='auto';
   document.head.insertAdjacentHTML('beforeend',`<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/${f}">`));
 document.head.insertAdjacentHTML('beforeend',`<style>
 body.dcp #tabbar{display:none}
-#himGrid .hm-disc{grid-column:1/-1;min-height:clamp(110px,15vh,150px)}
 .dc-stage{--S:min(58vw,270px);position:relative;width:calc(var(--S)*1.5);height:calc(var(--S) + 40px);margin:34px auto 0;touch-action:none;-webkit-user-select:none;user-select:none}
 .dc-shadow{position:absolute;left:2%;right:0;top:calc(var(--S) + 8px);height:26px;border-radius:50%;background:radial-gradient(closest-side,rgba(50,60,80,.22),transparent);filter:blur(5px)}
 .dc-case,.dc-front{position:absolute;left:0;top:0;width:var(--S);height:var(--S);border-radius:6px}
@@ -120,7 +119,7 @@ body.dcp #toast{z-index:10000!important}
 </style>`);
 $('#tabbar').insertAdjacentHTML('beforebegin',`
 <section class="page" id="page-disc"><div class="wrap">
-  <div class="head"><button class="iconbtn glass" data-go="him" aria-label="返回">${BACK}</button><h2>他想说的</h2><em>voices</em><span class="sp"></span><button class="pill" id="dcAdd">＋ 录一张</button></div>
+  <div class="head"><button class="iconbtn glass" data-go="him" aria-label="返回">${BACK}</button><h2>声音</h2><em>voices</em><span class="sp"></span><button class="pill" id="dcAdd">＋ 录一张</button></div>
   <div class="sub-line">他录给你的声音，都收在这里。</div>
   <div class="dc-stage" id="dcStage"><div class="dc-shadow"></div>
     <div class="dc-case"><i class="dc-clip t"></i><i class="dc-clip b"></i></div>
@@ -489,9 +488,7 @@ $('#dcpM').onclick=()=>{const d=pd;if(!d)return;sheet([
     await save();IMG.del([id]);cur=Math.min(cur,Math.max(0,DATA.disc.length-1));redraw();if(page==='discs')grid();card()}]])};
 
 /* ---------- 「关于他」里的入口 ---------- */
-function card(){const g=$('#himGrid');if(!g)return;let c=$('#himGrid [data-go="disc"]');
-  if(!c){g.insertAdjacentHTML('beforeend','<button class="card glass hm-disc" data-go="disc"><div class="cn">他想说的</div><div class="ce">voices</div><div class="hm-now" id="dcNow"></div></button>');c=$('#himGrid [data-go="disc"]')}
-  const a=$('#himGrid [data-go="cards"]')||$('#himGrid [data-go="trip"]');if(a&&a.nextElementSibling!==c)a.after(c);
+function card(){
   const L=DATA.disc.filter(d=>!d._wait),n=$('#dcNow');if(n)n.textContent=L.length?`${L.length} 张 · ${L.at(-1).title}`:'他录给你的声音'}
 
 /* ---------- 他记得自己录过什么 ---------- */

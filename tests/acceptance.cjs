@@ -28,7 +28,7 @@ const {chromium}=require('playwright');
    if(n==='him'){
     await p.waitForFunction(()=>DATA.hday.some(d=>d.items?.length));
     assert.equal(await p.locator('#himGrid > button').first().getAttribute('data-go'),'identity');
-    await font('#himGrid .hm-prof .cn',/Serif|Song/i);await shots('about-him');await bottom('him','#himGrid button:last-child');
+    await font('#himGrid .hm-prof .cn',/Serif|Song/i);await shots('about-him');await bottom('him','#himGrid [data-go=tw]');
    }
    if(n==='more')await shots('more');
    await home.click();await p.locator('#page-home.active #dayNum').waitFor();

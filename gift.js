@@ -12,7 +12,6 @@ const save=()=>saveData('gifts');
 let busy=false,cur=null;
 
 document.head.insertAdjacentHTML('beforeend',`<style>
-#himGrid .hm-gift{grid-column:1/-1;min-height:clamp(96px,13vh,130px)}
 .gf-it{display:block;width:100%;text-align:left;padding:16px 18px;margin-bottom:12px}
 .gf-tt{display:flex;align-items:center;gap:8px}
 .gf-tt b{font-weight:500;font-size:16px;letter-spacing:2px}
@@ -71,16 +70,14 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 
 $('#tabbar').insertAdjacentHTML('beforebegin',`
 <section class="page" id="page-gift"><div class="wrap">
-  <div class="head"><button class="iconbtn glass" data-go="him" aria-label="返回">${BACK}</button><h2>他送的礼物</h2><em>gifts</em><span class="sp"></span><button class="iconbtn glass" id="gfMenu" style="letter-spacing:1px">···</button></div>
+  <div class="head"><button class="iconbtn glass" data-go="him" aria-label="返回">${BACK}</button><h2>礼物</h2><em>gifts</em><span class="sp"></span><button class="iconbtn glass" id="gfMenu" style="letter-spacing:1px">···</button></div>
   <div class="sub-line">他会在一些日子，给你寄一个盒子。</div>
   <div id="gfList"></div>
 </div></section>`);
 $('#app').insertAdjacentHTML('beforeend',`<div id="gfView"><div class="gv-top"><button class="iconbtn" id="gvBack" aria-label="返回">${BACK}</button><b id="gvT"></b><button class="iconbtn" id="gvMenu" style="letter-spacing:1px">···</button></div><div id="gvBody"></div></div>`);
 
 /* ---------- 「关于他」里的卡片、列表 ---------- */
-function card(){const g=$('#himGrid');if(!g)return;let c=g.querySelector('[data-go="gift"]');
-  if(!c){const a=g.querySelector('[data-go="trip"]'),h='<button class="card glass hm-gift" data-go="gift"><div class="cn">他送的礼物</div><div class="ce">gifts</div><div class="hm-now" id="gfNow"></div></button>';
-    if(a)a.insertAdjacentHTML('afterend',h);else g.insertAdjacentHTML('beforeend',h)}
+function card(){
   const n=DATA.gifts.length,u=DATA.gifts.filter(x=>!x.opened).length;
   $('#gfNow').textContent=busy?`${S.hisName}在打包…`:u?`有 ${u} 个还没拆`:n?`收到过 ${n} 个`:'还没有收到'}
 function list(){const el=$('#gfList');if(!el)return;const L=[...DATA.gifts].sort((a,b)=>b.t-a.t);
