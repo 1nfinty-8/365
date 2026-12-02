@@ -32,7 +32,7 @@ async function contextReply(system,msgs,context={}){
       if(!confirm('全文包含图片，其 Token 数取决于模型。按当前模型容量尝试发送全部原文与图片？'))throw Error('已取消全文发送');
     }
   }
-  const diagnostic={scene:'chat',mode:S.contextMode||'fixed',retrievedIds:[...(context.hits||[])],
+  const diagnostic={scene:'chat',mode:S.contextMode||'fixed',sources:context.sources||[],retrievedIds:[...(context.hits||[])],
     includedMessages:msgs.length,omittedMessages:Math.max(0,DATA.chat.length-msgs.length),tools:tool?['查原文']:[]};
   const out=await request(system+rule,msgs,{diagnostic});
   const match=tool&&/^\[查原文[:：]([^\]\n]{1,100})\]$/.exec(out.trim());
@@ -44,6 +44,11 @@ function contextModelKey(){return JSON.stringify([S.provider,S.model])}
 // Conservative UTF-8 text allowance, applied at dispatch, including web and
 // second-round history instructions. It is never presented as provider usage.
 function budgetMessages(system,rows,diagnostic){
+  if(diagnostic?.mode==='full'){
+    const capacity=S.contextLimits?.[contextModelKey()]||0;
+    if(new TextEncoder().encode(system+JSON.stringify(rows)).length+1024>capacity)
+      throw Error('全文请求含附加指令后超过配置容量，请调整容量或切换模式。');
+  }
   if(diagnostic?.mode!=='smart')return rows;
   const limit=S.contextLimits?.[contextModelKey()]||8192,encoder=new TextEncoder();
   const cost=value=>encoder.encode(value).length;
@@ -55,8 +60,7 @@ function budgetMessages(system,rows,diagnostic){
     remaining-=size;first--;
   }
   if(remaining<0||(first===rows.length&&rows.length))throw Error('智能上下文预算不足以容纳系统设定和最新消息，请调整模型输入容量。');
-  const selected=rows.slice(first);
-  return selected;
+  return rows.slice(first);
 }
 let inspectLatest=null;
 function startInspection(model,system,list,privateRequest,diagnostic){
@@ -67,7 +71,7 @@ function startInspection(model,system,list,privateRequest,diagnostic){
     s=s.replace(/((?:api[ _-]?key|authorization|bark[ _-]?token|access[ _-]?token)\s*[:=：]\s*)[^\s,，;；]+/gi,'$1[已隐藏]');
     return s.replace(/Bearer\s+[^\s]+|(?:sk-|tvly-)[A-Za-z0-9_-]+|https?:\/\/api\.day\.app\/[^\s/]+/gi,'[已隐藏]');
   };
-  const entry={context:diagnostic||{scene:'独立场景'},model:scrub(model),system:scrub(system),messages:list.map(m=>({role:m.role,text:scrub(m.text),images:m.images?.length||0})),usage:null};
+  const entry={context:diagnostic||{scene:'独立场景'},model:scrub(model),system:scrub(system),messages:list.map(m=>({role:m.role,text:scrub(m.text),images:m.imageCount??m.images?.length??0})),usage:null};
   // Group the actual serialized instructions by their existing section headings.
   // No prompt builder or recall hook runs during inspection.
   entry.sections=[];let section;

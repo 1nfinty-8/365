@@ -44,6 +44,12 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict'),pat
     return [fixed,smart,full,blocked,normal.context.includedMessages,normal.system,inspectLatest];
   });
   assert.deepEqual(results,[4,5,8,true,8,'[已隐藏]',null]);
+  const sources=await page.evaluate(async()=>{
+    S.contextMode='fixed';const context={scene:'chat',sources:[],hits:[]};
+    const system=chatSystem(context);await contextReply(system,contextRows(),context);
+    return inspectLatest.context.sources.map(x=>x.source);
+  });
+  assert(sources.includes('settings.persona'));assert(sources.includes('profile.js'));
   const budget=await page.evaluate(async()=>{
     S.contextMode='smart';S.contextLimits={[contextModelKey()]:1400};
     const rows=[{role:'user',t:1,text:'a'.repeat(500)},{role:'model',t:2,text:'中段'},{role:'user',t:3,text:'最新'}];

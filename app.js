@@ -14,7 +14,15 @@ const daysBetween=(a,b)=>Math.round((b-a)/864e5);
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2800)}
 
 /* 各功能文件往这里登记自己 */
-const HOOKS={ready:[],page:[],refresh:[],context:[],persona:[]};
+const promptModules=new WeakMap();
+class PromptHooks extends Array{
+  push(...hooks){
+    const script=document.currentScript?.src;
+    if(script)for(const hook of hooks)promptModules.set(hook,new URL(script).pathname.split('/').pop());
+    return super.push(...hooks);
+  }
+}
+const HOOKS={ready:[],page:[],refresh:[],context:new PromptHooks(),persona:new PromptHooks()};
 
 /* ---------- 存储 ---------- */
 const DB={db:null,
@@ -216,7 +224,8 @@ async function callAI(system,msgs,opt){
       const contents=list.map(m=>{const parts=(m.images||[]).map(d=>({inlineData:{mimeType:d.slice(5,d.indexOf(';')),data:d.split(',')[1]}}));
         if(m.text)parts.push({text:m.text});if(!parts.length)parts.push({text:'…'});return {role:m.role,parts}});
       const cats=['HARM_CATEGORY_HARASSMENT','HARM_CATEGORY_HATE_SPEECH','HARM_CATEGORY_SEXUALLY_EXPLICIT','HARM_CATEGORY_DANGEROUS_CONTENT'];
-      const inspected=startInspection(c.model,system,list,opt?.sx||opt?.private,diagnostic);
+      const wire=contents.map(m=>({role:m.role,text:m.parts.map(p=>p.text||'').join(''),imageCount:m.parts.filter(p=>p.inlineData).length}));
+      const inspected=startInspection(c.model,system,wire,opt?.sx||opt?.private,diagnostic);
       r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(c.model)}:generateContent?key=${encodeURIComponent(c.apiKey)}`,{
         method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,generationConfig:{temperature:1},safetySettings:cats.map(x=>({category:x,threshold:'BLOCK_NONE'}))})});
@@ -243,12 +252,14 @@ const sxAI=(system,msgs)=>callAI(system,typeof msgs==='string'?[{role:'user',tex
 function personaText(context={scene:"other"}){
   const reviewed=DATA.identities?.some(v=>v.active);
   let s=reviewed?'【原有人格、关系与虚拟世界资料】其中的生活设定用于角色叙事；以用户启用的 Identity 描述现实身份。\n'+S.persona:S.persona;
-  for(const f of HOOKS.persona){try{const x=f(context);if(x)s+='\n\n'+x}catch(e){}}
+  context.sources?.push({source:'settings.persona',end:s.length});
+  for(const f of HOOKS.persona){try{const x=f(context);if(x){s+='\n\n'+x;context.sources?.push({source:promptModules.get(f)||'persona hook',end:s.length})}}catch(e){}}
   return s}
 function chatSystem(context){
   let s=personaText(context)+'\n\n'+nowLine();
   if(S.split)s+='\n【格式】像用手机发消息一样，一次可以发几条，每条单独一行。';
-  for(const f of HOOKS.context){try{const x=f();if(x)s+='\n'+x}catch(e){}}
+  context?.sources?.push({source:'app.js · 时间与消息格式',end:s.length});
+  for(const f of HOOKS.context){try{const x=f();if(x){s+='\n'+x;context?.sources?.push({source:promptModules.get(f)||'context hook',end:s.length})}}catch(e){}}
   return s}
 function sceneSystem(scene,scope='other'){return personaText({scene:scope})+'\n\n'+nowLine()+'\n【场景】'+scene}
 /* 秘密里的场景：会加上秘密设定 */

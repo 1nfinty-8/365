@@ -142,7 +142,7 @@ async function reply(){
     DATA.chat.forEach(m=>{if(m.role==='user'&&m.status==='sent'){m.status='read';m.readAt=now;ch=true}});
     if(ch)save();
     setTyping(true);
-    const context={scene:"chat",hits:[]};
+    const context={scene:"chat",hits:[],sources:[]};
     const out=await contextReply(chatSystem(context)+QRULE,ctxMsgs(),context);
     const parts=(S.split?out.split(/\n+/):[out]).map(s=>s.trim()).filter(Boolean).map(parseQ).filter(p=>p.text);
     for(let i=0;i<parts.length;i++){
