@@ -20,7 +20,7 @@ function wallpaperPipeline(gl,fragment){
     texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
     for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
     for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);
-    return {program,texture,dispose};
+    return {program,texture,buffer,pos,dispose};
   }catch(e){dispose();throw e}
 }
 
@@ -75,8 +75,8 @@ void main(){
 }`;
 
 // The scene owns the visible wallpaper and texture. Every surface uses its screen-space rect.
-function createOptics(target,{wall,surfaces,active,onMode,fragment=opticalFragment,extension,scrollAffectsSurfaces,needsFrame,fixedRect}){
-  let gl,pipeline,u={},dirty=true,disposed=false,raf=0,visible=true,wanted=true;
+function createOptics(target,{wall,surfaces,active,onMode,fragment=opticalFragment,extension,scrollAffectsSurfaces,needsFrame,fixedRect,beforeFrame,batchActive}){
+  let gl,pipeline,batch,u={},dirty=true,disposed=false,raf=0,visible=true,wanted=true;
   let until=0,lastMode='',failure='';
   const cleanups=[];
   function listen(obj,event,fn,opts){obj?.addEventListener(event,fn,opts);cleanups.push(()=>obj?.removeEventListener(event,fn,opts))}
@@ -88,18 +88,22 @@ function createOptics(target,{wall,surfaces,active,onMode,fragment=opticalFragme
     gl=target.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:true,powerPreference:'low-power'});
     if(!gl)throw Error('WebGL 不可用');
     pipeline=wallpaperPipeline(gl,fragment);
+    if(batchActive&&fragment===opticalFragment&&!extension){
+      try{batch=createOpticsBatch(gl,fragment)}catch{batch=null}
+    }
     for(const key of ['size','origin','scene','radius','bend','gloss','wave','phase','edgeWidth','tint','blur','opacity','fill','thickness','angle','dispersion','shade'])u[key]=gl.getUniformLocation(pipeline.program,key);
     extension?.init(gl,pipeline.program);
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   }
   function frame(now=performance.now()){
     raf=0;if(disposed||document.hidden||!visible||!active()){target.hidden=true;return}
+    beforeFrame?.(now);
     const source=wall.source;
     if(dirty)wall.paint();
-    if(!wanted||failure){dirty=false;mode(failure&&wanted?'CSS · '+failure:'CSS');return}
+    if(!wanted||failure){dirty=false;mode(failure&&wanted?'CSS · '+failure:'CSS');if(needsFrame?.())request();return}
     try{
       if(!pipeline)init();
-      if(gl.isContextLost()){mode('CSS · 上下文丢失');return}
+      if(gl.isContextLost()){mode('CSS · 上下文丢失');if(needsFrame?.())request();return}
       mode('WebGL');target.hidden=false;
       const screen=fixedRect?.(target)||target.getBoundingClientRect(),bg=fixedRect?.(source)||source.getBoundingClientRect();
       const ratio=Math.min(2,devicePixelRatio),w=Math.round(screen.width*ratio),h=Math.round(screen.height*ratio);
@@ -108,8 +112,15 @@ function createOptics(target,{wall,surfaces,active,onMode,fragment=opticalFragme
       if(dirty){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);dirty=false}
       gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(u.scene,bg.width,bg.height);
+      const entries=surfaces();
+      let start=0;
+      if(batch&&batchActive()){
+        const projection=entries.findIndex(item=>item.projection);
+        start=projection<0?entries.length:projection;
+        batch.draw(entries.slice(0,start),screen,bg,ratio,w,h,pipeline);
+      }
       let lastMaterial=null,lastGain;
-      for(const {node,rect:geometry,gain,material,projection,sampleOrigin,opticalStudy,clipRight} of surfaces()){
+      for(const {node,rect:geometry,gain,material,projection,sampleOrigin,opticalStudy,clipRight} of entries.slice(start)){
         const rect=geometry||node.getBoundingClientRect();if(!rect.width||!rect.height)continue;
         const x=rect.left-screen.left,y=screen.bottom-rect.bottom;
         const clipWidth=clipRight===undefined?w:Math.min(w,Math.max(0,Math.round((clipRight-screen.left)*ratio)));
@@ -143,7 +154,7 @@ function createOptics(target,{wall,surfaces,active,onMode,fragment=opticalFragme
         }
       }
       if(now<until||needsFrame?.())request();
-    }catch(e){failure=e.message||'初始化失败';mode('CSS · '+failure)}
+    }catch(e){failure=e.message||'初始化失败';mode('CSS · '+failure);if(needsFrame?.())request()}
   }
   function request(){if(!raf&&!disposed&&!document.hidden&&visible&&active())raf=requestAnimationFrame(frame)}
   function refresh(){dirty=true;request()}
@@ -154,9 +165,9 @@ function createOptics(target,{wall,surfaces,active,onMode,fragment=opticalFragme
   listen(window.visualViewport,'resize',refresh);listen(window.visualViewport,'scroll',request);
   listen(document,'visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0}else refresh()});
   listen(target,'webglcontextlost',e=>{e.preventDefault();failure='上下文丢失';mode('CSS · '+failure)});
-  listen(target,'webglcontextrestored',()=>{failure='';pipeline=null;refresh()});
+  listen(target,'webglcontextrestored',()=>{failure='';pipeline=batch=null;refresh()});
   return {frame,refresh,animate,setMode(useGL){wanted=useGL;refresh()},dispose(){
     disposed=true;cancelAnimationFrame(raf);ro.disconnect();io.disconnect();cleanups.forEach(fn=>fn());
-    pipeline?.dispose();gl?.getExtension('WEBGL_lose_context')?.loseContext();target.hidden=true;
+    batch?.dispose();pipeline?.dispose();gl?.getExtension('WEBGL_lose_context')?.loseContext();target.hidden=true;
   }};
 }

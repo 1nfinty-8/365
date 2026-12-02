@@ -92,7 +92,7 @@ page.write_text(page.read_text().replace('<head>', f'<head><meta http-equiv="Con
 # A branch alias may hand off to the immutable deployment. No application or storage runs here.
 if host:
     from html import escape
-    links = {'b3': 'b3/', 'b2': 'b2/', 'b1': 'b1/', 'stage-a': 'stage-a/', 'home': '', 'chat': '?labPage=chat', 'chat-perf': '?labPage=chat&chatPerf=10000&wall=stripes', 'navigation': '?labPage=days', 'image': '?labPage=chat&imageViewer=1', 'viewport': '?labPage=chat&viewportAudit=1', 'secret': '?labPage=secret', 'him': '?labPage=him', 'version': '?labPage=me', 'light': '?wall=light', 'dark': '?wall=dark',
+    links = {'b3': 'b3/', 'b2': 'b2/', 'b1': 'b1/', 'stage-a': 'stage-a/', 'home': '', 'chat': '?labPage=chat', 'chat-perf': '?labPage=chat&chatPerf=10000&wall=stripes', 'navigation': '', 'image': '?labPage=chat&imageViewer=1', 'viewport': '?labPage=chat&viewportAudit=1', 'secret': '?labPage=secret', 'him': '?labPage=him', 'version': '?labPage=me', 'light': '?wall=light', 'dark': '?wall=dark',
              'wallpaper': '?wall=sample', 'stripes-gl': '?wall=stripes&renderer=gl',
              'stripes-css': '?wall=stripes&renderer=css', 'settings': '?typeLab=1', 'more': '?labPage=more', 'type': '?lettering=1', 'days': '?labPage=days', 'solid': '?wall=solid'}
     (OUT / 'open').mkdir(exist_ok=True)

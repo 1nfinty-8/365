@@ -1,29 +1,46 @@
 // One foreground route and one visual-only companion, both using their original DOM.
 const NavigationTransition=(()=>{
-  const motion=Motion.visualGroup(),parallax=.18;
+  const parallax=.18;
   const app=document.getElementById('app');
   let state=null,edge=null;
   const page=name=>document.getElementById('page-'+name);
   const scrollNode=node=>node.id==='page-chat'?document.getElementById('msgs'):node;
   const signal=()=>document.dispatchEvent(new Event('navigation-optics'));
   const clamp=n=>Math.max(0,Math.min(1,n));
-  const animationOptions={easing:'cubic-bezier(.22,.7,.25,1)'};
-  const frame=Motion.visualFrame(()=>{
-    if(state){paint(state,state.progress);signal()}
-    return false;
-  },()=>Boolean(state));
+  // Invert the original cubic-bezier(.22,.7,.25,1) on the shared scene clock.
+  function easing(t){
+    if(t===0||t===1)return t;
+    let lo=0,hi=1;
+    for(let i=0;i<12;i++){
+      const u=(lo+hi)/2,v=1-u;
+      if(3*v*v*u*.22+3*v*u*u*.25+u*u*u<t)lo=u;else hi=u;
+    }
+    const u=(lo+hi)/2,v=1-u;
+    return 3*v*v*u*.7+3*v*u*u+u*u*u;
+  }
   function positions(s,p){
     return {front:s.width*p,rear:-s.width*(1-p)*parallax,inset:s.width*(1-p)*(1-parallax)};
   }
   function paint(s,p){
+    if(s.painted===p)return;
+    s.painted=p;
     const {front,rear,inset}=positions(s,p);
     s.front.style.setProperty('--nav-page-x',front+'px');
     s.rear.style.setProperty('--nav-page-x',rear+'px');
     s.rear.style.setProperty('--nav-page-inset',inset+'px');
   }
-  function progress(s){
-    const t=s.animation?.effect.getComputedTiming().progress;
-    return t==null?(s.animation?.pending?s.from:s.progress):s.from+(s.to-s.from)*t;
+  function advance(now){
+    const s=state;if(!s)return;
+    const animation=s.animation;
+    if(animation){
+      if(animation.start===null)animation.start=now;
+      const elapsed=clamp((now-animation.start)/animation.duration);
+      s.progress=elapsed===1?animation.to:animation.from+(animation.to-animation.from)*easing(elapsed);
+      if(elapsed===1){reset(false);return}
+    }else if(s.pending!==null){
+      s.progress=s.pending;s.pending=null;
+    }
+    paint(s,s.progress);
   }
   function releasePage(node){
     node.removeAttribute('data-navigation-layer');
@@ -34,12 +51,11 @@ const NavigationTransition=(()=>{
       node.removeAttribute('data-navigation-inert');
     }
   }
-  function reset(){
-    frame.stop();motion.stop();
+  function reset(request=true){
     if(!state)return;
     const s=state;state=null;
     releasePage(s.front);releasePage(s.rear);
-    signal();
+    if(request)signal();
   }
   function protect(s){
     for(const node of [s.front,s.rear]){
@@ -53,14 +69,13 @@ const NavigationTransition=(()=>{
   function prepare(front,rear,start){
     if(!front||!rear||front===rear||front.id==='page-secret'||rear.id==='page-secret'||document.hidden||Motion.reduced.matches){reset();return null}
     if(state?.front===front&&state.rear===rear){
-      state.progress=progress(state);
-      frame.stop();motion.stop();state.animation=null;
+      state.animation=null;state.pending=null;
       paint(state,state.progress);
     }else{
       reset();
       const rect=app.getBoundingClientRect();
       if(!rect.width)return null;
-      state={front,rear,width:rect.width,left:rect.left,progress:start,geometry:new WeakMap(),offsets:new WeakMap(),entries:new WeakMap(),fixed:new WeakMap()};
+      state={front,rear,width:rect.width,left:rect.left,progress:start,pending:null,geometry:new WeakMap(),entries:new WeakMap(),fixed:new WeakMap()};
       front.dataset.navigationLayer='front';
       rear.dataset.navigationLayer='rear';
       protect(state);
@@ -70,22 +85,12 @@ const NavigationTransition=(()=>{
   }
   function settle(s,to){
     if(state!==s)return;
-    const from=progress(s),a=positions(s,from),b=positions(s,to);
-    s.from=from;s.to=to;s.progress=to;
-    paint(s,to);
-    const distance=Math.abs(to-from);
+    const from=s.progress,distance=Math.abs(to-from);
+    s.pending=null;
     if(distance<.001){reset();return}
-    const options={...animationOptions,duration:Math.round(Motion.timings.page*(.42+.58*distance))};
-    s.animation=motion.play(s.front,[{transform:translate(a.front)},{transform:translate(b.front)}],options);
-    motion.play(s.rear,[{transform:translate(a.rear),clipPath:clip(a.inset)},
-      {transform:translate(b.rear),clipPath:clip(b.inset)}],options);
-    if(!s.animation){reset();return}
-    const animation=s.animation;
-    animation.finished.then(()=>{if(state===s&&s.animation===animation)reset()},()=>{});
+    s.animation={from,to,start:null,duration:Math.round(Motion.timings.page*(.42+.58*distance))};
     signal();
   }
-  const translate=x=>'translate3d('+x+'px,0,0)';
-  const clip=x=>'inset(0 '+x+'px 0 0)';
   function route(from,to,direction){
     stopEdge();
     if(!direction){reset();return null}
@@ -99,7 +104,7 @@ const NavigationTransition=(()=>{
     settle(s,direction==='back'?1:0);
   }
   function invalidate(s){
-    s.geometry=new WeakMap();s.offsets=new WeakMap();s.entries=new WeakMap();
+    s.geometry=new WeakMap();s.entries=new WeakMap();
   }
   function fixedRect(node){
     if(!state||!node)return null;
@@ -108,7 +113,7 @@ const NavigationTransition=(()=>{
   }
   function geometry(){
     const s=state;if(!s)return null;
-    const {front,rear}=positions(s,progress(s));
+    const {front,rear}=positions(s,s.progress);
     return {pages:[s.rear,s.front],entries(owner,selector){
       if(!s.entries.has(owner))s.entries.set(owner,owner.querySelectorAll(selector));
       return s.entries.get(owner);
@@ -116,12 +121,8 @@ const NavigationTransition=(()=>{
       const x=owner===s.front?front:rear;
       let r=s.geometry.get(node);
       if(!r){
-        if(!s.offsets.has(owner)){
-          const css=getComputedStyle(owner).transform;
-          s.offsets.set(owner,css==='none'?0:new DOMMatrixReadOnly(css).m41);
-        }
         const measured=node.getBoundingClientRect();
-        r={left:measured.left-s.offsets.get(owner),top:measured.top,width:measured.width,height:measured.height,bottom:measured.bottom};
+        r={left:measured.left-x,top:measured.top,width:measured.width,height:measured.height,bottom:measured.bottom};
         s.geometry.set(node,r);
       }
       return {...r,left:r.left+x};
@@ -180,8 +181,8 @@ const NavigationTransition=(()=>{
     }
     if(e.cancelable)e.preventDefault();
     if(edge.scene){
-      edge.scene.progress=clamp(edge.origin+dx/edge.width);
-      frame.wake();
+      const p=clamp(edge.origin+dx/edge.width);
+      if(p!==(edge.scene.pending??edge.scene.progress)){edge.scene.pending=p;signal()}
     }
   }
   function end(e){
@@ -215,5 +216,5 @@ const NavigationTransition=(()=>{
   window.addEventListener('pagehide',interrupt);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()});
   Motion.reduced.addEventListener('change',interrupt);
-  return {route,back,activate:s=>{if(s&&s===state)protect(s)},committed,geometry,fixedRect,animating:()=>state?.animation?.playState==='running'};
+  return {route,back,activate:s=>{if(s&&s===state)protect(s)},committed,geometry,fixedRect,advance,active:()=>Boolean(state),animating:()=>Boolean(state?.animation)};
 })();

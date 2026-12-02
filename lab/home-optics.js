@@ -17,12 +17,14 @@
   const projections=new WeakMap();
   const surfaces=()=>{
     const state=bar.dataset.lensState,groups=GlassMaterial.groups;
-    const result=[];
+    const result=[],sceneWidth=innerWidth;
+    const sceneHeight=innerHeight;
     const selector='.home-links button,.days-entry,.card.glass,.sec.me-go,.head [aria-label="返回"]';
     function put(node,id,feedback=1,geometry,clipRight){
       if(!node)return;
       const rect=geometry||node.getBoundingClientRect();
-      if(!rect.width||!rect.height||rect.bottom<0||rect.top>innerHeight)return;
+      if(!rect.width||!rect.height||rect.bottom<=0||rect.top>=sceneHeight||
+        rect.left>=sceneWidth||rect.left+rect.width<=0||(clipRight!==undefined&&rect.left>=clipRight))return;
       const phase=id==='moving'&&!matchMedia('(prefers-reduced-motion: reduce)').matches?rect.left*.012:0;
       let projection=null;
       if(id==='tool'&&node.matches('.sh-group,.mbox')){
@@ -98,7 +100,7 @@
   const active=()=>true;
   let useGL=new URLSearchParams(location.search).get('renderer')!=='css';
   const app=document.querySelector('#app'),messages=document.querySelector('#msgs');
-  engine=createOptics(output,{wall:{source,home:app,paint},surfaces,active,needsFrame:NavigationTransition.animating,fixedRect:NavigationTransition.fixedRect,scrollAffectsSurfaces:target=>target!==messages,onMode(mode){
+  engine=createOptics(output,{wall:{source,home:app,paint},surfaces,active,beforeFrame:NavigationTransition.advance,batchActive:()=>NavigationTransition.active(),needsFrame:NavigationTransition.animating,fixedRect:NavigationTransition.fixedRect,scrollAffectsSurfaces:target=>target!==messages,onMode(mode){
     GlassMaterial.setMode(mode);document.documentElement.dataset.optics=mode==='WebGL'?'gl':'css';
     const status=document.querySelector('#opticsStatus');if(status)status.textContent='实际渲染 · '+mode;
   }});
@@ -107,7 +109,7 @@
   document.addEventListener('navigation-optics',()=>engine.animate(0));
   document.addEventListener('pointerdown',event=>{pressed=event.target.closest('.days-entry,.home-links button');if(pressed)engine.animate(Motion.timings.press)},true);
   for(const type of ['pointerup','pointercancel'])document.addEventListener(type,()=>{if(pressed){pressed=null;engine.animate(Motion.timings.release)}},true);
-  HOOKS.page.push(()=>engine.animate(Motion.timings.page));engine.setMode(useGL);
+  HOOKS.page.push(()=>{if(!NavigationTransition.active())engine.animate(Motion.timings.page)});engine.setMode(useGL);
   const wallObserver=new MutationObserver(()=>engine.refresh());
   wallObserver.observe(document.documentElement,{attributes:true,attributeFilter:['class','data-wall','data-proof-wall','style']});
   wallObserver.observe(bg,{attributes:true,attributeFilter:['style']});
