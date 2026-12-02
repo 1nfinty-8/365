@@ -49,6 +49,16 @@
     if(target&&/^[a-z]+$/.test(target))HOOKS.ready.push(()=>{
       if(document.getElementById('page-'+target))go(target);
     });
+    if(new URLSearchParams(location.search).get('overlayDemo')==='1')HOOKS.ready.push(()=>{
+      const controls=document.createElement('div');controls.className='sec glass';
+      controls.innerHTML='<div class="btns"><button type="button" class="pill ghost">长列表抽屉</button><button type="button" class="pill ghost">确认弹窗</button></div>';
+      const [drawer,confirmation]=controls.querySelectorAll('button');
+      drawer.onclick=()=>sheet(Array.from({length:32},(_,i)=>['合成选项 '+(i+1),()=>toast('已选择 '+(i+1))]));
+      confirmation.onclick=async()=>{
+        if(await OverlayUI.confirm({title:'删除合成样例？',message:'此操作仅用于确认交互演示。',action:'删除样例'}))toast('已确认');
+      };
+      document.querySelector('#page-me .head').after(controls);
+    });
     HOOKS.ready.push(()=>{document.documentElement.dataset.previewReady='true'});
     HOOKS.ready.unshift(async () => {
       Object.assign(S, {provider:'compatible', model:'synthetic', apiKey:'fixture',

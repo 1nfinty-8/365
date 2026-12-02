@@ -22,9 +22,10 @@
     const selector='.home-links button,.days-entry,.card.glass,.sec.me-go,.head [aria-label="返回"]';
     function put(node,id,feedback=1,geometry,clipRight){
       if(!node?.isConnected)return;
-      const rect=geometry||node.getBoundingClientRect();
+      const rect=geometry||OverlayUI.rect(node)||node.getBoundingClientRect();
       if(!rect.width||!rect.height||rect.bottom<=0||rect.top>=sceneHeight||
-        rect.left>=sceneWidth||rect.left+rect.width<=0||(clipRight!==undefined&&rect.left>=clipRight))return;
+        rect.left>=sceneWidth||rect.left+rect.width<=0||(clipRight!==undefined&&rect.left>=clipRight)||
+        (rect.clipBottom!==undefined&&(rect.top>=rect.clipBottom||rect.bottom<=rect.clipTop)))return;
       const phase=id==='moving'&&!matchMedia('(prefers-reduced-motion: reduce)').matches?rect.left*.012:0;
       let projection=null;
       if(id==='tool'&&node.matches('.sh-group,.mbox')){
@@ -43,7 +44,7 @@
     });
     put(bar,'base',1,NavigationTransition.fixedRect(bar));
     put(lens,state==='idle'?'idle':'moving',1,state==='idle'?NavigationTransition.fixedRect(lens):null);
-    for(const node of document.querySelectorAll('#sheet.show .sh-group,.modal.show .mbox'))put(node,'tool');
+    for(const node of document.querySelectorAll('#sheet.show .sh-group,#sheet[data-overlay-motion] .sh-group,.modal.show .mbox,.modal[data-overlay-motion] .mbox'))put(node,'tool');
     return result;
   };
   let analysis=null;
@@ -100,13 +101,14 @@
   const active=()=>true;
   let useGL=new URLSearchParams(location.search).get('renderer')!=='css';
   const app=document.querySelector('#app'),messages=document.querySelector('#msgs');
-  engine=createOptics(output,{wall:{source,home:app,paint},surfaces,active,beforeFrame:NavigationTransition.advance,batchActive:()=>NavigationTransition.active(),needsFrame:NavigationTransition.animating,fixedRect:NavigationTransition.fixedRect,scrollAffectsSurfaces:target=>target!==messages,onMode(mode){
+  engine=createOptics(output,{wall:{source,home:app,paint},surfaces,active,beforeFrame:now=>{NavigationTransition.advance(now);OverlayUI.advance(now)},batchActive:()=>NavigationTransition.active()||OverlayUI.active(),needsFrame:()=>NavigationTransition.animating()||OverlayUI.animating(),fixedRect:NavigationTransition.fixedRect,shareProjections:()=>document.getElementById('sheet').hasAttribute('data-overlay-motion'),scrollAffectsSurfaces:target=>target!==messages&&!target?.classList?.contains('managed-scroll'),onMode(mode){
     GlassMaterial.setMode(mode);document.documentElement.dataset.optics=mode==='WebGL'?'gl':'css';
     const status=document.querySelector('#opticsStatus');if(status)status.textContent='实际渲染 · '+mode;
   }});
   document.addEventListener('glass-renderer',event=>{useGL=event.detail==='gl';engine.setMode(useGL)});
   document.addEventListener('glass-material-change',()=>engine.animate(0));
   document.addEventListener('navigation-optics',()=>engine.animate(0));
+  document.addEventListener('overlay-optics',()=>engine.animate(0));
   document.addEventListener('pointerdown',event=>{pressed=event.target.closest('.days-entry,.home-links button');if(pressed)engine.animate(Motion.timings.press)},true);
   for(const type of ['pointerup','pointercancel'])document.addEventListener(type,()=>{if(pressed){pressed=null;engine.animate(Motion.timings.release)}},true);
   HOOKS.page.push(()=>{if(!NavigationTransition.active())engine.animate(Motion.timings.page)});engine.setMode(useGL);
@@ -125,7 +127,7 @@
     }
   });
   changes.observe(app,{subtree:true,childList:true,attributes:true,attributeFilter:['class','data-digit-version']});
-  const layerChanges=new MutationObserver(()=>changed("overlay",Motion.timings.overlay));
+  const layerChanges=new MutationObserver(records=>{if(records.some(record=>!record.target.dataset.managedOverlay))changed("overlay",Motion.timings.overlay)});
   for(const el of document.querySelectorAll('#sheet,.modal'))layerChanges.observe(el,{attributes:true,attributeFilter:['class','hidden']});
   const fontDone=()=>engine.refresh();
   document.fonts.addEventListener('loadingdone',fontDone);

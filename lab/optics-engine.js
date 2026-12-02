@@ -75,9 +75,9 @@ void main(){
 }`;
 
 // The scene owns the visible wallpaper and texture. Every surface uses its screen-space rect.
-function createOptics(target,{wall,surfaces,active,onMode,fragment=opticalFragment,extension,scrollAffectsSurfaces,needsFrame,fixedRect,beforeFrame,batchActive}){
+function createOptics(target,{wall,surfaces,active,onMode,fragment=opticalFragment,extension,scrollAffectsSurfaces,needsFrame,fixedRect,beforeFrame,batchActive,shareProjections}){
   let gl,pipeline,batch,u={},dirty=true,disposed=false,raf=0,visible=true,wanted=true;
-  let until=0,lastMode='',failure='';
+  let until=0,lastMode='',failure='',projectionCache=null;
   const cleanups=[];
   function listen(obj,event,fn,opts){obj?.addEventListener(event,fn,opts);cleanups.push(()=>obj?.removeEventListener(event,fn,opts))}
   function mode(value){
@@ -95,9 +95,34 @@ function createOptics(target,{wall,surfaces,active,onMode,fragment=opticalFragme
     extension?.init(gl,pipeline.program);
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   }
+  function releaseProjectionCache(){
+    if(projectionCache){projectionCache.width=projectionCache.height=0;projectionCache=null}
+  }
+  function copyProjection(copy,source=target){
+    const {projection,x,y,width,height}=copy;
+    const context=projection.getContext('2d');
+    context.clearRect(0,0,width,height);
+    if(width&&height)context.drawImage(source,x,y,width,height,0,0,width,height);
+  }
+  function captureProjections(copies,w,h){
+    const x=Math.max(0,Math.min(...copies.map(c=>c.x))),y=Math.max(0,Math.min(...copies.map(c=>c.y)));
+    const width=Math.min(w,Math.max(...copies.map(c=>c.x+c.width)))-x;
+    const height=Math.min(h,Math.max(...copies.map(c=>c.y+c.height)))-y;
+    if(width<=0||height<=0)return;
+    projectionCache??=document.createElement('canvas');
+    if(projectionCache.width!==w)projectionCache.width=w;
+    if(projectionCache.height!==h)projectionCache.height=h;
+    const ctx=projectionCache.getContext('2d');
+    if(!ctx){for(const copy of copies)copyProjection(copy);return}
+    ctx.clearRect(x,y,width,height);
+    ctx.drawImage(target,x,y,width,height,x,y,width,height);
+    for(const copy of copies)copyProjection(copy,projectionCache);
+  }
   function frame(now=performance.now()){
     raf=0;if(disposed||document.hidden||!visible||!active()){target.hidden=true;return}
     beforeFrame?.(now);
+    const share=shareProjections?.();
+    if(!share)releaseProjectionCache();
     const source=wall.source;
     if(dirty)wall.paint();
     if(!wanted||failure){dirty=false;mode(failure&&wanted?'CSS · '+failure:'CSS');if(needsFrame?.())request();return}
@@ -119,8 +144,14 @@ function createOptics(target,{wall,surfaces,active,onMode,fragment=opticalFragme
         start=projection<0?entries.length:projection;
         batch.draw(entries.slice(0,start),screen,bg,ratio,w,h,pipeline);
       }
+      const drawEntries=entries.slice(start),projected=drawEntries.filter(item=>item.projection);
+      // A shared copy is equivalent only when no later surface can overwrite an earlier projection.
+      const disjoint=share&&projected.length>1&&drawEntries.length===projected.length&&
+        projected.every(({rect:a},i)=>projected.slice(i+1).every(({rect:b})=>
+          a.left+a.width<=b.left||b.left+b.width<=a.left||a.bottom<=b.top||b.bottom<=a.top));
+      const copies=[];
       let lastMaterial=null,lastGain;
-      for(const {node,rect:geometry,gain,material,projection,sampleOrigin,opticalStudy,clipRight} of entries.slice(start)){
+      for(const {node,rect:geometry,gain,material,projection,sampleOrigin,opticalStudy,clipRight} of drawEntries){
         const rect=geometry||node.getBoundingClientRect();if(!rect.width||!rect.height)continue;
         const x=rect.left-screen.left,y=screen.bottom-rect.bottom;
         const clipWidth=clipRight===undefined?w:Math.min(w,Math.max(0,Math.round((clipRight-screen.left)*ratio)));
@@ -141,18 +172,22 @@ function createOptics(target,{wall,surfaces,active,onMode,fragment=opticalFragme
         }
         extension?.apply(gl,opticalStudy);
         if(projection)gl.disable(gl.BLEND);
-        if(clipWidth<w){gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,clipWidth,h)}
+        const clipFrom=rect.clipBottom===undefined?0:Math.max(0,Math.round((screen.bottom-rect.clipBottom)*ratio));
+        const clipTo=rect.clipTop===undefined?h:Math.min(h,Math.round((screen.bottom-rect.clipTop)*ratio));
+        const clipped=clipWidth<w||clipFrom>0||clipTo<h;
+        if(clipped){gl.enable(gl.SCISSOR_TEST);gl.scissor(0,clipFrom,clipWidth,Math.max(0,clipTo-clipFrom))}
         gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-        if(clipWidth<w)gl.disable(gl.SCISSOR_TEST);
+        if(clipped)gl.disable(gl.SCISSOR_TEST);
         if(projection)gl.enable(gl.BLEND);
         if(projection){
           const px=Math.round(rect.width*ratio),py=Math.round(rect.height*ratio);
           if(projection.width!==px)projection.width=px;if(projection.height!==py)projection.height=py;
-          const context=projection.getContext('2d');
-          context.clearRect(0,0,px,py);
-          context.drawImage(target,Math.round(x*ratio),Math.round((rect.top-screen.top)*ratio),px,py,0,0,px,py);
+          const copy={projection,x:Math.round(x*ratio),y:Math.round((rect.top-screen.top)*ratio),width:px,height:py};
+          if(disjoint)copies.push(copy);else copyProjection(copy);
         }
       }
+      if(copies.length>1)captureProjections(copies,w,h);
+      else if(copies.length)copyProjection(copies[0]);
       if(now<until||needsFrame?.())request();
     }catch(e){failure=e.message||'初始化失败';mode('CSS · '+failure);if(needsFrame?.())request()}
   }
@@ -163,11 +198,11 @@ function createOptics(target,{wall,surfaces,active,onMode,fragment=opticalFragme
   const io=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)refresh();else target.hidden=true});io.observe(wall.home);
   listen(window,'scroll',event=>{if(!scrollAffectsSurfaces||scrollAffectsSurfaces(event.target))request()},true);listen(window,'resize',refresh);
   listen(window.visualViewport,'resize',refresh);listen(window.visualViewport,'scroll',request);
-  listen(document,'visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0}else refresh()});
+  listen(document,'visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;releaseProjectionCache()}else refresh()});
   listen(target,'webglcontextlost',e=>{e.preventDefault();failure='上下文丢失';mode('CSS · '+failure)});
   listen(target,'webglcontextrestored',()=>{failure='';pipeline=batch=null;refresh()});
   return {frame,refresh,animate,setMode(useGL){wanted=useGL;refresh()},dispose(){
     disposed=true;cancelAnimationFrame(raf);ro.disconnect();io.disconnect();cleanups.forEach(fn=>fn());
-    batch?.dispose();pipeline?.dispose();gl?.getExtension('WEBGL_lose_context')?.loseContext();target.hidden=true;
+    releaseProjectionCache();batch?.dispose();pipeline?.dispose();gl?.getExtension('WEBGL_lose_context')?.loseContext();target.hidden=true;
   }};
 }

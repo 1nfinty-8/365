@@ -17,7 +17,7 @@ const fs=require('node:fs/promises'),path=require('node:path'),assert=require('n
    await p.screenshot({path:process.env.MOTION_SHOTS+'/home.png'});
  }
  await p.evaluate(()=>{go('more');sheet(Array.from({length:80},(_,i)=>['分类 '+i,()=>{}]))});
- const group=p.locator('#sheet .sh-group').first();
+ const group=p.locator('#sheet .managed-scroll');
  assert(await group.evaluate(n=>n.scrollHeight>n.clientHeight));
  await group.locator('button').last().scrollIntoViewIfNeeded();
  if(process.env.MOTION_SHOTS)await p.screenshot({path:process.env.MOTION_SHOTS+'/sheet.png'});

@@ -553,6 +553,7 @@ function openMenu(target){
     buttons.append(button);
   }
   chatSheet.onclick=e=>{if(e.target===chatSheet)closeMenu()};
+  OverlayUI.interruptSheet();
   chatSheet.replaceChildren(shade,panel);
   chatMenu=state;
   chatSheet.classList.add('show');

@@ -326,12 +326,12 @@ async function pickPhotos(max,size=1280,q=.82){const fs=await pickImages(max);co
   try{for(const f of fs)out.push(await readImage(f,size,q))}catch(e){toast(e.message)}return out}
 
 /* ---------- 底部菜单 / 编辑框 / 看大图 ---------- */
-function sheet(acts){const s=$('#sheet');
-  s.innerHTML=`<div class="sh-group">${acts.map((a,i)=>`<button data-a="${i}"${/删除|清空|撕掉|擦掉/.test(a[0])?' class="danger"':''}>${esc(a[0])}</button>`).join('')}</div><div class="sh-group sh-cancel"><button>取消</button></div>`;
-  s.classList.add('show');
-  s.onclick=e=>{const b=e.target.closest('button');if(e.target===s||b){s.classList.remove('show');if(b&&b.dataset.a!=null)acts[+b.dataset.a][1]()}}}
+function sheet(acts){OverlayUI.sheet(acts)}
 function openModal(id){$('#'+id).classList.add('show')}
-function closeModal(id){$('#'+id).classList.remove('show');document.activeElement?.blur?.()}
+function closeModal(id){
+  const node=$('#'+id);if(!node||OverlayUI.dismiss(node))return;
+  node.classList.remove('show');document.activeElement?.blur?.();
+}
 function viewImage(src){$('#viewer img').src=src;$('#viewer').classList.add('show')}
 $('#viewer').onclick=()=>$('#viewer').classList.remove('show');
 
@@ -492,7 +492,8 @@ $('#importFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';
     await withRestoreLock(()=>restoreBackup(plan));
     location.reload();
   }catch(err){toast('恢复失败：'+err.message)}};
-$('#clearChatBtn').onclick=async()=>{if(!confirm('真的要清空和'+S.hisName+'的聊天记录吗？清空就找不回来了。'))return;
+$('#clearChatBtn').onclick=async()=>{if(!await OverlayUI.confirm({title:'清空聊天记录？',
+    message:'与'+S.hisName+'的全部聊天记录会被删除，且无法恢复。',action:'清空聊天'}))return;
   const ids=DATA.chat.flatMap(m=>[...(m.images||[]),...(m.voice?.id?[m.voice.id]:[])]);
   DATA.chat=[];await saveData('chat');await IMG.del(ids);refreshAll();toast('已清空')};
 

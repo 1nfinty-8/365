@@ -619,3 +619,21 @@ body.kb #sheet:has(> .chat-actions){inset:0}
 :is(#page-home,#page-chat,#page-rv,#page-tw,#page-dtalk)[data-navigation-layer]{display:flex;flex-direction:column}
 #page-chat[data-navigation-layer]{min-height:0}
 body.kb .page[data-navigation-layer]:not(#page-chat){top:var(--view-pan,0px);bottom:var(--keyboard-inset,0px)}
+
+#sheet[data-overlay-motion],#managedConfirm[data-overlay-motion]{
+  display:flex;animation:none;background-color:rgb(0 0 0 / var(--managed-shade,0));
+}
+body.kb #sheet[data-overlay-motion],body.kb #managedConfirm[data-overlay-motion]{top:var(--view-pan,0px);bottom:var(--keyboard-inset,0px)}
+#sheet[data-overlay-motion]{overflow:hidden}
+.managed-sheet{display:flex;flex-direction:column;flex:0 1 auto;min-height:0;max-height:100%;width:min(100%,420px)}
+#sheet .managed-sheet .sh-group{animation:none;flex-shrink:0}
+#sheet .managed-sheet .managed-actions{display:flex;flex-direction:column;flex-shrink:1;overflow:hidden}
+.managed-scroll{min-height:0;overflow:auto;overscroll-behavior-y:contain}
+.sheet-grip{display:grid;place-items:center;flex:none;height:25px}
+.sheet-grip::before{content:"";width:34px;height:4px;border-radius:4px;background:var(--sys-sub);opacity:.45}
+#managedConfirm{position:fixed;z-index:55;padding:max(12px,env(safe-area-inset-top)) 18px max(12px,env(safe-area-inset-bottom))}
+#managedConfirm .mbox{animation:none;background:var(--sys-bg);-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5)}
+#managedConfirm p{margin:8px 0 16px;color:var(--sys-sub);line-height:1.6;text-align:center}
+#managedConfirm .managed-danger{color:color-mix(in srgb,var(--sys-red) 70%,var(--sys-txt))}
+#managedConfirm .mbtns{justify-content:center;flex-wrap:wrap}
+#managedConfirm .mbtns button{min-height:44px}
