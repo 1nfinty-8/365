@@ -80,3 +80,9 @@ python3 preview/build.py
 BASELINE_PREVIEW=/path/to/baseline/.preview PERF_OUTPUT=/tmp/chat-menu.json node tests/chat-context-menu.cjs
 node tests/chat-waiting.cjs
 ```
+
+### 触觉反馈
+
+`Motion.haptic(type)` 仅向原生容器注册的 `window.webkit.messageHandlers.hapticFeedback` 发送一次语义字符串。独立 Safari 和主屏幕 PWA 在没有桥接时直接返回。消息触屏长按成功打开菜单时发出一次 `light`。
+
+未来 iOS 容器可将 `light`／`medium` 映射到 `UIImpactFeedbackGenerator`，将 `selection` 映射到 `UISelectionFeedbackGenerator`，将 `success`／`warning`／`error` 映射到 `UINotificationFeedbackGenerator`。桥接只应向受信任的应用页面开放。

@@ -1,4 +1,4 @@
-const RELEASE="static-2d95c15c9d42b4f5190e3ea0e5bf50a08bbf20a832bbe2ebc7cdd3df61930592", FILES={
+const RELEASE="static-8b437483d381b12ead5778c5c8f8b579f95a444fc4dac9bad5fb7f962737b996", FILES={
   "anniv.js": "41ef869136bb08b3d14365d6cf9c4e8e85431848b506a19b0e895af16fcd46e7",
   "apis.js": "490c49e415afb8b763ae53d3b2b126379d94b2b8dcad7aa72d3fd7d3f6f2d780",
   "app.js": "30c27bc3be7e3696b0e17aa063d74cc7a9c83e00eb1aaabda9689eb135bd38c0",
@@ -6,7 +6,7 @@ const RELEASE="static-2d95c15c9d42b4f5190e3ea0e5bf50a08bbf20a832bbe2ebc7cdd3df61
   "calendar.js": "b5147f6b348b365fa58bb3a09ecee9a22c8985ddcc0ae78bb463e3f98b6dc1d3",
   "call.js": "4d9574995df6defb4e943b6655bf67996e046fcd3470463659706d955d41db97",
   "capsule.js": "1fba49029fe1f1ab92cd1f9c5e23dfb412fcf586bb211593fd3510fb00b12350",
-  "chat.js": "530134d5a543436076f20776fce59f270e170ff6acf1ae196a81ec85f6529edf",
+  "chat.js": "4385930945455b0f7dc27248c0c36cfb4476f03394bca9c4c5ab4620630978ea",
   "chatcard.js": "c4d1b0c532ce991aa73a466516147735ab489b7069a39f97acfc74c38f861a57",
   "clean.js": "b74bb1a22c62e684384c435aa4725b4227ba2dee6ef75a15b11074d76076266b",
   "context.js": "45fd53f3ea72fc4eeee79813e9a8e772a1de7489b9ca0122b7709903f83dd942",
@@ -66,7 +66,7 @@ const RELEASE="static-2d95c15c9d42b4f5190e3ea0e5bf50a08bbf20a832bbe2ebc7cdd3df61
   "mepage.js": "944376cdfcb5d39f22673a22e41ae74efbd68a000462dd9ea6736af6390a0379",
   "momauto.js": "c01a8e67d35a83c1808a5afaf202cd2f4b4a239b9cc121c58c01e0897aa6820c",
   "moments.js": "38e899e37cee6cee5b2d4d1b3921a170617c9ba9f1e8745559ae7d1d5942b89c",
-  "motion.js": "10a7c3acd6a2340e89b4412987a1eff8b7cc6bcae0c3e574f7db7cc32b7614b9",
+  "motion.js": "c08bf46d26eb73f46cc25f3c61afa7240079c3feff59ff7db557d82792333f0d",
   "notes.js": "d4143dcbe0bb1a4c5c422ba7e10f3a3aff0a3866681252419c083e4b6a3dd7c7",
   "profile.js": "1e6e359f838b7ee11bab394bbc4c1edde23358d7c34abb5bfeaf02f2ce947906",
   "push.js": "bc7567f61b86f5542a98335cee035a88988bf4fafebafabbcea63c34814d3b6f",

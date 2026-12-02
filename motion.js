@@ -46,6 +46,12 @@ const Motion=(()=>{
       stop
     };
   }
+  const hapticTypes=new Set(['light','medium','selection','success','warning','error']);
+  function haptic(type){
+    if(!hapticTypes.has(type))return;
+    // An iOS wrapper can register this WKWebView message handler and receive the semantic type.
+    try{window.webkit?.messageHandlers?.hapticFeedback?.postMessage(type)}catch{}
+  }
   const modes=new Set(['full','smart','eco']),key='365-performance-mode';
   function setMode(value,persist=true){
     const mode=modes.has(value)?value:'full';
@@ -56,6 +62,6 @@ const Motion=(()=>{
   document.addEventListener('visibilitychange',()=>{
     document.documentElement.toggleAttribute('data-visual-suspended',document.hidden);
   });
-  return {setMode,reduced,timings,dismissOverlay,visualFrame,visualGroup,
+  return {setMode,reduced,timings,dismissOverlay,visualFrame,visualGroup,haptic,
     ownsEdge:target=>!target.closest('#tabbar,#page-secret,#g2B,#hnList,#qrH')};
 })();

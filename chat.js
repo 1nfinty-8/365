@@ -556,7 +556,7 @@ messageList.addEventListener('pointerdown',e=>{
       claimedPress=press;
       if(press.touch){
         messageList.addEventListener('touchmove',preventClaimedScroll,{passive:false});
-        try{navigator.vibrate?.(10)}catch{}
+        Motion.haptic('light');
       }
     }
   },480);
