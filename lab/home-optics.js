@@ -21,7 +21,7 @@
     const sceneHeight=innerHeight;
     const selector='.home-links button,.days-entry,.card.glass,.sec.me-go,.head [aria-label="返回"]';
     function put(node,id,feedback=1,geometry,clipRight){
-      if(!node)return;
+      if(!node?.isConnected)return;
       const rect=geometry||node.getBoundingClientRect();
       if(!rect.width||!rect.height||rect.bottom<=0||rect.top>=sceneHeight||
         rect.left>=sceneWidth||rect.left+rect.width<=0||(clipRight!==undefined&&rect.left>=clipRight))return;
@@ -119,7 +119,10 @@
   const sizes=new ResizeObserver(()=>engine.animate(40));sizes.observe(home.querySelector('.wrap'));sizes.observe(bar);
   const changes=new MutationObserver(records=>{
     const page=document.querySelector('.page.active');
-    if(page&&records.some(record=>page.contains(record.target)&&!messages.contains(record.target)))changed('active-page');
+    if(page&&records.some(record=>page.contains(record.target)&&!messages.contains(record.target))){
+      NavigationTransition.invalidate();
+      changed('active-page');
+    }
   });
   changes.observe(app,{subtree:true,childList:true,attributes:true,attributeFilter:['class','data-digit-version']});
   const layerChanges=new MutationObserver(()=>changed("overlay",Motion.timings.overlay));

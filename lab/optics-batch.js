@@ -1,7 +1,7 @@
 // Group the moving scene's non-projection quads using the same optical fragment code.
 function createOpticsBatch(gl,fragment){
-  const components=[4,4,4,4,4,2],stride=22;
-  const properties=['vec4','vec4','vec4','vec4','vec4','vec2'];
+  const components=[4,4,4,4,4,3],stride=23;
+  const properties=['vec4','vec4','vec4','vec4','vec4','vec3'];
   const fields=['g0','g1','g2','g3','g4','g5'];
   const varying=fields.slice(1).map((name,i)=>'varying highp '+properties[i+1]+' '+name+';').join('\n');
   const vertex=`attribute vec4 a0;
@@ -12,14 +12,15 @@ void main(){
   gl_Position=vec4(a0.xy,0.,1.);uv=a0.zw;
   ${fields.slice(1).map((name,i)=>name+'=a'+(i+1)+';').join('\n')}
 }`;
-  const shader=fragment.replace('uniform vec2 size,origin,scene;',varying+'\nuniform vec2 scene;\nvec2 size,origin;')
+  const shader=fragment.replace('uniform vec2 size,origin,scene;',varying+'\nuniform vec2 scene;\nvec2 size,origin,directionLamp;')
     .replace('uniform float radius,','float radius,')
+    .replaceAll('vec2(cos(angle),sin(angle))','directionLamp')
     .replace('void main(){',`void main(){
   size=g1.xy;origin=g1.zw;
   radius=g2.x;bend=g2.y;gloss=g2.z;wave=g2.w;
   phase=g3.x;edgeWidth=g3.y;tint=g3.z;blur=g3.w;
-  opacity=g4.x;fill=g4.y;thickness=g4.z;angle=g4.w;
-  dispersion=g5.x;shade=g5.y;`);
+  opacity=g4.x;fill=g4.y;thickness=g4.z;
+  dispersion=g5.x;shade=g5.y;directionLamp=vec2(g4.w,g5.z);`);
   const program=gl.createProgram(),buffer=gl.createBuffer(),shaders=[];
   function dispose(){
     gl.deleteBuffer(buffer);gl.deleteProgram(program);
@@ -49,9 +50,10 @@ void main(){
       const left=Math.max(0,x),right=Math.min(w,x+width,clipRight===undefined?w:Math.round((clipRight-screen.left)*ratio));
       const bottom=Math.max(0,y),top=Math.min(h,y+height);
       if(right<=left||top<=bottom)continue;
+      const angle=Math.fround(m.angle*Math.PI/180);
       const values=[rect.width,rect.height,rect.left-bg.left,rect.top-bg.top,
         Math.min(rect.height/2,rect.width/2,m.radius),m.refract*.35*gain,m.shine*.065*gain,m.wobble*.075*gain,
-        m.phase??0,m.width,m.tint*.01,m.blur,1-m.opacity*.01,(m.fill??0)*.01,.16+m.edge*.034,m.angle*Math.PI/180,m.dispersion,m.shadow];
+        m.phase??0,m.width,m.tint*.01,m.blur,1-m.opacity*.01,(m.fill??0)*.01,.16+m.edge*.034,Math.cos(angle),m.dispersion,m.shadow,Math.sin(angle)];
       for(let i=0;i<corners.length;i+=2){
         const px=corners[i]?right:left,py=corners[i+1]?top:bottom;
         vertices[count++]=px/w*2-1;vertices[count++]=py/h*2-1;

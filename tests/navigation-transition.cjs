@@ -5,6 +5,7 @@ const origin='http://127.0.0.1:4173';
 const roots=process.env.BASELINE_PREVIEW?
   [['before',process.env.BASELINE_PREVIEW],['after',path.resolve('.preview')]]:
   [['after',path.resolve('.preview')]];
+if(process.env.REFERENCE_PREVIEW)roots.unshift(['reference',process.env.REFERENCE_PREVIEW]);
 
 (async()=>{
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--enable-unsafe-swiftshader']});
@@ -120,6 +121,7 @@ const roots=process.env.BASELINE_PREVIEW?
       return different/(a.length/4);
     },{grouped,individual});
     assert(diff<.005,'same-frame batched vs individual pixel ratio: '+diff);
+    report.pixelDifferenceRatio=diff;
     await edgeEnd();await clear();assert.equal(await active(),'page-days');
     await edgeBegin();await edgeMove(195);await edgeEnd();await clear();
     assert.equal(await active(),'page-home');

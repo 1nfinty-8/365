@@ -216,5 +216,5 @@ const NavigationTransition=(()=>{
   window.addEventListener('pagehide',interrupt);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()});
   Motion.reduced.addEventListener('change',interrupt);
-  return {route,back,activate:s=>{if(s&&s===state)protect(s)},committed,geometry,fixedRect,advance,active:()=>Boolean(state),animating:()=>Boolean(state?.animation)};
+  return {route,back,activate:s=>{if(s&&s===state)protect(s)},committed,geometry,fixedRect,advance,invalidate:()=>{if(state)invalidate(state)},active:()=>Boolean(state),animating:()=>Boolean(state?.animation)};
 })();
