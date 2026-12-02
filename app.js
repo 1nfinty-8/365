@@ -53,7 +53,10 @@ const IMG={cache:new Map(),pending:new Map(),bytes:0,maxBytes:16*1024*1024,maxEn
   async del(ids){for(const id of ids||[])if(String(id).startsWith('img:')){await DB.del(id);this.forget(id)}},
   tag(id,attrs=''){id=String(id||'');if(id.startsWith('data:'))return `<img loading="lazy" decoding="async" ${attrs} src="${id}" alt="">`;
     return `<img loading="lazy" decoding="async" ${attrs} data-img="${esc(id)}" alt="">`},
-  hydrate(root){return Promise.all([...root.querySelectorAll('img[data-img]:not([src])')].map(async el=>{const d=await IMG.get(el.dataset.img);if(d)el.src=d}))}
+  hydrate(root,onPending){return Promise.all([...root.querySelectorAll('img[data-img]:not([src])')].map(async el=>{
+    onPending?.(el);
+    const d=await IMG.get(el.dataset.img);if(d&&!el.hasAttribute('src'))el.src=d;
+  }))}
 };
 // Keep listeners, decoded media and reading position on unchanged visible rows.
 const listRows=new WeakMap();

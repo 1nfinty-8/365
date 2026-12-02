@@ -394,7 +394,8 @@ html[data-wall="native"] #mask{background:none}
 }
 
 #page-chat.active{min-height:0}
-#msgs{min-height:0}
+#msgs{min-height:0;overflow-anchor:none}
+@media(prefers-reduced-motion:reduce){#msgs .typing i{animation:none}}
 #chatInput{font-size:16px}
 body.chat-keyboard #page-chat{top:var(--chat-top);height:var(--chat-height);bottom:auto;padding-bottom:0}
 body.chat-keyboard #page-chat .inputbar{margin-bottom:2px}

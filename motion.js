@@ -1,7 +1,7 @@
 // Shared visual policy. Business work never subscribes to this scheduler.
 const Motion=(()=>{
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const timings=Object.freeze({press:180,release:200,page:280,overlay:240});
+  const timings=Object.freeze({press:180,release:200,page:280,overlay:240,messageSend:160,messageReceive:190});
   function dismissOverlay(){
     const overlays=[
       ['#materialPanel:not([hidden])',()=>$('#materialCancel').click()],
@@ -26,6 +26,25 @@ const Motion=(()=>{
     function stop(){cancelAnimationFrame(id);id=0}
     return {wake,stop};
   }
+  function visualGroup(){
+    const running=new Map();
+    function cancel(node){
+      const current=running.get(node);
+      if(current){running.delete(node);current.cancel()}
+    }
+    function stop(){for(const node of running.keys())cancel(node)}
+    return {
+      play(node,frames,options){
+        if(reduced.matches||document.hidden||!node?.isConnected||!node.animate)return;
+        cancel(node);
+        const animation=node.animate(frames,options);running.set(node,animation);
+        const finish=()=>{if(running.get(node)===animation)running.delete(node)};
+        animation.finished.then(finish,finish);
+      },
+      prune(){for(const node of running.keys())if(!node.isConnected)cancel(node)},
+      stop
+    };
+  }
   const modes=new Set(['full','smart','eco']),key='365-performance-mode';
   function setMode(value,persist=true){
     const mode=modes.has(value)?value:'full';
@@ -36,6 +55,6 @@ const Motion=(()=>{
   document.addEventListener('visibilitychange',()=>{
     document.documentElement.toggleAttribute('data-visual-suspended',document.hidden);
   });
-  return {setMode,reduced,timings,dismissOverlay,visualFrame,
+  return {setMode,reduced,timings,dismissOverlay,visualFrame,visualGroup,
     ownsEdge:target=>!target.closest('#tabbar,#page-secret,#g2B,#hnList,#qrH')};
 })();

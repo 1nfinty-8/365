@@ -62,27 +62,78 @@ $('#rqX').onclick=clearQ;
 
 /* ---------- 显示 ---------- */
 const messageList=$('#msgs');
-let followLatest=true;
+let followLatest=true,readingAnchor=[];
+const identities=new WeakMap(),arrivals=new WeakSet(),imageAnchors=new WeakMap();
+let sequence=0,visibleMessages=new Map();
+const entrances=Motion.visualGroup();
+const active=()=>messageList.clientHeight>0&&!document.hidden;
+const nearLatest=()=>messageList.scrollHeight-messageList.clientHeight-messageList.scrollTop<48;
+function messageKey(message){
+  if(!identities.has(message))identities.set(message,'chat-'+(++sequence));
+  return identities.get(message);
+}
+function appendMessage(message){DATA.chat.push(message);arrivals.add(message)}
+function captureAnchor(){
+  const box=messageList,edge=box.getBoundingClientRect().top,children=box.children;
+  let lo=0,hi=children.length;
+  while(lo<hi){
+    const mid=(lo+hi)>>1;
+    if(children[mid].getBoundingClientRect().bottom<=edge)lo=mid+1;else hi=mid;
+  }
+  const candidates=[];
+  for(let i=lo;i<children.length&&candidates.length<2;i++){
+    const row=children[i],key=row.dataset.chatKey;
+    if(key)candidates.push({key,offset:row.getBoundingClientRect().top-edge});
+  }
+  for(let i=lo-1;i>=0;i--){
+    const row=children[i],key=row.dataset.chatKey;
+    if(key){candidates.push({key,offset:row.getBoundingClientRect().top-edge});break}
+  }
+  return candidates;
+}
+function restoreAnchor(anchor){
+  const box=messageList,rows=listRows.get(box);
+  for(const {key,offset} of anchor){
+    const row=rows?.get(key)?.node;if(!row)continue;
+    const delta=row.getBoundingClientRect().top-box.getBoundingClientRect().top-offset;
+    if(Math.abs(delta)>.5)box.scrollTop+=delta;
+    return;
+  }
+}
+const anchorFrame=Motion.visualFrame(()=>{
+  if(!followLatest)readingAnchor=captureAnchor();
+  return false;
+},active);
 messageList.addEventListener('scroll',()=>{
-  if(messageList.clientHeight)followLatest=messageList.scrollHeight-messageList.clientHeight-messageList.scrollTop<48;
+  if(!active())return;
+  followLatest=nearLatest();
+  if(!followLatest)anchorFrame.wake();else readingAnchor=[];
 },{passive:true});
+function playArrival(node,role){
+  const duration=role==='user'?Motion.timings.messageSend:Motion.timings.messageReceive;
+  entrances.play(node,[{opacity:.42,transform:'translateY(4px)'},{opacity:1,transform:'none'}],
+    {duration,easing:'cubic-bezier(.2,.7,.3,1)'});
+}
 function needRetry(){const L=DATA.chat.at(-1);
   return !busy&&!typing&&!pendT&&!!L&&L.role==='user'&&!L.call&&!L.missed&&(failed||L.status==='read')}
 function render(){
   const box=$('#msgs'),C=DATA.chat;
-  const previousTop=box.scrollTop;
-  const follow=box.clientHeight?box.scrollHeight-box.clientHeight-previousTop<48:followLatest;
-  const edge=box.getBoundingClientRect().top;
-  const anchor=follow?null:[...box.querySelectorAll('.row[data-i]')].find(row=>row.getBoundingClientRect().bottom>edge);
-  const index=anchor?.dataset.i,offset=anchor?anchor.getBoundingClientRect().top-edge:0;
-  if(!C.length&&!typing){updateRows(box,[["empty",`<div class="empty">和${esc(S.hisName)}说点什么吧</div>`]]);return}
+  const visible=active(),follow=visible?nearLatest():followLatest;
+  const anchor=visible&&!follow?captureAnchor():[];
+  const added=[],nextMessages=new Map();
+  if(!C.length&&!typing){
+    updateRows(box,[["empty",`<div class="empty">和${esc(S.hisName)}说点什么吧</div>`]]);
+    visibleMessages=nextMessages;readingAnchor=[];entrances.prune();return;
+  }
   let lastUser=-1;for(let i=C.length-1;i>=0;i--)if(C[i].role==='user'){lastUser=i;break}
   const rt=needRetry();
   const rows=[];
   for(let i=Math.max(0,C.length-300);i<C.length;i++){
     const m=C[i],p=C[i-1],n=C[i+1],me=m.role==='user';
     const newTime=!p||m.t-p.t>3e5;
-    if(newTime)rows.push(["time"+i,`<div class="tstamp">${fmtDate(m.t)}</div>`]);
+    const key=messageKey(m);nextMessages.set(key,{message:m,index:i});
+    if(arrivals.delete(m)&&visible&&follow)added.push([key,m.role]);
+    if(newTime)rows.push(["time-"+key,`<div class="tstamp">${fmtDate(m.t)}</div>`]);
     const start=newTime||p.role!==m.role;
     let end=!n||n.role!==m.role||n.t-m.t>3e5;
     if(!n&&typing&&!me)end=false;
@@ -94,23 +145,39 @@ function render(){
     else if(m.text)bub=`<div class="bubble${end?' tail':''}">${esc(m.text)}</div>`;
     const q=m.reply?`<div class="rq-in" data-qt="${m.reply.t}">${m.reply.role==='user'?'我':esc(S.hisName)}：${esc(m.reply.text)}</div>`:'';
     const side=me?'':(end?avatarHTML('him'):'<div class="avsp"></div>');
-    rows.push([i,`<div class="row ${me?'me':'him'}${start?' gs':''}" data-i="${i}">${side}<div class="stack">${imgs}${bub}${q}</div></div>`]);
+    rows.push([key,`<div class="row ${me?'me':'him'}${start?' gs':''}" data-chat-key="${key}">${side}<div class="stack">${imgs}${bub}${q}</div></div>`]);
     if(i===lastUser)rows.push(["receipt",rt&&i===C.length-1?'<button class="rcpt rt" id="rtBtn">没回成 · 点一下重试</button>'
       :`<div class="rcpt">${m.status==='sent'?'已送达':'已读'+(m.readAt?' '+fmtTime(m.readAt):'')}</div>`]);
   }
   if(typing){const l=C.at(-1);rows.push(['typing',`<div class="row him${l&&l.role==='model'?'':' gs'}">${avatarHTML('him')}<div class="stack"><div class="bubble tail typing"><i></i><i></i><i></i></div></div></div>`])}
   updateRows(box,rows);
-  followLatest=follow;
-  if(follow)box.scrollTop=box.scrollHeight;
-  else{
-    box.scrollTop=previousTop;
-    const row=index!=null&&box.querySelector('.row[data-i="'+index+'"]');
-    if(row)box.scrollTop+=row.getBoundingClientRect().top-edge-offset;
+  const nodes=listRows.get(box);
+  // Retain data-i for existing auxiliary modules without using it as row identity.
+  for(const [key,{index}] of nextMessages){
+    const node=nodes.get(key).node,position=String(index);
+    if(node.dataset.i!==position)node.dataset.i=position;
   }
-  IMG.hydrate(box)}
-$('#msgs').addEventListener('load',event=>{
-  const box=$('#msgs');
-  if(event.target.tagName==='IMG'&&followLatest&&box.clientHeight)box.scrollTop=box.scrollHeight;
+  visibleMessages=nextMessages;
+  entrances.prune();
+  if(visible){
+    followLatest=follow;
+    if(follow){box.scrollTop=box.scrollHeight;readingAnchor=[]}
+    else {restoreAnchor(anchor);readingAnchor=anchor}
+  }
+  const imageAnchor=visible&&!follow?{top:box.scrollTop,anchor:readingAnchor}:null;
+  IMG.hydrate(box,imageAnchor?image=>imageAnchors.set(image,imageAnchor):undefined);
+  for(const [key,role] of added)playArrival(nodes.get(key)?.node.querySelector('.stack'),role);
+}
+messageList.addEventListener('load',event=>{
+  if(event.target.tagName!=='IMG'||!active())return;
+  const pending=imageAnchors.get(event.target);
+  imageAnchors.delete(event.target);
+  if(followLatest)messageList.scrollTop=messageList.scrollHeight;
+  else {
+    // A scroll callback can observe the decoded size before the load event.
+    if(pending&&Math.abs(pending.top-messageList.scrollTop)<.5)readingAnchor=pending.anchor;
+    restoreAnchor(readingAnchor);
+  }
 },true);
 function setTyping(on){typing=on;$('#status').textContent=on?'正在输入…':'';render()}
 function ctxMsgs(){const list=contextRows(),n=list.length;
@@ -125,7 +192,7 @@ function fire(){pendT=null;
   pendAt=0;reply()}
 function send(){
   const ta=$('#chatInput'),text=ta.value.trim();
-  if(text){DATA.chat.push(takeQ({role:'user',text,t:Date.now(),status:'sent'}));ta.value='';autoGrow(ta);failed=false;save();render();schedule()}
+  if(text){appendMessage(takeQ({role:'user',text,t:Date.now(),status:'sent'}));ta.value='';autoGrow(ta);failed=false;save();render();schedule()}
   else if(DATA.chat.length&&!busy){failed=false;schedule(10)}}
 
 /* 他的一行里有 [回复:…] 就挂上引用 */
@@ -148,7 +215,7 @@ async function reply(){
     for(let i=0;i<parts.length;i++){
       if(i)await sleep(Math.min(500+parts[i].text.length*45,2000));
       const m={role:'model',text:parts[i].text,t:Date.now()};if(parts[i].reply)m.reply=parts[i].reply;
-      DATA.chat.push(m);
+      appendMessage(m);
       if(i===parts.length-1)typing=false;
       render()}
     await save();
@@ -199,7 +266,7 @@ async function finish(){
   const data=await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(blob)});
   const[id]=await IMG.putAll([data]);
   const dur=Math.max(1,Math.round(ms/1000)),t=tx.trim();
-  DATA.chat.push(takeQ({role:'user',text:vlabel(dur,t),voice:{id,dur,tx:t},t:Date.now(),status:'sent'}));
+  appendMessage(takeQ({role:'user',text:vlabel(dur,t),voice:{id,dur,tx:t},t:Date.now(),status:'sent'}));
   failed=false;await save();render();schedule()}
 
 /* ---------- 播放 ---------- */
@@ -217,7 +284,10 @@ $('#chatInput').addEventListener('input',e=>{
   if(pendT){clearTimeout(pendT);pendT=setTimeout(fire,3500)}});
 
 $('#sendBtn').addEventListener('pointerdown',e=>e.preventDefault());
-$('#sendBtn').onclick=send;
+let composing=false;
+$('#chatInput').addEventListener('compositionstart',()=>{composing=true});
+for(const event of ['compositionend','blur'])$('#chatInput').addEventListener(event,()=>{composing=false});
+$('#sendBtn').onclick=()=>{if(!composing)send()};
 $('#micBtn').addEventListener('pointerdown',e=>e.preventDefault());
 $('#micBtn').onclick=startRec;
 $('#vrNo').onclick=()=>stopRec(true);
@@ -225,11 +295,11 @@ $('#vrOk').onclick=()=>stopRec(false);
 $('#plusBtn').onclick=async()=>{
   const imgs=await pickPhotos(4,1024,.8);if(!imgs.length)return;
   const ids=await IMG.putAll(imgs);
-  DATA.chat.push(takeQ({role:'user',text:'',images:ids,t:Date.now(),status:'sent'}));failed=false;await save();render();schedule()};
+  appendMessage(takeQ({role:'user',text:'',images:ids,t:Date.now(),status:'sent'}));failed=false;await save();render();schedule()};
 
 /* ---------- 菜单 ---------- */
-function menu(i,el){
-  const m=DATA.chat[i];if(!m)return;const acts=[['回复',()=>setQuote(m)]];
+function menu(m,el){
+  if(!m||!DATA.chat.includes(m))return;const acts=[['回复',()=>setQuote(m)]];
   if(el&&el.matches&&el.matches('.cimg')&&el.src)acts.push(['查看大图',()=>viewImage(el.src)]);
   if(m.voice)acts.push([playId===m.voice.id?'停止播放':'播放',()=>playV(m.voice.id)]);
   const tx=m.voice?m.voice.tx:m.text;
@@ -238,15 +308,18 @@ function menu(i,el){
     acts.push([m.voice.tx?'改一改文字':'补上文字',async()=>{const v=prompt('这条语音说了什么？',m.voice.tx||'');if(v==null)return;
       m.voice.tx=v.trim();m.text=vlabel(m.voice.dur,m.voice.tx);await save();render()}]);
     acts.push([S.voiceAsr===false?'打开自动转文字':'关闭自动转文字',()=>{S.voiceAsr=S.voiceAsr===false;saveSettings();toast(S.voiceAsr?'自动转文字打开了':'自动转文字关掉了')}])}
-  if(m.role==='model'&&!busy&&DATA.chat.slice(i).every(x=>x.role==='model'))acts.push(['让他重新说',reroll]);
-  acts.push(['删除这条',async()=>{if(m.voice&&playId===m.voice.id)stopV();const x=DATA.chat.splice(i,1)[0];await save();await IMG.del(x?.images);if(x?.voice)await IMG.del([x.voice.id]);render()}]);
+  const tail=DATA.chat.at(-1);
+  if(m.role==='model'&&!busy&&DATA.chat.slice(DATA.chat.indexOf(m)).every(x=>x.role==='model'))
+    acts.push(['让他重新说',()=>{if(!busy&&DATA.chat.at(-1)===tail&&DATA.chat.includes(m))reroll()}]);
+  acts.push(['删除这条',async()=>{const i=DATA.chat.indexOf(m);if(i<0)return;if(m.voice&&playId===m.voice.id)stopV();const x=DATA.chat.splice(i,1)[0];await save();await IMG.del(x?.images);if(x?.voice)await IMG.del([x.voice.id]);render()}]);
   sheet(acts)}
 
 /* 长按任何一条都出菜单 */
 let lpT=null,lpFired=false;
 $('#msgs').addEventListener('touchstart',e=>{const t=e.target.closest('.bubble,.cimg'),row=t&&t.closest('.row[data-i]');if(!row)return;
   lpFired=false;clearTimeout(lpT);
-  lpT=setTimeout(()=>{lpFired=true;navigator.vibrate?.(10);menu(+row.dataset.i,t)},480)},{passive:true});
+  const message=visibleMessages.get(row.dataset.chatKey)?.message;
+  lpT=setTimeout(()=>{if(!active()||!row.isConnected)return;lpFired=true;navigator.vibrate?.(10);menu(message,t)},480)},{passive:true});
 ['touchend','touchmove','touchcancel'].forEach(ev=>$('#msgs').addEventListener(ev,()=>clearTimeout(lpT),{passive:true}));
 $('#msgs').onclick=e=>{
   if(lpFired){lpFired=false;return}
@@ -254,14 +327,20 @@ $('#msgs').onclick=e=>{
   const q=e.target.closest('.rq-in');
   if(q){const i=DATA.chat.findIndex(x=>x.t===+q.dataset.qt),el=i>=0&&$(`#msgs .row[data-i="${i}"]`);
     if(!el)return toast('那条太早了，可以用右上角的时钟去找');
-    el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1900);return}
+    el.scrollIntoView({block:'center',behavior:Motion.reduced.matches?'auto':'smooth'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1900);return}
   const vb=e.target.closest('.vbub');
   if(vb){playV(vb.dataset.vid);return}
   const row=e.target.closest('.row[data-i]');if(!row||!e.target.closest('.stack'))return;
-  menu(+row.dataset.i,e.target)};
+  menu(visibleMessages.get(row.dataset.chatKey)?.message,e.target)};
 
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stopV();if(rec)stopRec(true)}else if($('#page-chat').classList.contains('active'))render()});
+function stopVisuals(){
+  entrances.stop();anchorFrame.stop();clearTimeout(lpT);lpFired=false;
+}
+Motion.reduced.addEventListener('change',stopVisuals);
+messageList.addEventListener('pointercancel',()=>entrances.stop(),{passive:true});
+window.addEventListener('pagehide',stopVisuals);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopVisuals();stopV();if(rec)stopRec(true)}else if($('#page-chat').classList.contains('active'))render()});
 HOOKS.ready.push(render);
 HOOKS.refresh.push(render);
-HOOKS.page.push(n=>{if(n==='chat'){render()}else{stopV();if(rec)stopRec(true)}});
+HOOKS.page.push(n=>{if(n==='chat'){render()}else{stopVisuals();stopV();if(rec)stopRec(true)}});
 })();
