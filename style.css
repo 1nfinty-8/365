@@ -63,7 +63,6 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stro
 #page-home.active{display:flex;flex-direction:column}
 #page-home>.wrap{flex:1;min-height:0;width:100%;display:flex;flex-direction:column}
 .top{display:flex;align-items:center;justify-content:space-between;height:34px;flex:none}
-.tsp{width:38px}
 .brand{font-family:var(--en);font-style:italic;color:var(--sub);letter-spacing:5px;font-size:15px}
 .days{text-align:center;font-family:var(--num);font-style:italic;font-weight:300;font-size:clamp(70px,13.5vh,140px);line-height:1.05;letter-spacing:-3px}
 .dayl{text-align:center;letter-spacing:4px;margin-top:2px;font-size:14px}
@@ -349,7 +348,7 @@ html[data-wall="native"] #mask{background:none}
   -webkit-backdrop-filter:none;backdrop-filter:none;border:calc(var(--edge)*1px) solid rgba(255,255,255,var(--shine));
   box-shadow:inset 0 1px 1px rgba(255,255,255,.54),inset 0 -1px 1px #50445333,0 5px 16px rgba(12,24,34,var(--shadow));
 }
-#page-home .top{height:44px;flex:none}
+#page-home .top{height:44px;flex:none;justify-content:center}
 #page-home .brand{font:italic 15px var(--en);color:var(--sub);letter-spacing:.13em}
 #page-home .brand strong{font:inherit}
 #page-home #dayNum{margin-top:auto}

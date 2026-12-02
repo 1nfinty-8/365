@@ -7,8 +7,8 @@ const assert = require('node:assert/strict');
     await page.goto('http://127.0.0.1:4173/?labPage=more');
     const cards = page.locator('#moreGrid button');
     await cards.first().waitFor();
-    assert.deepEqual(await cards.evaluateAll(nodes => nodes.map(n => n.dataset.go)),
-      ['library','capsule','cloud','deep','memory','secret','todo','memo','wx']);
+    assert.deepEqual(await cards.evaluateAll(nodes => nodes.map(n => n.dataset.go || (n.hasAttribute('data-material-lab') ? 'material' : null))),
+      ['library','capsule','cloud','deep','memory','secret','todo','memo','wx','material']);
     assert.equal(await page.locator('#moreGrid svg').count(), 0);
     await page.locator('#page-more').evaluate(el => { el.scrollTop = el.scrollHeight; });
     const last = await cards.last().boundingBox();

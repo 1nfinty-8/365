@@ -296,7 +296,7 @@ function initSwatches(){
 $('#performanceMode').value=document.documentElement.dataset.performanceMode;
 $('#performanceMode').onchange=e=>{try{Motion.setMode(e.target.value)}catch{e.target.value=document.documentElement.dataset.performanceMode;toast('动效设置保存失败')}};
 $('#lookReset').onclick=()=>{Object.assign(S,LOOK);syncInputs();applyLook();saveSettings();toast('外观已恢复默认')};
-$('#bgQuick').onclick=$('#bgPick').onclick=async()=>{const fs=await pickImages(1);if(!fs.length)return;
+$('#bgPick').onclick=async()=>{const fs=await pickImages(1);if(!fs.length)return;
   try{toast('处理中…');const d=await readImage(fs[0],1800,.85);await DB.set('bg',d);applyBg(d);toast('背景换好啦')}catch(err){toast(err.message)}};
 $('#bgReset').onclick=async()=>{await DB.set('bg',null);applyBg(null);toast('已恢复默认')};
 

@@ -13,12 +13,13 @@ const homeMore=$('#page-home .card[data-go="more"]');
 // Only exact destination matches are duplicates. The memory archive and Infinity have distinct routes.
 const catalog=new Map([
   ['library',{cn:'图书馆',ce:'library'}],['capsule',{cn:'时间胶囊',ce:'capsule'}],
-  ['memory',{cn:'记忆',ce:'memories'}],['cloud',{cn:'词云',ce:'words'}]
+  ['memory',{cn:'记忆',ce:'memories'}],['cloud',{cn:'词云',ce:'words'}],
+  ['material',{cn:'Material Lab',action:'data-material-lab'}]
 ]);
 const sections=[
   ['私人收藏',['library','capsule','cloud']],
   ['对话与记忆',['deep','memory','secret']],
-  ['日常手记',['todo','memo','wx']]
+  ['日常手记',['todo','memo','wx','material']]
 ];
 function render(){
   const elsewhere=new Set(['him',...Array.from(document.querySelectorAll('.days-entry[data-go],#himGrid [data-go]'),el=>el.dataset.go)]);
@@ -31,7 +32,7 @@ function render(){
       remaining.delete(route);
       const cn=({deep:'深聊',todo:'待办'})[route]||item.cn;
       const en=item.ce||({deep:'Deep Talk',todo:'to-do'})[route]||'';
-      cards.push(`<button class="card glass" data-go="${esc(route)}"><span class="cn">${esc(cn)}</span><em class="ce" lang="en">${esc(en)}</em><i class="ndot" aria-hidden="true"></i></button>`);
+      cards.push(`<button class="card glass" ${item.action||`data-go="${esc(route)}"`}><span class="cn">${esc(cn)}</span>${en?`<em class="ce" lang="en">${esc(en)}</em>`:''}<i class="ndot" aria-hidden="true"></i></button>`);
     }
     if(cards.length)groups.push(`<section class="more-section"><h3>${esc(title)}</h3><div class="more-entries">${cards.join('')}</div></section>`);
   }

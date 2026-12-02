@@ -27,7 +27,7 @@ const {chromium}=require('playwright');
   for(const text of ['合成划线','合成批注','合成读后感'])assert(content.includes(text));
   await p.locator('#readingList button').click();assert(await p.locator('#page-library').isVisible());
   await p.click('#tabbar [data-go=me]');await p.locator('#page-me').waitFor({state:'visible'});
-  await p.locator('#page-me .me-go').filter({hasText:'外观'}).click();await p.click('#glassOpen');
+  await p.click('#glassOpen');
   assert.equal(await p.locator('#materialGroup option').count(),6);assert.equal(await p.locator('#materialFields input').count(),12);
   await p.locator('#materialPanel [data-place=days]').click();await p.locator('#page-days').waitFor({state:'visible'});
   const set=async(group,k,v)=>{
