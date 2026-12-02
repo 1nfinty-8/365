@@ -1,11 +1,11 @@
 // Shared visual policy. Business work never subscribes to this scheduler.
 const Motion=(()=>{
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const timings=Object.freeze({press:180,release:200,page:280,overlay:240,messageSend:160,messageReceive:190});
+  const timings=Object.freeze({press:180,release:200,page:280,overlay:240,messageSend:160,messageReceive:190,chatMenuIn:150,chatMenuOut:120});
   function dismissOverlay(){
     const overlays=[
       ['#materialPanel:not([hidden])',()=>$('#materialCancel').click()],
-      ['#viewer.show',node=>node.click()], ['#sheet.show',()=>$('#sheet .sh-cancel button').click()],
+      ['#viewer.show',node=>node.click()], ['#sheet.show',node=>node.querySelector('.chat-dismiss,.sh-cancel button')?.click()],
       ['.modal.show',node=>closeModal(node.id)], ['#callUI.show',()=>{}],
       ['#gfView.show',()=>$('#gvBack').click()], ['#reader.show',()=>$('#rdSet.show')?$('#rdAa').click():$('#rdBack').click()],
       ['#dcPlay.show',()=>$('#dcpX').click()], ['#sxDr.show',()=>$('#sdBg').click()],
@@ -40,6 +40,7 @@ const Motion=(()=>{
         const animation=node.animate(frames,options);running.set(node,animation);
         const finish=()=>{if(running.get(node)===animation)running.delete(node)};
         animation.finished.then(finish,finish);
+        return animation;
       },
       prune(){for(const node of running.keys())if(!node.isConnected)cancel(node)},
       stop

@@ -157,7 +157,7 @@ function render(firstReply){
   if(!C.length&&!showTyping){
     observeTyping(null);
     updateRows(box,[["empty",`<div class="empty">和${esc(S.hisName)}说点什么吧</div>`]]);
-    visibleMessages=nextMessages;readingAnchor=[];entrances.prune();return;
+    visibleMessages=nextMessages;readingAnchor=[];entrances.prune();menuFrame.wake();return;
   }
   let lastUser=-1;for(let i=C.length-1;i>=0;i--)if(C[i].role==='user'){lastUser=i;break}
   const rt=needRetry();
@@ -201,6 +201,7 @@ function render(firstReply){
     if(follow){box.scrollTop=box.scrollHeight;readingAnchor=[]}
     else {restoreAnchor(anchor);readingAnchor=anchor}
   }
+  menuFrame.wake();
   const imageAnchor=visible&&!follow?{top:box.scrollTop,anchor:readingAnchor}:null;
   IMG.hydrate(box,imageAnchor?image=>imageAnchors.set(image,imageAnchor):undefined);
   for(const [key,role] of added){
@@ -210,6 +211,7 @@ function render(firstReply){
 }
 messageList.addEventListener('load',event=>{
   if(event.target.tagName!=='IMG'||!active())return;
+  menuFrame.wake();
   const pending=imageAnchors.get(event.target);
   imageAnchors.delete(event.target);
   if(followLatest)messageList.scrollTop=messageList.scrollHeight;
@@ -376,32 +378,212 @@ $('#plusBtn').onclick=async()=>{
   const ids=await IMG.putAll(imgs);
   appendMessage(takeQ({role:'user',text:'',images:ids,t:Date.now(),status:'sent'}));failed=false;await save();schedule();render()};
 
-/* ---------- 菜单 ---------- */
-function menu(m,el){
-  if(!m||!DATA.chat.includes(m))return;const acts=[['回复',()=>setQuote(m)]];
-  if(el&&el.matches&&el.matches('.cimg')&&el.src)acts.push(['查看大图',()=>viewImage(el.src)]);
-  if(m.voice)acts.push([playId===m.voice.id?'停止播放':'播放',()=>playV(m.voice.id)]);
-  const tx=m.voice?m.voice.tx:m.text;
-  if(tx)acts.push(['复制',()=>navigator.clipboard?.writeText(tx).then(()=>toast('已复制'),()=>toast('复制失败'))]);
-  if(m.voice){
-    acts.push([m.voice.tx?'改一改文字':'补上文字',async()=>{const v=prompt('这条语音说了什么？',m.voice.tx||'');if(v==null)return;
-      m.voice.tx=v.trim();m.text=vlabel(m.voice.dur,m.voice.tx);await save();render()}]);
-    acts.push([S.voiceAsr===false?'打开自动转文字':'关闭自动转文字',()=>{S.voiceAsr=S.voiceAsr===false;saveSettings();toast(S.voiceAsr?'自动转文字打开了':'自动转文字关掉了')}])}
-  const tail=DATA.chat.at(-1);
-  if(m.role==='model'&&!busy&&DATA.chat.slice(DATA.chat.indexOf(m)).every(x=>x.role==='model'))
-    acts.push(['让他重新说',()=>{if(!busy&&DATA.chat.at(-1)===tail&&DATA.chat.includes(m))reroll()}]);
-  acts.push(['删除这条',async()=>{const i=DATA.chat.indexOf(m);if(i<0)return;if(m.voice&&playId===m.voice.id)stopV();const x=DATA.chat.splice(i,1)[0];await save();await IMG.del(x?.images);if(x?.voice)await IMG.del([x.voice.id]);render()}]);
-  sheet(acts)}
+/* ---------- 消息快捷操作 ---------- */
+const actionIcons={
+  reply:'<path d="m10 5-6 6 6 6M4 11h10a6 6 0 0 1 6 6v2"/>',
+  image:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><path d="m4 17 4-4 3 3 5-6 4 5"/>',
+  play:'<path d="m8 5 11 7-11 7z"/>',
+  stop:'<rect x="6" y="6" width="12" height="12" rx="2"/>',
+  copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/>',
+  edit:'<path d="m14 6 4 4M4 20l5-1L20 8a2.8 2.8 0 0 0-4-4L5 15z"/>',
+  transcript:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v3m-3 0h6"/>',
+  retry:'<path d="M20 11a8 8 0 1 0-2 6m2-12v6h-6"/>',
+  delete:'<path d="M4 6h16m-14 0 1 14h10l1-14M9 6V3h6v3m-5 4v6m4-6v6"/>'
+};
+const chatSheet=$('#sheet'),menuMotion=Motion.visualGroup();
+let chatMenu=null,exitingMenu=null,hold=null,claimedPress=null;
+const menuFrame=Motion.visualFrame(()=>{placeMenu();return false},()=>Boolean(chatMenu));
 
-/* 长按任何一条都出菜单 */
-let lpT=null,lpFired=false;
-$('#msgs').addEventListener('touchstart',e=>{const t=e.target.closest('.bubble,.cimg'),row=t&&t.closest('.row[data-i]');if(!row)return;
-  lpFired=false;clearTimeout(lpT);
-  const message=visibleMessages.get(row.dataset.chatKey)?.message;
-  lpT=setTimeout(()=>{if(!active()||!row.isConnected)return;lpFired=true;navigator.vibrate?.(10);menu(message,t)},480)},{passive:true});
-['touchend','touchmove','touchcancel'].forEach(ev=>$('#msgs').addEventListener(ev,()=>clearTimeout(lpT),{passive:true}));
-$('#msgs').onclick=e=>{
-  if(lpFired){lpFired=false;return}
+function messageActions(m,el){
+  const acts=[['reply','回复',()=>setQuote(m)]];
+  if(el?.matches('.cimg')&&el.hasAttribute('src'))acts.push(['image','查看大图',()=>viewImage(el.src)]);
+  if(m.voice){
+    const playing=playId===m.voice.id;
+    acts.push([playing?'stop':'play',playing?'停止播放':'播放',()=>playV(m.voice.id)]);
+  }
+  const tx=m.voice?m.voice.tx:m.text;
+  if(tx)acts.push(['copy','复制',async()=>{
+    try{await navigator.clipboard.writeText(tx);toast('已复制')}catch{toast('复制失败')}
+  }]);
+  if(m.voice){
+    acts.push(['edit',m.voice.tx?'改一改文字':'补上文字',async()=>{
+      const v=prompt('这条语音说了什么？',m.voice.tx||'');if(v==null||!DATA.chat.includes(m))return;
+      m.voice.tx=v.trim();m.text=vlabel(m.voice.dur,m.voice.tx);await save();render()
+    }]);
+    acts.push(['transcript',S.voiceAsr===false?'打开自动转文字':'关闭自动转文字',()=>{
+      S.voiceAsr=S.voiceAsr===false;saveSettings();toast(S.voiceAsr?'自动转文字打开了':'自动转文字关掉了')
+    }]);
+  }
+  const tail=DATA.chat.at(-1);
+  if(m.role==='model'&&!busy&&DATA.chat.slice(DATA.chat.indexOf(m)).every(x=>x.role==='model')){
+    acts.push(['retry','让他重新说',()=>{
+      if(!busy&&DATA.chat.at(-1)===tail&&DATA.chat.slice(DATA.chat.indexOf(m)).every(x=>x.role==='model'))reroll()
+    }]);
+  }
+  acts.push(['delete','删除这条',async()=>{
+    if(!confirm('删除这条消息？'))return;
+    const i=DATA.chat.indexOf(m);if(i<0)return;
+    if(m.voice&&playId===m.voice.id)stopV();
+    const x=DATA.chat.splice(i,1)[0];await save();await IMG.del(x.images);
+    if(x.voice)await IMG.del([x.voice.id]);render()
+  }]);
+  return acts;
+}
+
+function menuTarget(state){
+  const row=listRows.get(messageList)?.get(state.key)?.node;
+  if(!row?.isConnected)return null;
+  if(state.imageIndex!==-1)return row.querySelectorAll('.cimg')[state.imageIndex];
+  return row.querySelector('.bubble')||row.querySelector('.stack');
+}
+function placeMenu(){
+  const state=chatMenu;if(!state)return false;
+  const {panel,shade,buttons}=state,target=menuTarget(state);
+  if(!panel.isConnected||!target||!active()){closeMenu(true);return false}
+  const view=window.visualViewport,r=target.getBoundingClientRect(),list=messageList.getBoundingClientRect();
+  const viewport=chatSheet.getBoundingClientRect(),edge=getComputedStyle(chatSheet);
+  const top=Math.max(list.top,view?.offsetTop??0),bottom=Math.min(list.bottom,(view?.offsetTop??0)+(view?.height??innerHeight));
+  const left=Math.max(list.left,(view?.offsetLeft??0)+parseFloat(edge.paddingLeft));
+  const right=Math.min(list.right,(view?.offsetLeft??0)+(view?.width??innerWidth)-parseFloat(edge.paddingRight));
+  const gap=7,above=Math.max(0,r.top-top-gap),below=Math.max(0,bottom-r.bottom-gap);
+  const width=Math.min(208,right-left-2*gap);
+  const natural=buttons.offsetHeight+panel.offsetHeight-panel.clientHeight;
+  const up=below<natural&&above>below,space=Math.floor(up?above:below);
+  if(r.bottom<=top||r.top>=bottom||space<44||width<100){closeMenu(true);return false}
+  const aligned=target.closest('.row').classList.contains('me')?r.right-width:r.left;
+  const panelLeft=Math.min(right-gap-width,Math.max(left+gap,aligned));
+  const cutLeft=Math.max(left,r.left),cutRight=Math.min(right,r.right);
+  const cutTop=Math.max(top,r.top),cutBottom=Math.min(bottom,r.bottom);
+  const radius=target.matches('.stack')?'12px':getComputedStyle(target).borderRadius;
+  Object.assign(shade.style,{left:cutLeft-viewport.left+'px',top:cutTop-viewport.top+'px',
+    width:Math.max(0,cutRight-cutLeft)+'px',height:cutBottom-cutTop+'px',borderRadius:radius});
+  Object.assign(panel.style,{width:width+'px',maxHeight:space+'px',left:panelLeft-viewport.left+'px',
+    top:(up?r.top-gap-Math.min(space,natural):r.bottom+gap)-viewport.top+'px'});
+  return true;
+}
+function removeMenu(state){
+  if(exitingMenu===state)exitingMenu=null;
+  state.panel.remove();
+}
+function closeMenu(immediate=false){
+  menuFrame.stop();
+  messageList.removeEventListener('touchmove',preventClaimedScroll);
+  const state=chatMenu;if(!state)return;
+  chatMenu=null;
+  const {panel,shade,opening}=state;
+  const opacity=!immediate&&opening?.playState==='running'?Number(getComputedStyle(panel).opacity):1;
+  opening?.cancel();
+  if(panel.parentNode===chatSheet)chatSheet.classList.remove('show');
+  shade.remove();
+  panel.inert=true;
+  const animation=!immediate&&menuMotion.play(panel,[{opacity},{opacity:0}],{duration:Motion.timings.chatMenuOut,fill:'forwards'});
+  if(!animation){removeMenu(state);return}
+  exitingMenu=state;
+  animation.finished.then(()=>{if(exitingMenu===state)removeMenu(state)},()=>{});
+}
+function stopMenu(){
+  closeMenu(true);
+  menuMotion.stop();
+  if(exitingMenu)removeMenu(exitingMenu);
+}
+function openMenu(target){
+  if(chatMenu&&!chatMenu.panel.isConnected)closeMenu(true);
+  const row=target.closest('.row[data-chat-key]');
+  const key=row?.dataset.chatKey,m=visibleMessages.get(key)?.message;
+  if(!active()||!m||!DATA.chat.includes(m)||(chatSheet.classList.contains('show')&&!chatMenu))return false;
+  stopMenu();
+  const shade=document.createElement('button'),panel=document.createElement('div'),buttons=document.createElement('div');
+  shade.className='chat-dismiss';shade.type='button';shade.tabIndex=-1;shade.setAttribute('aria-label','关闭消息菜单');
+  shade.onclick=()=>closeMenu();
+  panel.className='sh-group chat-actions';panel.setAttribute('role','group');panel.setAttribute('aria-label','消息快捷操作');
+  panel.append(buttons);
+  const imageIndex=Array.from(row.querySelectorAll('.cimg')).indexOf(target);
+  const state={key,imageIndex,shade,panel,buttons};
+  for(const [icon,label,action] of messageActions(m,target)){
+    const button=document.createElement('button');
+    button.type='button';if(icon==='delete')button.className='danger';
+    button.innerHTML=esc(label)+'<svg viewBox="0 0 24 24" aria-hidden="true">'+actionIcons[icon]+'</svg>';
+    button.onclick=()=>{
+      if(chatMenu!==state)return;
+      const current=visibleMessages.get(key)?.message;
+      closeMenu();
+      if(current===m&&DATA.chat.includes(current))action();
+    };
+    buttons.append(button);
+  }
+  chatSheet.onclick=e=>{if(e.target===chatSheet)closeMenu()};
+  chatSheet.replaceChildren(shade,panel);
+  chatMenu=state;
+  chatSheet.classList.add('show');
+  if(!placeMenu())return false;
+  state.opening=menuMotion.play(panel,[{opacity:0},{opacity:1}],{duration:Motion.timings.chatMenuIn,easing:'ease-out'});
+  return true;
+}
+
+function cancelHold(){
+  clearTimeout(hold?.timer);
+  hold=null;
+}
+messageList.addEventListener('pointerdown',e=>{
+  cancelHold();
+  const target=e.target.closest('.bubble,.cimg');
+  if(!e.isPrimary||e.button!==0||!target?.closest('.row[data-chat-key]'))return;
+  const press={id:e.pointerId,x:e.clientX,y:e.clientY,touch:e.pointerType==='touch'};
+  press.timer=setTimeout(()=>{
+    if(hold!==press)return;
+    hold=null;
+    if(target.isConnected&&openMenu(target)){
+      claimedPress=press;
+      if(press.touch){
+        messageList.addEventListener('touchmove',preventClaimedScroll,{passive:false});
+        try{navigator.vibrate?.(10)}catch{}
+      }
+    }
+  },480);
+  hold=press;
+},{passive:true});
+window.addEventListener('pointermove',e=>{
+  if(hold?.id===e.pointerId&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>9)cancelHold();
+},{passive:true});
+window.addEventListener('pointerup',e=>{
+  if(hold?.id===e.pointerId)cancelHold();
+  if(claimedPress?.id===e.pointerId)messageList.removeEventListener('touchmove',preventClaimedScroll);
+},{passive:true});
+window.addEventListener('pointercancel',e=>{
+  if(hold?.id===e.pointerId)cancelHold();
+  if(claimedPress?.id===e.pointerId)closeMenu(true);
+},{passive:true});
+document.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary){
+    cancelHold();
+    if(claimedPress)closeMenu(true);
+    return;
+  }
+  if(claimedPress)messageList.removeEventListener('touchmove',preventClaimedScroll);
+  claimedPress=null;
+},{capture:true,passive:true});
+document.addEventListener('click',e=>{
+  if(!claimedPress||(!e.detail&&e.target!==chatSheet&&!messageList.contains(e.target)))return;
+  claimedPress=null;e.preventDefault();e.stopImmediatePropagation();
+},true);
+// Safari can still promote movement on the original touch target into native scrolling.
+function preventClaimedScroll(e){
+  if(e.touches.length===1&&e.cancelable)e.preventDefault();
+}
+messageList.addEventListener('contextmenu',e=>{
+  const target=e.target.closest('.bubble,.cimg');
+  if(!target?.closest('.row[data-chat-key]'))return;
+  e.preventDefault();
+  if(e.pointerType==='mouse'||e.button===2)openMenu(target);
+});
+messageList.addEventListener('scroll',()=>{cancelHold();menuFrame.wake()},{passive:true});
+window.visualViewport?.addEventListener('resize',menuFrame.wake);
+window.visualViewport?.addEventListener('scroll',menuFrame.wake);
+window.addEventListener('resize',menuFrame.wake);
+chatSheet.addEventListener('pointerdown',e=>{
+  if(chatMenu?.panel.isConnected&&document.activeElement===$('#chatInput'))e.preventDefault();
+});
+messageList.onclick=e=>{
   if(e.target.closest('#rtBtn')){failed=false;reply();return}
   const q=e.target.closest('.rq-in');
   if(q){const i=DATA.chat.findIndex(x=>x.t===+q.dataset.qt),el=i>=0&&$(`#msgs .row[data-i="${i}"]`);
@@ -409,11 +591,12 @@ $('#msgs').onclick=e=>{
     el.scrollIntoView({block:'center',behavior:Motion.reduced.matches?'auto':'smooth'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1900);return}
   const vb=e.target.closest('.vbub');
   if(vb){playV(vb.dataset.vid);return}
-  const row=e.target.closest('.row[data-i]');if(!row||!e.target.closest('.stack'))return;
-  menu(visibleMessages.get(row.dataset.chatKey)?.message,e.target)};
+  const stack=e.target.closest('.stack');
+  if(stack)openMenu(e.target.closest('.cimg,.bubble')||stack);
+};
 
 function stopVisuals(){
-  entrances.stop();anchorFrame.stop();clearTimeout(lpT);lpFired=false;
+  entrances.stop();anchorFrame.stop();cancelHold();claimedPress=null;stopMenu();
 }
 Motion.reduced.addEventListener('change',stopVisuals);
 messageList.addEventListener('pointercancel',()=>entrances.stop(),{passive:true});

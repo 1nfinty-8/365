@@ -569,3 +569,24 @@ body.has-dock:not(.kb) .page:has(> .wrap):not(#page-home){padding-bottom:calc(va
 [data-motion-away] svg,html[data-visual-suspended] .page *,html[data-performance-mode=eco] :is(.dcs-r svg,.mt-sh,.tv-coin .mt){
   animation-play-state:paused!important
 }
+
+/* Chat uses the existing tool-glass surface inside the shared sheet. */
+#sheet:has(> .chat-actions){
+  display:block;inset:0;padding:0 max(4px,env(safe-area-inset-right)) 0 max(4px,env(safe-area-inset-left));
+  background:none;animation:none;overflow:hidden;
+}
+body.kb #sheet:has(> .chat-actions){inset:0}
+#sheet > .chat-dismiss{
+  position:absolute;padding:0;box-shadow:0 0 0 200vmax rgba(20,16,24,.13),0 0 0 1px var(--sys-sep);
+}
+#sheet:has(> .chat-actions):not(.show){pointer-events:none}
+#sheet > .chat-actions{
+  position:absolute;width:208px;margin:0;animation:none;overscroll-behavior:contain;
+}
+#sheet > .chat-actions button{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;
+  padding:8px 13px;font-size:14px;text-align:left;
+}
+#sheet > .chat-actions button:active{background:var(--sys-fill)}
+#sheet > .chat-actions button.danger{color:color-mix(in srgb,var(--sys-red) 64%,var(--sys-txt))}
+.chat-actions svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
