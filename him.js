@@ -23,7 +23,9 @@ function sorted(L){L=arr(L);return L.map((x,i)=>({...x,prev:isPrev(x,i,L)}))
 
 document.head.insertAdjacentHTML('beforeend',`<style>
 #phGrid [data-app="memo"]{display:none!important}
-#himGrid .hm-day{grid-column:1/-1;min-height:clamp(130px,19vh,190px)}
+#himGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#himGrid > .card:not(.hm-prof){grid-column:auto;min-height:88px;padding:10px 8px}
+#himGrid .hm-now{margin-top:4px;overflow-wrap:anywhere}
 .hm-now{margin-top:10px;font-size:12.5px;color:var(--accent-t);letter-spacing:2px;font-family:var(--ti)}
 .hd-hero{position:relative;padding:20px 20px 14px;margin-bottom:12px}
 .hd-date{display:flex;align-items:baseline;gap:10px}
@@ -97,9 +99,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 
 $('#tabbar').insertAdjacentHTML('beforebegin',`
 <section class="page" id="page-him"><div class="wrap">
-  <div class="head"><button class="iconbtn glass" data-go="more" aria-label="返回">${BACK}</button><h2 lang="en">About him.</h2></div>
-  <div class="sub-line">他不在你身边的时候。</div>
-  <div class="grid more-grid" id="himGrid">
+  <div class="head"><button class="iconbtn glass" data-go="home" aria-label="返回">${BACK}</button><h2 lang="en">About him.</h2></div>
+  <div class="grid" id="himGrid">
     <button class="card glass hm-day" data-go="hday"><div class="cn">他的一天</div><div class="ce">his day</div><div class="hm-now" id="hmNow"></div></button>
     <button class="card glass" data-go="phone"><div class="cn">他的手机</div><div class="ce">his phone</div></button>
     <button class="card glass" data-go="hmemo"><div class="cn">他的备忘录</div><div class="ce">his notes</div></button>

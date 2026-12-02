@@ -6,15 +6,16 @@
   <div class="head"><button class="iconbtn glass" data-go="him" aria-label="返回"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
   <h2 id="identityName"></h2><button id="identityMenu" class="iconbtn glass" aria-label="人物档案菜单"><svg class="i" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
   <article id="identityReading"></article>
+  <div id="identityLegacy" class="sec glass" hidden><label class="f">原有人设<textarea id="personaBox" data-k="persona"></textarea></label></div>
   <div id="identityEditor" class="sec glass" hidden><label class="f">第一人称草稿<textarea id="identityText"></textarea></label><details><summary>分层设定</summary><label class="f">性格与表达<textarea id="identityPersonality"></textarea></label><label class="f">关系与相处方式<textarea id="identityRelationship"></textarea></label><label class="f">虚拟生活与世界观<textarea id="identityWorld"></textarea></label><p>工具权限由连接设置管理。</p></details><label><input type="checkbox" id="identityMemory">生成时使用已授权身份场景的记忆</label><div class="btns"><button id="identityGenerate">生成草稿</button><button id="identitySave">保存为版本</button></div>
 </div><div id="identityVersions" class="sec glass" hidden><label class="f">版本对照<select id="identityList"></select></label><p id="identityCompare"></p><p id="identityCurrent"></p><div class="btns"><button id="identityEdit">载入草稿</button><button id="identityUse">启用所选版本</button><button id="identityOff">恢复原有人设</button></div></div></div></section>`);
   function show(part){
-    for(const id of ['identityEditor','identityVersions'])$('#'+id).hidden=id!==part;
+    for(const id of ['identityEditor','identityVersions','identityLegacy'])$('#'+id).hidden=id!==part;
     if(part)$('#'+part).scrollIntoView({block:'nearest'});
   }
   $('#identityMenu').onclick=()=>sheet([
     ['编辑与生成',()=>show('identityEditor')],['版本对照与恢复',()=>show('identityVersions')],
-    ['编辑人物档案',()=>go('hprof')]
+    ['编辑人物档案',()=>go('hprof')],['编辑原有人设',()=>show('identityLegacy')]
   ]);
   function render(){
     $('#identityReading').textContent=active()?.text||'尚未启用自我描述。';
