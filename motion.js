@@ -1,9 +1,10 @@
 // Shared visual policy. Business work never subscribes to this scheduler.
 const Motion=(()=>{
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const timings=Object.freeze({press:180,release:200,page:280,overlay:240,messageSend:160,messageReceive:190,chatMenuIn:150,chatMenuOut:120,swipeReturn:190});
+  const timings=Object.freeze({press:180,release:200,page:280,overlay:240,messageSend:160,messageReceive:190,chatMenuIn:150,chatMenuOut:120,swipeReturn:190,imageOpen:240,imageClose:200,imageSettle:205});
   function dismissOverlay(){
     const overlays=[
+      ['#nativeImageViewer',()=>ImageViewer.close()],
       ['#viewer.show',node=>node.click()], ['#sheet.show',node=>node.querySelector('.chat-dismiss,.sh-cancel button')?.click()],
       ['.modal.show',node=>closeModal(node.id)], ['#callUI.show',()=>{}],
       ['#gfView.show',()=>$('#gvBack').click()], ['#reader.show',()=>$('#rdSet.show')?$('#rdAa').click():$('#rdBack').click()],

@@ -395,9 +395,23 @@ const chatSheet=$('#sheet'),menuMotion=Motion.visualGroup();
 let chatMenu=null,exitingMenu=null,hold=null,claimedPress=null;
 const menuFrame=Motion.visualFrame(()=>{placeMenu();return false},()=>Boolean(chatMenu));
 
+function openChatImage(image){
+  if(!image.isConnected||!image.hasAttribute('src'))return false;
+  const row=image.closest('.row[data-chat-key]'),key=row?.dataset.chatKey;
+  const index=Array.from(row?.querySelectorAll('.cimg')||[]).indexOf(image);
+  const message=visibleMessages.get(key)?.message,media=message?.images?.[index];
+  if(!media)return false;
+  const source=()=>{
+    const record=visibleMessages.get(key);
+    if(record?.message!==message||record.message.images?.[index]!==media)return null;
+    return listRows.get(messageList)?.get(key)?.node.querySelectorAll('.cimg')[index];
+  };
+  return ImageViewer.open({src:image.currentSrc||image.src,source,clip:()=>messageList});
+}
+
 function messageActions(m,el){
   const acts=[['reply','回复',()=>setQuote(m)]];
-  if(el?.matches('.cimg')&&el.hasAttribute('src'))acts.push(['image','查看大图',()=>viewImage(el.src)]);
+  if(el?.matches('.cimg')&&el.hasAttribute('src'))acts.push(['image','查看大图',()=>openChatImage(el)]);
   if(m.voice){
     const playing=playId===m.voice.id;
     acts.push([playing?'stop':'play',playing?'停止播放':'播放',()=>playV(m.voice.id)]);
@@ -627,7 +641,7 @@ messageList.addEventListener('pointerdown',e=>{
   cancelHold();
   const target=e.target.closest('.bubble,.cimg');
   if(!e.isPrimary||e.button!==0||!target?.closest('.row[data-chat-key]'))return;
-  const press={id:e.pointerId,x:e.clientX,y:e.clientY,touch:e.pointerType==='touch'};
+  const press={id:e.pointerId,x:e.clientX,y:e.clientY,touch:e.pointerType==='touch',target};
   const row=target.closest('.row[data-chat-key]'),stack=target.closest('.stack');
   if(press.touch&&!chatMenu&&stack&&row.classList.contains('him')&&press.x>=30&&press.x<=innerWidth-30){
     if(swipeExit)stopSwipe();
@@ -653,13 +667,18 @@ window.addEventListener('pointermove',e=>{
   moveSwipe(e);
 },{passive:true});
 window.addEventListener('pointerup',e=>{
-  if(hold?.id===e.pointerId)cancelHold();
+  const tap=hold?.id===e.pointerId?hold:null;
+  if(tap)cancelHold();
   if(swipe?.id===e.pointerId){
     if(swipe.arrow){
       moveSwipe(e);
       paintSwipe(swipe);
     }
     settleSwipe(Boolean(swipe?.arrow&&swipe.distance>=swipeThreshold));
+  }
+  if(tap?.touch&&tap.target.matches('.cimg')&&
+    Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=9&&openChatImage(tap.target)){
+      tap.imageOpened=true;claimedPress=tap;
   }
   if(claimedPress?.id===e.pointerId)messageList.removeEventListener('touchmove',preventClaimedScroll);
 },{passive:true});
@@ -702,7 +721,15 @@ window.addEventListener('resize',menuFrame.wake);
 chatSheet.addEventListener('pointerdown',e=>{
   if(chatMenu?.panel.isConnected&&document.activeElement===$('#chatInput'))e.preventDefault();
 });
+messageList.addEventListener('touchend',e=>{
+  if(claimedPress?.imageOpened&&e.target===claimedPress.target&&e.cancelable)e.preventDefault();
+},{passive:false});
+messageList.addEventListener('mousedown',e=>{
+  if(e.target.closest('.cimg')&&document.activeElement===$('#chatInput'))e.preventDefault();
+});
 messageList.onclick=e=>{
+  const image=e.target.closest('.cimg');
+  if(image&&openChatImage(image))return;
   if(e.target.closest('#rtBtn')){failed=false;reply();return}
   const q=e.target.closest('.rq-in');
   if(q){const i=DATA.chat.findIndex(x=>x.t===+q.dataset.qt),el=i>=0&&$(`#msgs .row[data-i="${i}"]`);

@@ -599,3 +599,15 @@ body.kb #sheet:has(> .chat-actions){inset:0}
 }
 .chat-swipe-arrow[hidden]{display:none}
 .chat-swipe-arrow svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+
+.native-image-viewer{position:fixed;z-index:60;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.iv-backdrop{position:absolute;inset:0;background:#080808;pointer-events:none}
+.native-image-viewer img{position:absolute;left:50%;top:50%;display:block;max-width:none;max-height:none;
+  opacity:var(--viewer-image-opacity,1);object-fit:contain}
+.native-image-viewer img[hidden]{display:none}
+.native-image-viewer[data-closing] img{transition:opacity 160ms ease-out}
+.native-image-viewer button{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));
+  display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:#fff;background:#333a}
+.native-image-viewer button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.native-image-viewer [role=status]{position:absolute;left:12px;right:12px;top:50%;color:#fff;text-align:center;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.native-image-viewer[data-closing] img{transition:none}}

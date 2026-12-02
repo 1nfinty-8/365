@@ -59,6 +59,14 @@
         await saveData('chat');
         await DB.set('preview-seeded',true);
       }
+      if(new URLSearchParams(location.search).get('imageViewer')==='1'){
+        const samples=[[1600,900,'横图','#7baca9'],[900,1600,'竖图','#ad8e9e'],[360,2200,'长图','#95a487']];
+        for(const [width,height,label,color] of samples){
+          const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="${color}"/><path d="M0 ${height*.7} L${width} ${height*.26} V${height} H0" fill="#253448" opacity=".5"/><circle cx="${width*.7}" cy="${height*.26}" r="${width*.12}" fill="#f4dfb3"/><text x="50%" y="54%" text-anchor="middle" font-size="${width*.09}" fill="#fff">${label}</text></svg>`;
+          const image='data:image/svg+xml,'+encodeURIComponent(svg);
+          if(!DATA.chat.some(message=>message.images?.includes(image)))DATA.chat.push({role:'model',t:Date.now(),text:label,images:[image]});
+        }
+      }
     });
   });
 })();

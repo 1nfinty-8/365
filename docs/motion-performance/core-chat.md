@@ -97,3 +97,11 @@ node tests/chat-waiting.cjs
 python3 preview/build.py
 BASELINE_PREVIEW=/path/to/baseline/.preview PERF_OUTPUT=/tmp/chat-swipe.json node tests/chat-swipe-reply.cjs
 ```
+
+## 聊天图片查看器
+
+聊天缩略图轻点和菜单里的「查看大图」共用一个查看器会话。旧 `viewImage(src)` 保留给其他页面。新接口接受原始 URL、可选的缩略图解析器和裁切容器。聊天按稳定消息键及媒体位置重新定位源节点。展开和回收使用图片的内接矩形保持原比；缩略图裁切越界或失效时关闭改用淡出。
+
+手势期间每帧合并最新指针状态，仅写入 transform 和 opacity。单指在放大状态平移，松手用限幅的短时运动；双指以触点中点缩放；原始适配状态向下拖动才可关闭。关闭释放会话节点、源引用、动画和监听。系统减少动态跳过过渡。浏览器仍负责解码原图，大尺寸图片的设备内存上限待 iPhone 实测。
+
+用隔离预览的 chat-image-viewer 脚本复验。Vercel 的 `open/image.html` 提供横图、竖图和长图的合成样例。
