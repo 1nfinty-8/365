@@ -18,7 +18,7 @@ const catalog=new Map([
 const sections=[
   ['私人收藏',['library','capsule','cloud']],
   ['对话与记忆',['deep','memory','secret']],
-  ['日常手记',['todo','memo','wx','game']]
+  ['日常手记',['todo','memo','wx']]
 ];
 function render(){
   const elsewhere=new Set(['him',...Array.from(document.querySelectorAll('.days-entry[data-go],#himGrid [data-go]'),el=>el.dataset.go)]);

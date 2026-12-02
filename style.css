@@ -388,7 +388,6 @@ html[data-wall="native"] #mask{background:none}
 #tabbar[data-lens-state="dragging"]::after{opacity:1}
 #tabbar button{transform:none}
 #tabbar button.on[data-go="moments"] path{fill:currentColor}
-.lab-entry{display:inline-block;color:var(--ink);margin:4px 0 12px}
 @media(prefers-reduced-motion:reduce){#tabbar::before,#tabbar::after{transition:none;transform:translateX(var(--lens-x))}#tabbar button:active,.home-links button:active{transform:none}}
 @media(orientation:landscape){
   #app .page{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}

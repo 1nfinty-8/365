@@ -1,7 +1,6 @@
 /* ===== 365 · tweaks.js · 右滑返回、2048 不乱动、秘密收进图书馆只列他的回复 ===== */
 (()=>{
 document.head.insertAdjacentHTML('beforeend',`<style>
-#page-g2048{overflow:hidden;overscroll-behavior:none}
 #g2B{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}
 .g2-t{min-width:0;min-height:0;overflow:hidden;line-height:1}
 .g2-wrap{touch-action:none}

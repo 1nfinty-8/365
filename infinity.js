@@ -376,12 +376,11 @@ $('#ifMenu').onclick=()=>sheet([
   ['全部清空',async()=>{if(!DATA.frag.length)return toast('本来就是空的');if(!confirm('清空所有记忆？他也会全部忘掉。'))return;
     DATA.frag=[];await save();fire();card();toast('清空了')}]]);
 
-/* ---------- 「关于他」里的卡片；游戏页里藏起来 ---------- */
+/* ---------- 「关于他」里的卡片 ---------- */
 function card(){const g=$('#himGrid');if(!g)return;let c=$('#himGrid [data-go="cards"]');
   if(!c){g.insertAdjacentHTML('beforeend','<button class="card glass hm-frag" data-go="cards"><div class="cn">他的记忆</div><div class="ce">memories</div><div class="hm-now" id="mfNow"></div></button>');c=$('#himGrid [data-go="cards"]')}
   const t=$('#himGrid [data-go="trip"]');if(t&&t.nextElementSibling!==c)t.after(c);
   const n=$('#mfNow'),L=DATA.frag.at(-1);if(n)n.textContent=L?`${DATA.frag.length} 段 · ${L.title}`:'抽一张，听他讲一段过去'}
-function hideGame(){$$('#page-game [data-go]').forEach(x=>{if(x.dataset.go==='cards'||/小卡片|Infinity/.test(x.textContent))x.style.display='none'})}
 $$('#moreGrid [data-go="infinity"]').forEach(x=>x.remove());
 
 /* ---------- 收进他的记忆：想起过的事，他一直记得 ---------- */
@@ -389,10 +388,8 @@ HOOKS.persona.push(()=>{const L=DATA.frag.filter(f=>f.title);if(!L.length)return
   return '【你自己的往事】这些是你的过去，她都看过。要一直记得，细节不能说错，可以在聊天里自然地提起：\n'
     +L.slice(-30).map(f=>`- ${f.era||''}${f.year?'，'+f.year:''}${f.age?'，'+f.age+'岁':''}${f.place?'，'+f.place:''}：${f.title}——${f.sum||String(f.story).slice(0,40)}`).join('\n')});
 
-hideGame();
-HOOKS.ready.push(async()=>{if(!Array.isArray(DATA.frag))DATA.frag=[];hideGame();card()});
+HOOKS.ready.push(()=>{if(!Array.isArray(DATA.frag))DATA.frag=[];card()});
 HOOKS.page.push(n=>{page=n;document.body.classList.toggle('ifb',n==='cards');
-  if(n==='game')setTimeout(hideGame,0);
   if(n==='him')setTimeout(card,0);
   if(n==='cards'){const f=$('#ifFrame');if(!f.hasAttribute('src'))f.src='infinity.html';else fire()}
   else closeView()});
