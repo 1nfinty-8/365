@@ -616,6 +616,6 @@ body.kb #sheet:has(> .chat-actions){inset:0}
 .page[data-navigation-layer="rear"]{z-index:1;clip-path:inset(0 var(--nav-page-inset,0px) 0 0)}
 .page[data-navigation-layer="front"]{z-index:2}
 .page[data-navigation-layer]:not(.active){pointer-events:none}
-#page-home[data-navigation-layer],#page-chat[data-navigation-layer]{display:flex;flex-direction:column}
+:is(#page-home,#page-chat,#page-rv,#page-tw,#page-dtalk)[data-navigation-layer]{display:flex;flex-direction:column}
 #page-chat[data-navigation-layer]{min-height:0}
 body.kb .page[data-navigation-layer]:not(#page-chat){top:var(--view-pan,0px);bottom:var(--keyboard-inset,0px)}
