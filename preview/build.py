@@ -16,6 +16,7 @@ policy = ("default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'sel
           "object-src 'none'; form-action 'none'; base-uri 'none'")
 files = set(re.findall(r'<script src="([a-z]+\.js)"', (ROOT / 'index.html').read_text()))
 files.update({'index.html', 'infinity.html', 'style.css', 'manifest.json', 'apple-touch-icon.png'})
+optics_audit = os.environ.get("PREVIEW_OPTICS_AUDIT") == "1"
 host = os.environ.get("VERCEL_URL") if os.environ.get("VERCEL") else None
 if os.environ.get("VERCEL") and not host:
     raise SystemExit("Preview deployment hostname is required")
@@ -33,7 +34,8 @@ for name in files:
     if p.suffix == ".png":
         (OUT / name).write_bytes(p.read_bytes())
         continue
-    s = p.read_text().replace("home365", "preview-home365").replace("365-", "preview365-")
+    prefix = "optics-audit" if optics_audit else "preview"
+    s = p.read_text().replace("home365", prefix + "-home365").replace("365-", prefix + "365-")
     if p.suffix == ".html":
         pos = s.lower().index("<head>") + 6
         s = s[:pos] + f'<meta http-equiv="Content-Security-Policy" content="{policy}"><script>{guard}</script><script src="mock.js"></script>' + s[pos:]
@@ -45,14 +47,20 @@ for name in files:
         s = s.replace('<div class="head"><h2 lang="en">Setting', f'<small class="preview-revision">Preview · {revision}</small><div class="head"><h2 lang="en">Setting')
         s = s.replace('</head>', '<link rel="stylesheet" href="lab/proof.css"></head>')
         s = s.replace('</body>', '<script src="lab/proof.js"></script><script src="lab/lettering.js"></script><script src="viewport-audit.js"></script></body>')
+        if optics_audit:
+            s = s.replace('</body>', '<script src="optics-audit.js"></script></body>')
     if name == "push.js":
         s = s.replace("async function enable(){", "async function enable(){S.pushOn=true;status();return toast('模拟推送已开启');")
     if name == "manifest.json":
         manifest = json.loads(s)
         manifest.update(name="365 合成预览", short_name="365 预览", id="./synthetic-preview")
+        if optics_audit:
+            manifest.update(name="365 光学诊断", short_name="365 光学诊断", id="./optics-audit")
         s = json.dumps(manifest, ensure_ascii=False)
     (OUT / name).write_text(s)
 (OUT / "viewport-audit.js").write_bytes((ROOT / "preview/viewport-audit.js").read_bytes())
+if optics_audit:
+    (OUT / "optics-audit.js").write_bytes((ROOT / "preview/optics-audit.js").read_bytes())
 (OUT / "mock.js").write_bytes((ROOT / "preview/mock.js").read_bytes())
 (OUT / "sw.js").write_text("// Preview worker has no fetch or push handlers.\n")
 
