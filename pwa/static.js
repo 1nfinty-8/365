@@ -1,4 +1,4 @@
-const RELEASE="static-01bfe0da5e67f8fb4ac72ff37178a686623c7c4185cc26df47b9cb8020966974", FILES={
+const RELEASE="static-8a276b8d09eeada4fbc2169d52a0d99ac4f49c2f84eecfc1b97a3e892e915f93", FILES={
   "anniv.js": "41ef869136bb08b3d14365d6cf9c4e8e85431848b506a19b0e895af16fcd46e7",
   "apis.js": "490c49e415afb8b763ae53d3b2b126379d94b2b8dcad7aa72d3fd7d3f6f2d780",
   "app.js": "5e5d949ccb85a38890a009e5d2815d97eb5180191060606d311e7f59ce21ee0e",
@@ -63,7 +63,7 @@ const RELEASE="static-01bfe0da5e67f8fb4ac72ff37178a686623c7c4185cc26df47b9cb8020
   "library.js": "ae8c6db358a6e3cb660c4377c5de659286ccc7ebe3a8adf7ab52fb4f2cd71642",
   "manifest.json": "33a04ca24c6a5ebc6253d701c2b01aaf6b97f4bdd215e87ca42cfa6326ab95f4",
   "material.js": "0ad45a8c468199877ff0593dc69130a36968a6309fb2ee13e5b6ea612941da23",
-  "memory.js": "5ff7ba7540bea370a42eff0afb603d371c9283f436c6ab8f4926e517912ac047",
+  "memory.js": "3efda0cfd51579519010c557643c0eb5d52f0ecaaf56fb09b067311bfc6deadd",
   "mepage.js": "944376cdfcb5d39f22673a22e41ae74efbd68a000462dd9ea6736af6390a0379",
   "momauto.js": "c01a8e67d35a83c1808a5afaf202cd2f4b4a239b9cc121c58c01e0897aa6820c",
   "moments.js": "38e899e37cee6cee5b2d4d1b3921a170617c9ba9f1e8745559ae7d1d5942b89c",

@@ -41,6 +41,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const late=await page.evaluate(()=>pendingBatch('memProgress',S.memUpTo,m=>!!m.text).map(m=>m.text));
  assert.deepEqual(late,['迟到的合成消息']);await run();await run();
  assert.equal(await page.evaluate(()=>pendingBatch('memProgress',S.memUpTo,m=>!!m.text).length),0);
+ const accept=()=>page.evaluate(()=>document.querySelector('[data-mca="ok"]').click());
+ const id=await page.evaluate(async()=>{const id=DATA.mcand[0].id;await DB.set('memory',[{id:'other-tab'}]);return id});
+ await accept();await page.waitForTimeout(120);
+ assert.deepEqual(await page.evaluate(async()=>[DATA.mcand.length,(await DB.get('memory'))[0].id]),[1,'other-tab']);
+ await page.evaluate(()=>saveData('memory'));await accept();
+ await page.waitForFunction(()=>!DATA.mcand.length);
+ assert.equal(await page.evaluate(async id=>(await DB.get('memory')).filter(m=>m.id===id).length,id),1);
  const check=await page.evaluate(async()=>{
  let m={id:'example',text:'合成读书',layer:'short',exp:Date.now()+999999,hits:2,scopes:['chat'],on:true,unresolved:true};
  DATA.memory.push(m);const hits=[];chatSystem({scene:'chat',hits});const before=m.hits;

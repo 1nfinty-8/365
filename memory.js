@@ -7,7 +7,7 @@ const LAY=[['core','核心'],['long','长期'],['short','短期']];
 const lname=k=>(LAY.find(x=>x[0]===k)||LAY[1])[1];
 const DAY=864e5,COOL=6*36e5;
 const arr=v=>Array.isArray(v)?v:[];
-const save=()=>saveData('memory'),csave=()=>saveData('mcand');
+const save=()=>saveData('memory');
 const on=m=>m.on!==false;
 const expiresAt=m=>m.exp??(Number.isFinite(m.t)?m.t+30*DAY:Infinity);
 const expired=m=>m.layer==='short'&&expiresAt(m)<=Date.now()&&!(m.unresolved&&!m.resolved);
@@ -103,9 +103,24 @@ $('#mmList').onclick=async e=>{
     toast(on(m)?`${S.hisName}记起来了`:`${S.hisName}暂时不记得这条了`);return}
   const a=e.target.closest('[data-mca]');
   if(a){const c=DATA.mcand.find(x=>x.id===a.closest('[data-mc]').dataset.mc);if(!c)return;
-    DATA.mcand=DATA.mcand.filter(x=>x!==c);
-    if(a.dataset.mca==='ok'){DATA.memory.push(mk({...c,text:c.text,layer:c.layer,unresolved:!!c.unresolved,src:'him'}));await save();toast('记住了 ♡')}
-    await csave();render();return}
+    const accept=a.dataset.mca==='ok';
+    const candidates=DATA.mcand.filter(x=>x!==c);
+    const memories=accept&&!DATA.memory.some(m=>m.id===c.id)?[...DATA.memory,mk({...c,src:'him'})]:DATA.memory;
+    try{
+      const tx=DB.db.transaction('kv','readwrite'),store=tx.objectStore('kv');
+      await new Promise((resolve,reject)=>{
+        tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('记忆已变化，请重新打开后确认'));
+        const diskMemory=store.get('memory'),diskCandidates=store.get('mcand');
+        const expectedMemory=JSON.stringify(strip(DATA.memory)),expectedCandidates=JSON.stringify(strip(DATA.mcand));
+        diskCandidates.onsuccess=()=>{
+          if(JSON.stringify(diskMemory.result||[])!==expectedMemory||JSON.stringify(diskCandidates.result||[])!==expectedCandidates){tx.abort();return}
+          if(accept)store.put(strip(memories),'memory');
+          store.put(strip(candidates),'mcand');
+        };
+      });
+      DATA.mcand=candidates;DATA.memory=memories;render();if(accept)toast('记住了 ♡');
+    }catch(error){toast(error.message)}
+    return}
   const c=e.target.closest('[data-mm]');if(!c)return;
   const m=DATA.memory.find(x=>x.id===c.dataset.mm);if(!m)return;
   const acts=[['编辑',()=>openForm(m)]];
