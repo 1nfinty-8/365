@@ -1,4 +1,4 @@
-const RELEASE="static-24ae401f5fd379e291a283915a654e72591c373449a76282cce29f759b7683fe", FILES={
+const RELEASE="static-f6ca0909a4d83dc77193a7a496cea7ad4ab9ce3b3bd2c86d204da7d4581e46d9", FILES={
   "anniv.js": "41ef869136bb08b3d14365d6cf9c4e8e85431848b506a19b0e895af16fcd46e7",
   "apis.js": "490c49e415afb8b763ae53d3b2b126379d94b2b8dcad7aa72d3fd7d3f6f2d780",
   "app.js": "afd322da081a585ecae9d4088dc4c967b564745299f9542f3645ba0ee95fe602",
@@ -54,7 +54,7 @@ const RELEASE="static-24ae401f5fd379e291a283915a654e72591c373449a76282cce29f759b
   "lab/lab.css": "30ff42bf146f0234ff06e72eda03a29c5dfce930ff76b85ada6d30a18176e1d8",
   "lab/lab.js": "b29943dbfbce7c6a4cd27826bdccbea56663a8fe67b61751ac1c0677bfe8fe80",
   "lab/lettering.js": "749b54cbcbdf343ca159f39046ad940e6ba3fb79ba817df8724e33c1bb6421f5",
-  "lab/optics-engine.js": "ea2cae0211baba7c1219e916f217c7a591b53d075b8adf2794d42d9997a7f924",
+  "lab/optics-engine.js": "127996347f1201c9bb6469316615642a407705812da90c20ed9cf692b9995ca6",
   "lab/optics.js": "fcbc8ccaecdf2070f84106b2345e26106ff4d5a9e988c53a71c306f1e6e10c45",
   "lab/pleats.jpg": "999c3bbef09a90dd237290a1633143d9d8c150efbe1748940b6e9dc06256eb55",
   "lab/proof.css": "e6fb62989c6f49cb7f459c8dda586bbb05ecfde0efc2aeec7eba38a86082e65e",

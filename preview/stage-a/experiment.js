@@ -4,11 +4,13 @@
   const source=get('source'), output=get('output'), scene=get('scene'), surface=get('surface');
   const fixture=get('fixture'), variant=get('variant'), attenuation=get('attenuation');
   const ctx=source.getContext('2d');
-  const b1=document.documentElement.hasAttribute('data-b1');
+  const b2=document.documentElement.hasAttribute('data-b2');
+  const b1=b2||document.documentElement.hasAttribute('data-b1');
   const material={opacity:18,refract:22,tint:0,blur:0,edge:21,shine:14,wobble:10,width:.85,angle:-136,dispersion:.15,shadow:.07,radius:32,phase:0};
+  const b1Controls={};
   let theme;
   if(b1){
-    document.querySelector('h1').textContent='B1 · 光学对照';
+    document.querySelector('h1').textContent=b2?'B2 · 同屏光学对照':'B1 · 光学对照';
     theme=document.createElement('div');
     theme.style.cssText='position:absolute;inset:0;pointer-events:none';
     source.after(theme);
@@ -23,12 +25,13 @@
       const caption=document.createElement('span');
       const change=()=>{material[key]=Number(input.value);caption.textContent=label+' · '+input.value};
       change();
+      b1Controls[key]={input,change};
       input.addEventListener('input',()=>{change();update()});
       row.append(caption,input);form.append(row);
     }
   }
   const original=new Image();
-  let custom=null, complexity=0, gain=1, mode='', mask='';
+  let custom=null, wallpaper=null, complexity=0, gain=1, mode='', mask='';
   const rect=node=>{const r=node.getBoundingClientRect();return [r.width,r.height].map(n=>Math.round(n*100)/100)};
   function cover(img,w,h){
     const scale=Math.max(w/img.naturalWidth,h/img.naturalHeight);
@@ -86,6 +89,7 @@
     for(let i=4;i<data.length;i+=4)variation+=Math.abs(data[i]-data[i-4])+Math.abs(data[i+1]-data[i-3]);
     complexity=Math.min(1,variation/(24*24*48));
     gain=attenuation.checked?1-.40*complexity:1;
+    comparison?.copySource();
     show();
   }
   function show(){
@@ -94,11 +98,23 @@
     get('data').textContent=JSON.stringify({
       build:document.querySelector('meta[name=preview-revision]')?.content,
       fixture:fixture.value,variant:variant.value,actual,mask,geometry:rect(surface),texture:[source.width,source.height],
-      complexity:+complexity.toFixed(4),gain:+gain.toFixed(4),material
+      complexity:+complexity.toFixed(4),gain:+gain.toFixed(4),material,
+      ...(b2?{comparison:comparison?.status(),wallpaper:fixture.value==='custom'?wallpaper:null}:{})
     },null,2);
   }
-  const engine=createOptics(output,{wall:{source,home:scene,paint},
-    surfaces:()=>[{node:surface,gain,material}],active:()=>true,onMode(value){mode=value;show()}
+  let engine;
+  const comparison=b2?setupB2(scene,source,surface,(repaint=true)=>{
+    if(!engine)return;
+    if(repaint)update();else engine.animate(0);
+  },sample=>{
+    for(const [key,value] of Object.entries(sample.raw)){
+      const {input,change}=b1Controls[key];input.value=value;change();
+    }
+    attenuation.checked=sample.attenuation;variant.value='glassRaw';
+  }):null;
+  engine=createOptics(output,{wall:{source,home:scene,paint},
+    ...(b2?{fragment:b2Fragment,extension:b2Extension()}:{}),
+    surfaces:()=>comparison?comparison.surfaces(gain,material):[{node:surface,gain,material}],active:()=>true,onMode(value){mode=value;show()}
   });
   function update(){engine.setMode(variant.value.startsWith('glass'))}
   for(const field of [fixture,variant,attenuation])field.addEventListener('change',update);
@@ -106,7 +122,7 @@
   get('photo').addEventListener('change',async event=>{
     const file=event.target.files[0];if(!file)return;
     const url=URL.createObjectURL(file),image=new Image();
-    try{image.src=url;await image.decode();custom=image;fixture.options.namedItem('custom').disabled=false;fixture.value='custom';update()}
+    try{image.src=url;await image.decode();custom=image;wallpaper={name:file.name,width:image.naturalWidth,height:image.naturalHeight};fixture.options.namedItem('custom').disabled=false;fixture.value='custom';update()}
     catch{get('status').textContent='此图片无法解码'}
     finally{URL.revokeObjectURL(url)}
   });

@@ -1,0 +1,8 @@
+.compare-labels {display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-top:10px}
+#scene.b2-comparison {height:260px;touch-action:pan-y}
+#scene.b2-comparison #source {width:calc(50% - 1px)}
+#scene.b2-comparison canvas:not(#source):not(#output) {position:absolute;right:0;top:0;width:calc(50% - 1px);height:100%;z-index:0}
+#scene.b2-comparison #output {z-index:2}
+#scene.b2-comparison #source + div {z-index:1}
+#scene.b2-comparison #surface,
+#scene.b2-comparison #surface-b2 {position:absolute;top:50%;transform:translateY(-50%);pointer-events:none}

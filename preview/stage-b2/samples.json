@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "scope": "research.wallpaper",
+  "renderContract": {
+    "engine": "365-optics-b1",
+    "reproductionCommit": "052a3cd504900eb85839f95765cab5bc637ab13c",
+    "observedCommit": null,
+    "renderer": "WebGL",
+    "mode": "glassRaw",
+    "base": {"opacity":18,"edge":21,"wobble":10,"width":0.85,"angle":-136,"dispersion":0.15,"radius":32,"tint":0,"phase":0}
+  },
+  "samples": [
+    {"id":"frost","name":"Frost — 霜雪","priority":1,"wallpaper":{"description":"用户本机霜雪壁纸","file":null},"screenshot":null,"attenuation":true,"raw":{"fill":27,"blur":0,"refract":23,"shine":30,"shadow":0.15}},
+    {"id":"twilight","name":"Twilight — 暮色","priority":2,"wallpaper":{"description":"用户本机暮色湖面壁纸","file":null},"screenshot":null,"attenuation":false,"raw":{"fill":53,"blur":0,"refract":14,"shine":27,"shadow":0}}
+  ]
+}

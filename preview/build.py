@@ -72,10 +72,22 @@ shutil.copytree(stage_a, b1, dirs_exist_ok=True)
 b1_html = b1 / 'index.html'
 b1_html.write_text(b1_html.read_text().replace('<html lang="zh-CN">', '<html lang="zh-CN" data-b1>'))
 
+b2 = OUT / 'b2'
+shutil.copytree(stage_a, b2, dirs_exist_ok=True)
+for name in ('model.js', 'compare.js', 'compare.css'):
+    shutil.copyfile(ROOT / 'preview/stage-b2' / name, b2 / name)
+samples = json.loads((ROOT / 'preview/stage-b2/samples.json').read_text())
+(b2 / 'samples.js').write_text('const B2_SAMPLES=' + json.dumps(samples, ensure_ascii=False) + ';')
+page = b2 / 'index.html'
+page.write_text(page.read_text().replace('<html lang="zh-CN">', '<html lang="zh-CN" data-b2>')
+    .replace('</head>', '<link rel="stylesheet" href="compare.css"></head>')
+    .replace('<div id="scene">', '<div class="compare-labels"><span>B1 · 原模型</span><span>B2 · 研究模型</span></div><div id="scene">')
+    .replace('<script src="experiment.js">', '<script src="samples.js"></script><script src="model.js"></script><script src="compare.js"></script><script src="experiment.js">'))
+
 # A branch alias may hand off to the immutable deployment. No application or storage runs here.
 if host:
     from html import escape
-    links = {'b1': 'b1/', 'stage-a': 'stage-a/', 'home': '', 'chat': '?labPage=chat', 'viewport': '?labPage=chat&viewportAudit=1', 'secret': '?labPage=secret', 'him': '?labPage=him', 'version': '?labPage=me', 'light': '?wall=light', 'dark': '?wall=dark',
+    links = {'b2': 'b2/', 'b1': 'b1/', 'stage-a': 'stage-a/', 'home': '', 'chat': '?labPage=chat', 'viewport': '?labPage=chat&viewportAudit=1', 'secret': '?labPage=secret', 'him': '?labPage=him', 'version': '?labPage=me', 'light': '?wall=light', 'dark': '?wall=dark',
              'wallpaper': '?wall=sample', 'stripes-gl': '?wall=stripes&renderer=gl',
              'stripes-css': '?wall=stripes&renderer=css', 'settings': '?typeLab=1', 'more': '?labPage=more', 'type': '?lettering=1', 'days': '?labPage=days', 'solid': '?wall=solid'}
     (OUT / 'open').mkdir(exist_ok=True)

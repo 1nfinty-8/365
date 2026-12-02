@@ -75,7 +75,7 @@ void main(){
 }`;
 
 // The scene owns the visible wallpaper and texture. Every surface uses its screen-space rect.
-function createOptics(target,{wall,surfaces,active,onMode}){
+function createOptics(target,{wall,surfaces,active,onMode,fragment=opticalFragment,extension}){
   let gl,pipeline,u={},dirty=true,disposed=false,raf=0,visible=true,wanted=true;
   let until=0,lastMode='',failure='';
   const cleanups=[];
@@ -87,8 +87,9 @@ function createOptics(target,{wall,surfaces,active,onMode}){
   function init(){
     gl=target.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:true,powerPreference:'low-power'});
     if(!gl)throw Error('WebGL 不可用');
-    pipeline=wallpaperPipeline(gl,opticalFragment);
+    pipeline=wallpaperPipeline(gl,fragment);
     for(const key of ['size','origin','scene','radius','bend','gloss','wave','phase','edgeWidth','tint','blur','opacity','fill','thickness','angle','dispersion','shade'])u[key]=gl.getUniformLocation(pipeline.program,key);
+    extension?.init(gl,pipeline.program);
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   }
   function frame(now=performance.now()){
@@ -107,11 +108,11 @@ function createOptics(target,{wall,surfaces,active,onMode}){
       if(dirty){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);dirty=false}
       gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(u.scene,bg.width,bg.height);
-      for(const {node,rect:geometry,gain,material,projection} of surfaces()){
+      for(const {node,rect:geometry,gain,material,projection,sampleOrigin,opticalStudy} of surfaces()){
         const rect=geometry||node.getBoundingClientRect();if(!rect.width||!rect.height)continue;
         const x=rect.left-screen.left,y=screen.bottom-rect.bottom;
         gl.viewport(Math.round(x*ratio),Math.round(y*ratio),Math.round(rect.width*ratio),Math.round(rect.height*ratio));
-        gl.uniform2f(u.origin,rect.left-bg.left,rect.top-bg.top);
+        gl.uniform2f(u.origin,sampleOrigin?.[0]??rect.left-bg.left,sampleOrigin?.[1]??rect.top-bg.top);
         gl.uniform2f(u.size,rect.width,rect.height);
         gl.uniform1f(u.radius,Math.min(rect.height/2,rect.width/2,material.radius));
         gl.uniform1f(u.bend,material.refract*.35*gain);
@@ -121,6 +122,7 @@ function createOptics(target,{wall,surfaces,active,onMode}){
         gl.uniform1f(u.dispersion,material.dispersion);gl.uniform1f(u.shade,material.shadow);
         gl.uniform1f(u.gloss,material.shine*.065*gain);
         gl.uniform1f(u.phase,material.phase);gl.uniform1f(u.tint,material.tint*.01);gl.uniform1f(u.blur,material.blur);
+        extension?.apply(gl,opticalStudy);
         if(projection)gl.disable(gl.BLEND);
         gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
         if(projection)gl.enable(gl.BLEND);
