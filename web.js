@@ -25,8 +25,8 @@ function hint(){const h=$('#webHint');if(!h)return;
   h.textContent=!S.tvKey?'先去 tavily.com 拿一个 Key 填在这里':S.webOn?`已打开 · 这个月搜了 ${used()} 次`:'Key 填好了，打开上面的开关就能用'}
 
 /* ---------- 搜索 ---------- */
-async function search(q){
-  const r=await fetch('https://api.tavily.com/search',{method:'POST',
+async function search(q,signal){
+  const r=await fetch('https://api.tavily.com/search',{method:'POST',signal,
     headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.tvKey},
     body:JSON.stringify({query:q,search_depth:'basic',max_results:5,include_answer:true})});
   let j={};try{j=await r.json()}catch(e){}
@@ -37,17 +37,15 @@ async function search(q){
 
 /* ---------- 聊天：他自己判断要不要查 ---------- */
 const TAG=/[\[【]\s*搜索\s*[:：]\s*([^\]】\n]{1,80})[\]】]/;
-const st=t=>{const e=$('#status');if(e)e.textContent=t};
 const RULE=()=>`\n\n【联网】你可以上网查真实的信息。只有她问到需要真实、最新信息的事（新闻、天气、电影、演出展览、店铺、价格、某个人或某件事、怎么做某件事等），而你又不确定的时候才查。要查的时候，这一次只输出一行：[搜索:关键词]，不要输出别的字。关键词要具体，带上城市和时间（今天是 ${isoDate(today())}）。平时聊天、撒娇、说心事都不要查，正常回她就行。`;
 window.webReply=async(sys,msgs,opt)=>{
   if(!S.webOn||!S.tvKey)return callAI(sys,msgs,opt);
   const t=await callAI(sys+RULE(),msgs,opt);
   const m=t.match(TAG);if(!m)return t;
-  const q=m[1].trim();st('正在搜索：'+q);
+  const q=m[1].trim();
   let info='';
-  try{info=await search(q)}
-  catch(e){toast('没搜到：'+(e instanceof TypeError?'连不上 Tavily，检查一下网络和 VPN':e.message))}
-  st('正在输入…');
+  try{info=await search(q,opt?.signal)}
+  catch(e){if(opt?.signal?.aborted)throw e;toast('没搜到：'+(e instanceof TypeError?'连不上 Tavily，检查一下网络和 VPN':e.message))}
   const out=await callAI(sys+`\n\n【你刚上网查了「${q}」】\n${info||'什么也没查到。'}\n\n用你自己的语气、像平时聊天一样告诉她：挑她最需要知道的说，具体一点（时间、地点、价格这些），不要列网址，不要说“根据搜索结果”。${info?'':'没查到就老实说，不要编。'}`,msgs,opt);
   return out.replace(new RegExp(TAG.source,'g'),'').trim()||out};
 

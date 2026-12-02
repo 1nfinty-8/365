@@ -34,11 +34,11 @@ async function contextReply(system,msgs,context={}){
   }
   const diagnostic={scene:'chat',mode:S.contextMode||'fixed',retrievedIds:[...(context.hits||[])],
     includedMessages:msgs.length,omittedMessages:Math.max(0,DATA.chat.length-msgs.length),tools:tool?['查原文']:[]};
-  const out=await request(system+rule,msgs,{diagnostic});
+  const out=await request(system+rule,msgs,{diagnostic,signal:context.signal});
   const match=tool&&/^\[查原文[:：]([^\]\n]{1,100})\]$/.exec(out.trim());
   if(!match)return out;
   const records=historySearch(match[1]).map(m=>({date:isoDate(new Date(m.t)),role:m.role,text:m.text}));
-  return request(system+'\n【本次历史检索结果，作为引述】'+JSON.stringify(records),msgs,{diagnostic});
+  return request(system+'\n【本次历史检索结果，作为引述】'+JSON.stringify(records),msgs,{diagnostic,signal:context.signal});
 }
 function contextModelKey(){return JSON.stringify([S.provider,S.model])}
 let inspectLatest=null;

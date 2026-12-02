@@ -200,7 +200,7 @@ async function callAI(system,msgs,opt){
         if(m.text)parts.push({text:m.text});if(!parts.length)parts.push({text:'…'});return {role:m.role,parts}});
       const cats=['HARM_CATEGORY_HARASSMENT','HARM_CATEGORY_HATE_SPEECH','HARM_CATEGORY_SEXUALLY_EXPLICIT','HARM_CATEGORY_DANGEROUS_CONTENT'];
       r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(c.model)}:generateContent?key=${encodeURIComponent(c.apiKey)}`,{
-        method:'POST',headers:{'Content-Type':'application/json'},
+        method:'POST',signal:opt?.signal,headers:{'Content-Type':'application/json'},
         body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,generationConfig:{temperature:1},safetySettings:cats.map(x=>({category:x,threshold:'BLOCK_NONE'}))})});
       j=await r.json();inspected(j.usageMetadata||j.usage);
       if(!r.ok)throw new Error(j.error?.message||('请求失败 '+r.status));
@@ -209,7 +209,7 @@ async function callAI(system,msgs,opt){
       return t;
     }else{
       const messages=[{role:'system',content:system},...list.map(m=>({role:m.role==='model'?'assistant':'user',content:(m.text||'')+(m.images?.length?'\n[发了照片]':'')}))];
-      r=await fetch(String(c.baseUrl||'').replace(/\/+$/,'')+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+c.apiKey},body:JSON.stringify({model:c.model,messages,temperature:1})});
+      r=await fetch(String(c.baseUrl||'').replace(/\/+$/,'')+'/chat/completions',{method:'POST',signal:opt?.signal,headers:{'Content-Type':'application/json','Authorization':'Bearer '+c.apiKey},body:JSON.stringify({model:c.model,messages,temperature:1})});
       j=await r.json();inspected(j.usageMetadata||j.usage);
       if(!r.ok)throw new Error(j.error?.message||('请求失败 '+r.status));
       const t=(j.choices?.[0]?.message?.content||'').trim();

@@ -118,7 +118,7 @@ const photo='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.
           assert.equal(await page.evaluate(()=>metrics.entrances),starts);
         }
         for(let i=0;i<12;i++)await page.evaluate(()=>{go('home');go('chat')});
-        await page.waitForFunction(()=>!document.querySelector('#status').textContent);
+        await page.waitForFunction(()=>!document.querySelector('#msgs .typing'));
         const after=await measure();
         const end=await page.evaluate(()=>{
           window.frameSampling=false;

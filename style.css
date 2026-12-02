@@ -121,10 +121,15 @@ body.kb #tabbar{display:none}
 .cimg{display:block;max-width:220px;max-height:300px;min-width:60px;min-height:60px;border-radius:18px;object-fit:cover;background:rgba(255,255,255,.3)}
 .tstamp{text-align:center;font-size:11px;color:var(--sub);margin:14px 0 2px;letter-spacing:1px}
 .rcpt{text-align:right;font-size:11px;color:var(--sub);margin:3px 8px 0 0}
-.typing{padding:12px 14px}
-.typing i{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:var(--sub);animation:bl 1.2s infinite}
+.typing{display:flex;align-items:center;gap:4px;min-height:calc(1.38em + 16px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.38)}
+.typing-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--sub);opacity:.55;
+  animation:bl 1.2s infinite paused}
+#page-chat.active .typing-visible i{animation-play-state:running}
+html[data-visual-suspended] #page-chat .typing i{animation-play-state:paused}
 .typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
-@keyframes bl{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+@keyframes bl{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-2px)}}
 .inputbar{flex:none;display:flex;align-items:flex-end;gap:8px;padding:6px 12px;margin-bottom:calc(var(--nav) + 8px)}
 body.kb .inputbar{margin-bottom:8px}
 .plus{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;color:var(--sub)}

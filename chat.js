@@ -66,6 +66,18 @@ let followLatest=true,readingAnchor=[];
 const identities=new WeakMap(),arrivals=new WeakSet(),imageAnchors=new WeakMap();
 let sequence=0,visibleMessages=new Map();
 const entrances=Motion.visualGroup();
+const waiting=()=>Boolean(pendT||typing);
+let observedTyping=null;
+const typingObserver='IntersectionObserver' in window?new IntersectionObserver(entries=>{
+  for(const entry of entries)if(entry.target===observedTyping)
+    entry.target.classList.toggle('typing-visible',entry.isIntersecting);
+},{root:messageList,threshold:.01}):null;
+function observeTyping(node){
+  if(node===observedTyping)return;
+  if(observedTyping){typingObserver?.unobserve(observedTyping);observedTyping.classList.remove('typing-visible')}
+  observedTyping=node;
+  if(node)typingObserver?.observe(node);
+}
 const active=()=>messageList.clientHeight>0&&!document.hidden;
 const nearLatest=()=>messageList.scrollHeight-messageList.clientHeight-messageList.scrollTop<48;
 function messageKey(message){
@@ -116,12 +128,34 @@ function playArrival(node,role){
 }
 function needRetry(){const L=DATA.chat.at(-1);
   return !busy&&!typing&&!pendT&&!!L&&L.role==='user'&&!L.call&&!L.missed&&(failed||L.status==='read')}
-function render(){
+function handoffTyping(key,html){
+  const cached=listRows.get(messageList),waitingRow=cached?.get('typing');
+  if(!waitingRow)return null;
+  const template=document.createElement('template');template.innerHTML=html;
+  const finalRow=template.content.firstElementChild;
+  const row=waitingRow.node,bubble=row.querySelector('.typing'),finalBubble=finalRow.querySelector('.bubble');
+  if(!bubble||!finalBubble)return null;
+  observeTyping(null);
+  row.className=finalRow.className;
+  row.dataset.chatKey=key;
+  row.firstElementChild.replaceWith(finalRow.firstElementChild);
+  const text=document.createElement('span');
+  text.textContent=finalBubble.textContent;
+  bubble.className=finalBubble.className;
+  bubble.removeAttribute('role');
+  bubble.replaceChildren(text);
+  const quote=finalRow.querySelector('.rq-in');
+  if(quote)bubble.after(quote);
+  cached.delete('typing');cached.set(key,{node:row,html});
+  return text;
+}
+function render(firstReply){
   const box=$('#msgs'),C=DATA.chat;
   const visible=active(),follow=visible?nearLatest():followLatest;
   const anchor=visible&&!follow?captureAnchor():[];
-  const added=[],nextMessages=new Map();
-  if(!C.length&&!typing){
+  const added=[],nextMessages=new Map(),showTyping=waiting();
+  if(!C.length&&!showTyping){
+    observeTyping(null);
     updateRows(box,[["empty",`<div class="empty">和${esc(S.hisName)}说点什么吧</div>`]]);
     visibleMessages=nextMessages;readingAnchor=[];entrances.prune();return;
   }
@@ -136,7 +170,7 @@ function render(){
     if(newTime)rows.push(["time-"+key,`<div class="tstamp">${fmtDate(m.t)}</div>`]);
     const start=newTime||p.role!==m.role;
     let end=!n||n.role!==m.role||n.t-m.t>3e5;
-    if(!n&&typing&&!me)end=false;
+    if(!n&&showTyping&&!me)end=false;
     const imgs=(m.images||[]).map(id=>IMG.tag(id,'class="cimg"')).join('');
     let bub='';
     if(m.voice){const v=m.voice;
@@ -149,8 +183,11 @@ function render(){
     if(i===lastUser)rows.push(["receipt",rt&&i===C.length-1?'<button class="rcpt rt" id="rtBtn">没回成 · 点一下重试</button>'
       :`<div class="rcpt">${m.status==='sent'?'已送达':'已读'+(m.readAt?' '+fmtTime(m.readAt):'')}</div>`]);
   }
-  if(typing){const l=C.at(-1);rows.push(['typing',`<div class="row him${l&&l.role==='model'?'':' gs'}">${avatarHTML('him')}<div class="stack"><div class="bubble tail typing"><i></i><i></i><i></i></div></div></div>`])}
+  if(showTyping){const l=C.at(-1);rows.push(['typing',`<div class="row him${l&&l.role==='model'?'':' gs'}">${avatarHTML('him')}<div class="stack"><div class="bubble tail typing" role="status"><span class="typing-label">正在输入</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div></div></div>`])}
+  const firstKey=firstReply&&messageKey(firstReply),firstRow=firstKey&&rows.find(([key])=>key===firstKey);
+  const text=firstRow&&handoffTyping(...firstRow);
   updateRows(box,rows);
+  observeTyping(visible&&showTyping?listRows.get(box).get('typing')?.node.querySelector('.typing')??null:null);
   const nodes=listRows.get(box);
   // Retain data-i for existing auxiliary modules without using it as row identity.
   for(const [key,{index}] of nextMessages){
@@ -166,7 +203,10 @@ function render(){
   }
   const imageAnchor=visible&&!follow?{top:box.scrollTop,anchor:readingAnchor}:null;
   IMG.hydrate(box,imageAnchor?image=>imageAnchors.set(image,imageAnchor):undefined);
-  for(const [key,role] of added)playArrival(nodes.get(key)?.node.querySelector('.stack'),role);
+  for(const [key,role] of added){
+    if(key===firstKey&&text)entrances.play(text,[{opacity:.35},{opacity:1}],{duration:Motion.timings.messageReceive,easing:'ease-out'});
+    else playArrival(nodes.get(key)?.node.querySelector('.stack'),role);
+  }
 }
 messageList.addEventListener('load',event=>{
   if(event.target.tagName!=='IMG'||!active())return;
@@ -179,7 +219,6 @@ messageList.addEventListener('load',event=>{
     restoreAnchor(readingAnchor);
   }
 },true);
-function setTyping(on){typing=on;$('#status').textContent=on?'正在输入…':'';render()}
 function ctxMsgs(){const list=contextRows(),n=list.length;
   return list.map((m,k)=>{let t=m.text||(m.images?.length?'（发了照片）':'');
     if(m.reply)t=(m.role==='user'?`（回复${m.reply.role==='user'?'自己':'你'}说的「${m.reply.text.slice(0,40)}」）`:`[回复:${m.reply.text.slice(0,12)}] `)+t;
@@ -193,7 +232,7 @@ function fire(){pendT=null;
 function send(){
   const ta=$('#chatInput'),text=ta.value.trim();
   if(!text)return;
-  appendMessage(takeQ({role:'user',text,t:Date.now(),status:'sent'}));ta.value='';autoGrow(ta);failed=false;save();render();schedule();
+  appendMessage(takeQ({role:'user',text,t:Date.now(),status:'sent'}));ta.value='';autoGrow(ta);failed=false;save();schedule();render();
 }
 
 /* 他的一行里有 [回复:…] 就挂上引用 */
@@ -204,28 +243,39 @@ function parseQ(s){const m=s.match(QRE);if(!m)return {text:s.trim()};
 async function reply(){
   if(busy){again=true;return}
   busy=true;failed=false;again=false;clearTimeout(pendT);pendT=null;
+  typing=true;if(!listRows.get(messageList)?.has('typing'))render();
+  let timeout;
   try{
     await sleep(700);
     const now=Date.now();let ch=false;
     DATA.chat.forEach(m=>{if(m.role==='user'&&m.status==='sent'){m.status='read';m.readAt=now;ch=true}});
     if(ch)save();
-    setTyping(true);
-    const context={scene:"chat",hits:[]};
-    const out=await contextReply(chatSystem(context)+QRULE,ctxMsgs(),context);
+    if(ch)render();
+    const controller=new AbortController();
+    const deadline=new Promise((_,reject)=>{
+      timeout=setTimeout(()=>{
+        const error=new Error('回复超时，请重试');
+        controller.abort(error);reject(error);
+      },120000);
+    });
+    const context={scene:"chat",hits:[],signal:controller.signal};
+    const out=await Promise.race([contextReply(chatSystem(context)+QRULE,ctxMsgs(),context),deadline]);
+    clearTimeout(timeout);
     const parts=(S.split?out.split(/\n+/):[out]).map(s=>s.trim()).filter(Boolean).map(parseQ).filter(p=>p.text);
+    if(!parts.length)throw new Error('没有收到有效回复，请重试');
     for(let i=0;i<parts.length;i++){
       if(i)await sleep(Math.min(500+parts[i].text.length*45,2000));
       const m={role:'model',text:parts[i].text,t:Date.now()};if(parts[i].reply)m.reply=parts[i].reply;
       appendMessage(m);
-      if(i===parts.length-1)typing=false;
-      render()}
+      typing=false;
+      render(i===0?m:undefined)}
     await save();
     if(parts.length)await window.recordMemoryHits?.(context.hits,out);
   }catch(e){failed=true;toast(e.message)}
-  finally{busy=false;setTyping(false);
+  finally{clearTimeout(timeout);busy=false;typing=false;
     const L=DATA.chat.at(-1);
     if(!failed&&(again||(L&&L.role==='user'&&L.status==='sent')))schedule(1500);
-    again=false}}
+    again=false;render()}}
 async function reroll(){while(DATA.chat.length&&DATA.chat.at(-1).role==='model')DATA.chat.pop();await save();render();reply()}
 
 /* ---------- 录音 ---------- */
@@ -268,7 +318,7 @@ async function finish(){
   const[id]=await IMG.putAll([data]);
   const dur=Math.max(1,Math.round(ms/1000)),t=tx.trim();
   appendMessage(takeQ({role:'user',text:vlabel(dur,t),voice:{id,dur,tx:t},t:Date.now(),status:'sent'}));
-  failed=false;await save();render();schedule()}
+  failed=false;await save();schedule();render()}
 
 /* ---------- 播放 ---------- */
 function mark(){$$('#msgs .vbub').forEach(b=>b.classList.toggle('playing',b.dataset.vid===playId))}
@@ -324,7 +374,7 @@ $('#vrOk').onclick=()=>stopRec(false);
 $('#plusBtn').onclick=async()=>{
   const imgs=await pickPhotos(4,1024,.8);if(!imgs.length)return;
   const ids=await IMG.putAll(imgs);
-  appendMessage(takeQ({role:'user',text:'',images:ids,t:Date.now(),status:'sent'}));failed=false;await save();render();schedule()};
+  appendMessage(takeQ({role:'user',text:'',images:ids,t:Date.now(),status:'sent'}));failed=false;await save();schedule();render()};
 
 /* ---------- 菜单 ---------- */
 function menu(m,el){
@@ -367,9 +417,10 @@ function stopVisuals(){
 }
 Motion.reduced.addEventListener('change',stopVisuals);
 messageList.addEventListener('pointercancel',()=>entrances.stop(),{passive:true});
-window.addEventListener('pagehide',stopVisuals);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stopVisuals();stopV();if(rec)stopRec(true)}else if($('#page-chat').classList.contains('active'))render()});
+window.addEventListener('pagehide',()=>{stopVisuals();observeTyping(null)});
+window.addEventListener('pageshow',()=>{if(active())render()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopVisuals();observeTyping(null);stopV();if(rec)stopRec(true)}else if($('#page-chat').classList.contains('active'))render()});
 HOOKS.ready.push(render);
 HOOKS.refresh.push(render);
-HOOKS.page.push(n=>{if(n==='chat'){render()}else{stopVisuals();stopV();if(rec)stopRec(true)}});
+HOOKS.page.push(n=>{if(n==='chat'){render()}else{stopVisuals();observeTyping(null);stopV();if(rec)stopRec(true)}});
 })();
