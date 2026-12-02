@@ -75,7 +75,7 @@ void main(){
 }`;
 
 // The scene owns the visible wallpaper and texture. Every surface uses its screen-space rect.
-function createOptics(target,{wall,surfaces,active,onMode,fragment=opticalFragment,extension,scrollAffectsSurfaces}){
+function createOptics(target,{wall,surfaces,active,onMode,fragment=opticalFragment,extension,scrollAffectsSurfaces,needsFrame,fixedRect}){
   let gl,pipeline,u={},dirty=true,disposed=false,raf=0,visible=true,wanted=true;
   let until=0,lastMode='',failure='';
   const cleanups=[];
@@ -101,30 +101,38 @@ function createOptics(target,{wall,surfaces,active,onMode,fragment=opticalFragme
       if(!pipeline)init();
       if(gl.isContextLost()){mode('CSS · 上下文丢失');return}
       mode('WebGL');target.hidden=false;
-      const screen=target.getBoundingClientRect(),bg=source.getBoundingClientRect();
+      const screen=fixedRect?.(target)||target.getBoundingClientRect(),bg=fixedRect?.(source)||source.getBoundingClientRect();
       const ratio=Math.min(2,devicePixelRatio),w=Math.round(screen.width*ratio),h=Math.round(screen.height*ratio);
       if(!w||!h)return;
       if(target.width!==w||target.height!==h){target.width=w;target.height=h}
       if(dirty){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);dirty=false}
       gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(u.scene,bg.width,bg.height);
-      for(const {node,rect:geometry,gain,material,projection,sampleOrigin,opticalStudy} of surfaces()){
+      let lastMaterial=null,lastGain;
+      for(const {node,rect:geometry,gain,material,projection,sampleOrigin,opticalStudy,clipRight} of surfaces()){
         const rect=geometry||node.getBoundingClientRect();if(!rect.width||!rect.height)continue;
         const x=rect.left-screen.left,y=screen.bottom-rect.bottom;
+        const clipWidth=clipRight===undefined?w:Math.min(w,Math.max(0,Math.round((clipRight-screen.left)*ratio)));
+        if(x>=screen.width||x+rect.width<=0||(clipRight!==undefined&&(clipWidth<=x*ratio||!clipWidth)))continue;
         gl.viewport(Math.round(x*ratio),Math.round(y*ratio),Math.round(rect.width*ratio),Math.round(rect.height*ratio));
         gl.uniform2f(u.origin,sampleOrigin?.[0]??rect.left-bg.left,sampleOrigin?.[1]??rect.top-bg.top);
         gl.uniform2f(u.size,rect.width,rect.height);
         gl.uniform1f(u.radius,Math.min(rect.height/2,rect.width/2,material.radius));
-        gl.uniform1f(u.bend,material.refract*.35*gain);
-        gl.uniform1f(u.wave,material.wobble*.075*gain);
-        gl.uniform1f(u.edgeWidth,material.width);gl.uniform1f(u.thickness,.16+material.edge*.034);
-        gl.uniform1f(u.opacity,1-material.opacity*.01);gl.uniform1f(u.fill,(material.fill??0)*.01);gl.uniform1f(u.angle,material.angle*Math.PI/180);
-        gl.uniform1f(u.dispersion,material.dispersion);gl.uniform1f(u.shade,material.shadow);
-        gl.uniform1f(u.gloss,material.shine*.065*gain);
-        gl.uniform1f(u.phase,material.phase);gl.uniform1f(u.tint,material.tint*.01);gl.uniform1f(u.blur,material.blur);
+        if(extension||material!==lastMaterial||gain!==lastGain){
+          gl.uniform1f(u.bend,material.refract*.35*gain);
+          gl.uniform1f(u.wave,material.wobble*.075*gain);
+          gl.uniform1f(u.edgeWidth,material.width);gl.uniform1f(u.thickness,.16+material.edge*.034);
+          gl.uniform1f(u.opacity,1-material.opacity*.01);gl.uniform1f(u.fill,(material.fill??0)*.01);gl.uniform1f(u.angle,material.angle*Math.PI/180);
+          gl.uniform1f(u.dispersion,material.dispersion);gl.uniform1f(u.shade,material.shadow);
+          gl.uniform1f(u.gloss,material.shine*.065*gain);
+          gl.uniform1f(u.phase,material.phase??0);gl.uniform1f(u.tint,material.tint*.01);gl.uniform1f(u.blur,material.blur);
+          lastMaterial=material;lastGain=gain;
+        }
         extension?.apply(gl,opticalStudy);
         if(projection)gl.disable(gl.BLEND);
+        if(clipWidth<w){gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,clipWidth,h)}
         gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+        if(clipWidth<w)gl.disable(gl.SCISSOR_TEST);
         if(projection)gl.enable(gl.BLEND);
         if(projection){
           const px=Math.round(rect.width*ratio),py=Math.round(rect.height*ratio);
@@ -134,7 +142,7 @@ function createOptics(target,{wall,surfaces,active,onMode,fragment=opticalFragme
           context.drawImage(target,Math.round(x*ratio),Math.round((rect.top-screen.top)*ratio),px,py,0,0,px,py);
         }
       }
-      if(now<until)request();
+      if(now<until||needsFrame?.())request();
     }catch(e){failure=e.message||'初始化失败';mode('CSS · '+failure)}
   }
   function request(){if(!raf&&!disposed&&!document.hidden&&visible&&active())raf=requestAnimationFrame(frame)}

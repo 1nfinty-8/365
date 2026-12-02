@@ -240,10 +240,11 @@ const tabRoutes=new Map(TABS.map(tab=>[tab,[tab]]));
 const routeScroll=new Map();
 let activeTab='home',pendingScrollRestore=0;
 function go(name,action){
-  const trail=tabRoutes.get(activeTab);
+  const previousTab=activeTab,trail=tabRoutes.get(activeTab);
   const previous=trail.at(-1);
   if(action==='back'&&trail.length>1)name=trail.at(-2);
   if(!document.getElementById('page-'+name))return;
+  const returning=trail.includes(name);
   if(TABS.includes(name)){
     activeTab=name;
     if(action==='tab'&&name!=='home')name=tabRoutes.get(activeTab).at(-1);
@@ -258,7 +259,10 @@ function go(name,action){
   // A page left before its restore frame has no new scroll position to save.
   if(pendingScrollRestore){cancelAnimationFrame(pendingScrollRestore);pendingScrollRestore=0}
   else if(oldScroll)routeScroll.set(previous,oldScroll.scrollTop);
+  const direction=previousTab===activeTab&&action!=='tab'?(returning?'back':'forward'):null;
+  const transition=NavigationTransition.route(previous,name,direction);
   $$('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+name));
+  NavigationTransition.activate(transition);
   $$('#tabbar button').forEach(b=>{
     const selected=b.dataset.go===activeTab;
     b.classList.toggle('on',selected);b.setAttribute('aria-current',selected?'page':'false');
@@ -266,7 +270,10 @@ function go(name,action){
   closeReply();
   HOOKS.page.forEach(f=>{try{f(name)}catch(e){console.error(e)}});
   const node=name==='chat'?$('#msgs'):document.getElementById('page-'+name);
-  if(routeScroll.has(name))pendingScrollRestore=requestAnimationFrame(()=>{
+  if(transition){
+    if(routeScroll.has(name))node.scrollTop=routeScroll.get(name);
+    NavigationTransition.committed(transition,direction);
+  }else if(routeScroll.has(name))pendingScrollRestore=requestAnimationFrame(()=>{
     pendingScrollRestore=0;
     if(document.getElementById('page-'+name).classList.contains('active'))node.scrollTop=routeScroll.get(name);
   });

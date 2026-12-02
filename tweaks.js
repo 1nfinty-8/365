@@ -1,4 +1,4 @@
-/* ===== 365 · tweaks.js · 右滑返回、2048 不乱动、秘密收进图书馆只列他的回复 ===== */
+/* ===== 365 · tweaks.js · 2048 不乱动、秘密收进图书馆只列他的回复 ===== */
 (()=>{
 document.head.insertAdjacentHTML('beforeend',`<style>
 #g2B{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}
@@ -6,20 +6,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .g2-wrap{touch-action:none}
 </style>`);
 
-/* ---------- 右滑返回：从屏幕最左边往右滑 ---------- */
-let sx=null,sy=0,st=0;
-document.addEventListener('touchstart',e=>{const t=e.touches[0];sx=e.touches.length===1&&Motion.ownsEdge(e.target)&&t.clientX<30?t.clientX:null;sy=t.clientY;st=Date.now()},{passive:true});
-document.addEventListener('touchend',e=>{if(sx==null)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=Math.abs(t.clientY-sy);sx=null;
-  if(dx<70||dy>dx*.6||Date.now()-st>800||e.defaultPrevented)return;
-  if(back()&&e.cancelable)e.preventDefault()},{passive:false});
-document.addEventListener('touchcancel',()=>{sx=null},{passive:true});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&back())e.preventDefault()});
-function back(){
-  if(Motion.dismissOverlay())return true;
-  const p=$('.page.active');if(!p||p.id==='page-secret')return;
-  const b=[...p.querySelectorAll('[aria-label="返回"]')].find(x=>x.offsetParent);
-  if(b){b.click();return true}
-  return false}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&NavigationTransition.back())e.preventDefault()});
 
 /* ---------- 秘密收进图书馆：只列他的回复，收过的不再出现 ---------- */
 const inLib=t=>DATA.library.some(b=>b.sx&&b.parts.some(p=>p.text.includes(t)));

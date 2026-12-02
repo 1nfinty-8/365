@@ -18,9 +18,10 @@
   const surfaces=()=>{
     const state=bar.dataset.lensState,groups=GlassMaterial.groups;
     const result=[];
-    function put(node,id,feedback=1){
+    const selector='.home-links button,.days-entry,.card.glass,.sec.me-go,.head [aria-label="返回"]';
+    function put(node,id,feedback=1,geometry,clipRight){
       if(!node)return;
-      const rect=node.getBoundingClientRect();
+      const rect=geometry||node.getBoundingClientRect();
       if(!rect.width||!rect.height||rect.bottom<0||rect.top>innerHeight)return;
       const phase=id==='moving'&&!matchMedia('(prefers-reduced-motion: reduce)').matches?rect.left*.012:0;
       let projection=null;
@@ -29,14 +30,17 @@
         if(!projection){projection=document.createElement('canvas');projection.className='gm-projection';
           projection.setAttribute('aria-hidden','true');node.prepend(projection);projections.set(node,projection)}
       }
-      result.push({node,rect,projection,gain:feedback*(GlassMaterial.compensateTexture?1:1-.40*complexity),material:{...groups[id],phase}});
+      result.push({node,rect,projection,clipRight,gain:feedback*(GlassMaterial.compensateTexture?1:1-.40*complexity),
+        material:phase?{...groups[id],phase}:groups[id]});
     }
-    const page=document.querySelector('.page.active');
-    page?.querySelectorAll('.home-links button,.days-entry,.card.glass,.sec.me-go,.head [aria-label="返回"]').forEach(node=>{
+    const transition=NavigationTransition.geometry();
+    const pages=transition?.pages||[document.querySelector('.page.active')];
+    for(const page of pages)if(page)(transition?.entries(page,selector)||page.querySelectorAll(selector)).forEach(node=>{
       const id=node.closest('.home-links')?'home':node.matches('.head button')?'tool':'card';
-      put(node,id,node===pressed?1.22:1);
+      put(node,id,node===pressed?1.22:1,transition?.rect(node,page),transition?.clipRight(page));
     });
-    put(bar,'base');put(lens,state==='idle'?'idle':'moving');
+    put(bar,'base',1,NavigationTransition.fixedRect(bar));
+    put(lens,state==='idle'?'idle':'moving',1,state==='idle'?NavigationTransition.fixedRect(lens):null);
     for(const node of document.querySelectorAll('#sheet.show .sh-group,.modal.show .mbox'))put(node,'tool');
     return result;
   };
@@ -94,12 +98,13 @@
   const active=()=>true;
   let useGL=new URLSearchParams(location.search).get('renderer')!=='css';
   const app=document.querySelector('#app'),messages=document.querySelector('#msgs');
-  engine=createOptics(output,{wall:{source,home:app,paint},surfaces,active,scrollAffectsSurfaces:target=>target!==messages,onMode(mode){
+  engine=createOptics(output,{wall:{source,home:app,paint},surfaces,active,needsFrame:NavigationTransition.animating,fixedRect:NavigationTransition.fixedRect,scrollAffectsSurfaces:target=>target!==messages,onMode(mode){
     GlassMaterial.setMode(mode);document.documentElement.dataset.optics=mode==='WebGL'?'gl':'css';
     const status=document.querySelector('#opticsStatus');if(status)status.textContent='实际渲染 · '+mode;
   }});
   document.addEventListener('glass-renderer',event=>{useGL=event.detail==='gl';engine.setMode(useGL)});
   document.addEventListener('glass-material-change',()=>engine.animate(0));
+  document.addEventListener('navigation-optics',()=>engine.animate(0));
   document.addEventListener('pointerdown',event=>{pressed=event.target.closest('.days-entry,.home-links button');if(pressed)engine.animate(Motion.timings.press)},true);
   for(const type of ['pointerup','pointercancel'])document.addEventListener(type,()=>{if(pressed){pressed=null;engine.animate(Motion.timings.release)}},true);
   HOOKS.page.push(()=>engine.animate(Motion.timings.page));engine.setMode(useGL);

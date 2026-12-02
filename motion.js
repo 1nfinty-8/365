@@ -2,15 +2,16 @@
 const Motion=(()=>{
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const timings=Object.freeze({press:180,release:200,page:280,overlay:240,messageSend:160,messageReceive:190,chatMenuIn:150,chatMenuOut:120,swipeReturn:190,imageOpen:240,imageClose:200,imageSettle:205});
+  const overlays=[
+    ['#nativeImageViewer',()=>ImageViewer.close()],
+    ['#viewer.show',node=>node.click()], ['#sheet.show',node=>node.querySelector('.chat-dismiss,.sh-cancel button')?.click()],
+    ['.modal.show',node=>closeModal(node.id)], ['#callUI.show',()=>{}],
+    ['#gfView.show',()=>$('#gvBack').click()], ['#reader.show',()=>$('#rdSet.show')?$('#rdAa').click():$('#rdBack').click()],
+    ['#dcPlay.show',()=>$('#dcpX').click()], ['#sxDr.show',()=>$('#sdBg').click()],
+    ['#ifView.show',node=>node.querySelector('[data-vx]').click()], ['#fgView.show',node=>node.querySelector('[data-fx]').click()], ['#qr.show',()=>$('#qrX').click()]
+  ];
+  const hasOverlay=()=>overlays.some(([selector])=>document.querySelector(selector));
   function dismissOverlay(){
-    const overlays=[
-      ['#nativeImageViewer',()=>ImageViewer.close()],
-      ['#viewer.show',node=>node.click()], ['#sheet.show',node=>node.querySelector('.chat-dismiss,.sh-cancel button')?.click()],
-      ['.modal.show',node=>closeModal(node.id)], ['#callUI.show',()=>{}],
-      ['#gfView.show',()=>$('#gvBack').click()], ['#reader.show',()=>$('#rdSet.show')?$('#rdAa').click():$('#rdBack').click()],
-      ['#dcPlay.show',()=>$('#dcpX').click()], ['#sxDr.show',()=>$('#sdBg').click()],
-      ['#ifView.show',node=>node.querySelector('[data-vx]').click()], ['#fgView.show',node=>node.querySelector('[data-fx]').click()], ['#qr.show',()=>$('#qrX').click()]
-    ];
     const open=overlays.flatMap(([selector,close])=>[...document.querySelectorAll(selector)].map(node=>({node,close,z:Number(getComputedStyle(node).zIndex)||0})));
     open.sort((a,b)=>b.z-a.z||((a.node.compareDocumentPosition(b.node)&Node.DOCUMENT_POSITION_FOLLOWING)?1:-1));
     if(open.length){open[0].close(open[0].node);return true}
@@ -62,6 +63,6 @@ const Motion=(()=>{
   document.addEventListener('visibilitychange',()=>{
     document.documentElement.toggleAttribute('data-visual-suspended',document.hidden);
   });
-  return {setMode,reduced,timings,dismissOverlay,visualFrame,visualGroup,haptic,
+  return {setMode,reduced,timings,dismissOverlay,hasOverlay,visualFrame,visualGroup,haptic,
     ownsEdge:target=>!target.closest('#tabbar,#page-secret,#g2B,#hnList,#qrH')};
 })();

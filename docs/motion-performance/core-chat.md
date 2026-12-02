@@ -122,3 +122,21 @@ BASELINE_PREVIEW=/path/to/baseline/.preview PERF_OUTPUT=/tmp/chat-perf.json node
 ```
 
 Vercel 预览从 `open/chat-perf.html` 打开万条合成历史。设备 Safari 和主屏幕 PWA 分别体验连续发送、分段回覆、中文候选、滚动、返回和开关图片。Chromium 约 60 Hz 时钟仅提供可重复的帧间隔采样。120 Hz 使用约 8.33 ms 的呈现预算，需在实际支持的屏幕和系统设置下另测。
+
+## 页面转场与侧滑返回
+
+用户在 iPhone 上阶段性体验验收了 `b49240f`，`dev/2.0` 已快进到该提交。万条历史的 Chromium P99 为 33.3 ms，仍待优化。光学逐像素断言曾在并行运行中出现波动，基线和优化版串行复测均通过。此次体验验收未测定 120 Hz 或长时间运行的性能。
+
+同一主标签内的子页面推进和返回共享 Motion。两张现有页面最多同时参与视觉转场，只有真实路由为 active。伴随页暂时 inert，切换完成后清理。返回仍使用现有父路由和自定义返回按钮。主标签切换继续由底栏透镜处理。
+
+系统浏览器保留边缘触摸的默认处理。主屏幕 standalone 模式从左侧 28 CSS px 等待横向方向锁，纵向滚动、第二指或取消事件放弃本次候选。浮层优先消费返回。聊天引用起点保留原有 30 px 边缘排除。未达阈值回弹，达到阈值才提交一次，减少动态时直接换页。
+
+前页用 transform 平移，后页用小幅视差和矩形遮挡。光学使用一次测量的页面表面矩形，按相同进度换算原采样坐标。仅在几何实际滚动变化时淘汰快照。引擎复用既有场景与着色器，以 scissor 遮挡后页。活动转场结束停止跟随绘制。
+
+```sh
+python3 preview/build.py
+BASELINE_PREVIEW=/path/to/baseline/.preview PERF_OUTPUT=/tmp/navigation.json node tests/navigation-transition.cjs
+BASELINE_PREVIEW=/path/to/baseline/.preview PERF_OUTPUT=/tmp/navigation-chat.json node tests/chat-motion.cjs
+```
+
+Vercel 的 `open/navigation.html` 进入 Our Days.。建议在 Safari 和主屏幕 PWA 分别核对连续返回、反向开始、左边缘系统行为、圆角与玻璃的移动，以及键盘收起过程。
