@@ -40,3 +40,5 @@ MORE 和 Setting 入口已接通同一面板。MORE 的 Material Lab 英文被�
 3. Residence 暂停在规划要求，待独立技术路线及晨光/月光原型阶段处理。
 
 Stage A 预览通过 /open/stage-a.html 进入部署专属的 /stage-a/ 路径。真机用相同图片在 Safari 和主屏幕应用内分别对照，并记录真实渲染模式。正式页面与光学引擎均未修改。
+
+用户补充的 Stage A 实机对照详见 [iPhone 真机视觉基线](iphone-visual-baseline.md)。
