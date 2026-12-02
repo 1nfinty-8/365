@@ -1,0 +1,13 @@
+{
+  "baseline": {"model":"b1","commit":"052a3cd504900eb85839f95765cab5bc637ab13c"},
+  "optional": {"model":"b2","commit":"78b7ffc5140a4c4aec75036cbc17a527cb731c89"},
+  "samples": "../../preview/stage-b2/samples.json",
+  "latest": {
+    "name":"雪景 · 手动样本",
+    "context":"iPhone 研究预览 · 阶段性视觉认可",
+    "wallpaper":"用户本机雪景，未提供原图",
+    "fill":0,"blur":0,"refract":20,"shine":34,"shadow":0.15,
+    "direction":"极致清透","geometry":"玻璃珠","renderer":"WebGL",
+    "otherSliderValues":null,"productionAcceptance":false
+  }
+}
