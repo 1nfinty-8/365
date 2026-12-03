@@ -197,7 +197,9 @@ function createOptics(target,{wall,surfaces,active,onMode,fragment=opticalFragme
   const ro=new ResizeObserver(refresh);ro.observe(wall.source);ro.observe(target.parentElement);
   const io=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)refresh();else target.hidden=true});io.observe(wall.home);
   listen(window,'scroll',event=>{if(!scrollAffectsSurfaces||scrollAffectsSurfaces(event.target))request()},true);listen(window,'resize',refresh);
-  listen(window.visualViewport,'resize',refresh);listen(window.visualViewport,'scroll',request);
+  // The CSS-sized source has its own ResizeObserver. Keyboard-only visual viewport
+  // changes update geometry without repainting or uploading the unchanged wallpaper.
+  listen(window.visualViewport,'resize',request);listen(window.visualViewport,'scroll',request);
   listen(document,'visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;releaseProjectionCache()}else refresh()});
   listen(target,'webglcontextlost',e=>{e.preventDefault();failure='上下文丢失';mode('CSS · '+failure)});
   listen(target,'webglcontextrestored',()=>{failure='';pipeline=batch=null;refresh()});

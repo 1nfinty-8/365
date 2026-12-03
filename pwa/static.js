@@ -1,4 +1,4 @@
-const RELEASE="static-3d842d4fefbdb1ac8aa9bcf567981c928c6a54b9c5ac20888c3acb629903ab64", FILES={
+const RELEASE="static-0f0ab9d75518779becdd83fd99698a13bd66262cedd6e9ade10943e2f752e859", FILES={
   "anniv.js": "41ef869136bb08b3d14365d6cf9c4e8e85431848b506a19b0e895af16fcd46e7",
   "apis.js": "490c49e415afb8b763ae53d3b2b126379d94b2b8dcad7aa72d3fd7d3f6f2d780",
   "app.js": "8dfd4955723854d5ba47f3c67891dfeba5f0bda8759eaea8fa5dc3802fced93a",
@@ -49,14 +49,14 @@ const RELEASE="static-3d842d4fefbdb1ac8aa9bcf567981c928c6a54b9c5ac20888c3acb6299
   "lab/fonts/prata.ttf": "3b2b880737be3bda5f03554297b758516876157c88f9e3b3bae8fa1fc96a2c2c",
   "lab/fonts/song.woff": "10ab45f946ff40d00c7ee46549a60ef8458e958febaa3b26407362cf5a5ab710",
   "lab/fonts/title-song.woff": "5ab74638fbb9f98085b507268ce4f223ca6d15cfc1ac6c587260dbc2cd42f6fb",
-  "lab/home-optics.js": "00d1ed37fdf4c772839d1c428f38f680086c9dfb224036c141057763de74a5b9",
+  "lab/home-optics.js": "09146f903dfca095a3fd25fd9e79baacba10eb0333f97d0e6902bc41da43d898",
   "lab/icons.js": "93ea6139790bd6429d139d4821c70278bcf2bd8a00663888332580a5056a97df",
   "lab/index.html": "863ab2db498b451ef4619f94528492e7a6a8775fb019a3132e21aad89d8e6a3f",
   "lab/lab.css": "30ff42bf146f0234ff06e72eda03a29c5dfce930ff76b85ada6d30a18176e1d8",
   "lab/lab.js": "b29943dbfbce7c6a4cd27826bdccbea56663a8fe67b61751ac1c0677bfe8fe80",
   "lab/lettering.js": "749b54cbcbdf343ca159f39046ad940e6ba3fb79ba817df8724e33c1bb6421f5",
   "lab/optics-batch.js": "cba05671aff4abc32474f9bd135d77c23c4b2b43f66382e21a6c2ed0e5f19fc9",
-  "lab/optics-engine.js": "9d5cf8f548c396c42718a345b2680b8edeb82933e5fcd7148ad1724c7de3c829",
+  "lab/optics-engine.js": "ed88d1ad9b1d9638e6593009175175ce5855b304e16e693eca0c3fdfe9945714",
   "lab/optics.js": "fcbc8ccaecdf2070f84106b2345e26106ff4d5a9e988c53a71c306f1e6e10c45",
   "lab/pleats.jpg": "999c3bbef09a90dd237290a1633143d9d8c150efbe1748940b6e9dc06256eb55",
   "lab/proof.css": "e6fb62989c6f49cb7f459c8dda586bbb05ecfde0efc2aeec7eba38a86082e65e",

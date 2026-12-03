@@ -118,7 +118,6 @@
   wallObserver.observe(bg,{attributes:true,attributeFilter:['style']});
   const motion=new MutationObserver(()=>changed("lens",parseFloat(getComputedStyle(bar).getPropertyValue('--snap-ms'))+40));
   motion.observe(bar,{attributes:true,attributeFilter:['style','data-lens-state']});
-  const layout=new ResizeObserver(()=>engine.refresh());layout.observe(app);
   const sizes=new ResizeObserver(()=>engine.animate(40));sizes.observe(home.querySelector('.wrap'));sizes.observe(bar);
   const changes=new MutationObserver(records=>{
     const page=document.querySelector('.page.active');
@@ -131,11 +130,11 @@
   changes.observe(app,{subtree:true,childList:true,attributes:true,attributeFilter:['class','data-digit-version']});
   const layerChanges=new MutationObserver(records=>{if(records.some(record=>!record.target.dataset.managedOverlay))changed("overlay",Motion.timings.overlay)});
   for(const el of document.querySelectorAll('#sheet,.modal'))layerChanges.observe(el,{attributes:true,attributeFilter:['class','hidden']});
-  const fontDone=()=>{PressFeedback.invalidate();engine.refresh()};
+  const fontDone=()=>{NavigationTransition.invalidate();PressFeedback.invalidate();engine.animate(0)};
   document.fonts.addEventListener('loadingdone',fontDone);
   window.addEventListener('pagehide',event=>{
     if(event.persisted)return;
-    alive=false;layerChanges.disconnect();changes.disconnect();document.fonts.removeEventListener('loadingdone',fontDone);motion.disconnect();layout.disconnect();sizes.disconnect();wallObserver.disconnect();engine.dispose();
+    alive=false;layerChanges.disconnect();changes.disconnect();document.fonts.removeEventListener('loadingdone',fontDone);motion.disconnect();sizes.disconnect();wallObserver.disconnect();engine.dispose();
   });
   window.addEventListener('pageshow',()=>engine.refresh());
 })();
