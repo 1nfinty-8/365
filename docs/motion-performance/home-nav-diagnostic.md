@@ -34,7 +34,7 @@ node tests/home-nav-diagnostic-ui.cjs
 
 三版、两种实际渲染器和三个入口在每种桌面浏览器上合计 54 次。两种浏览器的 108 次测试均记录到 click 和目标路由提交，未见 A、B 或 D 信号。所有 WebGL 组均确认有实际绘制，所有 CSS 组的光学画布隐藏且绘制计数为零。材质参数在各组一致。
 
-WebKit 26.5 每组均在 Our Days 与 About him 的第一次进入观察到 C 信号，总计 12 次。CSS 与 WebGL 都出现，MORE 未出现。路由提交至可见帧代理的最长观测值按组为 560–828 ms，整体 click 至路由提交最长 5 ms。该现象在基线中已经存在。这 54 次首页进入均没有投影视图的快照调用。WebKit 未提供此测试所用的 Long Tasks API。
+WebKit 26.5 每组均在 Our Days 与 About him 的第一次进入观察到 C 信号，总计 12 次。CSS 与 WebGL 都出现，MORE 未出现。这 12 次从路由提交至可见帧代理为 462–828 ms，整体 click 至路由提交最长 5 ms。该现象在基线中已经存在。这 54 次首页进入均没有投影视图的快照调用。WebKit 未提供此测试所用的 Long Tasks API。
 
 Chromium 156 的可见帧代理未超过 250 ms。候选版 WebGL 与 CSS 组中位数分别为 102.0 ms 与 61.3 ms。候选版 WebGL 组记录 12 个长任务，CSS 组记录 0 个。该组使用本机桌面软件渲染，结果不足以归因 iPhone 上的 GPU、系统触摸或合成路径。两个浏览器矩阵共享同一事件阶段与判定，Chromium 组额外记录了逐帧间隔和墙纸拷贝。
 
