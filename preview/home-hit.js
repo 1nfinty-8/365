@@ -130,9 +130,9 @@
     panel.querySelector('[data-copy]').onclick=async()=>{
       const data=JSON.stringify({runtime:document.querySelector('meta[name=comparison-runtime]')?.content,
         revision:document.querySelector('meta[name=preview-revision]')?.content,agent:navigator.userAgent,
-        path:location.pathname,query:location.search,load:performance.getEntriesByType('navigation')[0]?.type,
+        path:location.pathname,query:location.search,database:window.homeHitIDB.report(),load:performance.getEntriesByType('navigation')[0]?.type,
         worker:navigator.serviceWorker?.controller?new URL(navigator.serviceWorker.controller.scriptURL).pathname:null,
-        resources:performance.getEntriesByType('resource').filter(entry=>/\/(mock\.js|app\.js|style\.css|home-optics-hit\.js|pleats\.jpg)$/.test(entry.name))
+        resources:performance.getEntriesByType('resource').filter(entry=>/\/(mock\.js|app-hit\.js|style\.css|home-optics-hit\.js|pleats\.jpg)$/.test(entry.name))
           .map(entry=>({path:new URL(entry.name).pathname,start:round(entry.startTime),duration:round(entry.duration),
             transferSize:entry.transferSize,deliveryType:entry.deliveryType})),records},null,2);
       try{await navigator.clipboard.writeText(data);status.textContent='已复制';return}catch{}

@@ -29,7 +29,23 @@ for original, replacement in replacements.items():
 adapter_script = '<script src="lab/home-optics.js"></script>'
 if doc.count(adapter_script) != 1:
     raise ValueError("Home hit geometry requires one optical adapter script")
-(OUT / "home-hit.html").write_text(doc.replace(
+boot_source = (OUT / "app.js").read_text()
+boot_marks = {
+    "async function boot(){\n  try{": "async function boot(){\n  window.homeHitIDB.note('boot-start');\n  try{",
+    "fit();navigator.storage?.persist?.();": "fit();navigator.storage?.persist?.();window.homeHitIDB.note('boot-complete');",
+    "catch(e){toast('启动出错：'+e.message)}": "catch(e){window.homeHitIDB.failure('boot-error',e);toast('启动出错：'+e.message)}",
+    "NavigationTransition.activate(transition);": "NavigationTransition.activate(transition);window.homeHitIDB.note('route-commit',{page:name});",
+    "HOOKS.page.forEach(f=>{try{f(name)}catch(e){console.error(e)}});": "HOOKS.page.forEach(f=>{try{f(name)}catch(e){window.homeHitIDB.failure('page-hook-error',e,{page:name});console.error(e)}});",
+    "for(const f of HOOKS.ready){try{await f()}catch(e){console.error(e)}}": "for(const f of HOOKS.ready){try{await f()}catch(e){window.homeHitIDB.failure('ready-hook-error',e);console.error(e)}}",
+}
+for original, replacement in boot_marks.items():
+    if boot_source.count(original) != 1:
+        raise ValueError("IndexedDB diagnostic hook no longer matches the app")
+    boot_source = boot_source.replace(original, replacement)
+(OUT / "app-hit.js").write_text(boot_source)
+(OUT / "home-hit-idb.js").write_bytes((ROOT / "preview/home-hit-idb.js").read_bytes())
+hit_doc = doc.replace('<script src="app.js">', '<script src="home-hit-idb.js"></script><script src="app-hit.js">', 1)
+(OUT / "home-hit.html").write_text(hit_doc.replace(
     adapter_script,
     f'<meta name="comparison-runtime" content="{escape(runtime)}"><script src="home-hit.js"></script>'
     '<script src="lab/home-optics-hit.js"></script>', 1))
