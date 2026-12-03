@@ -88,7 +88,7 @@ const targets=['days','him','more'];
      await p.evaluate(()=>tapProbe.start());
      let failure='';
      try{
-      await tap(p.locator('#page-home .home-links [data-go="'+name+'"]'),index%4===1?70:0,index%4===2);
+      await tap(p.locator('#page-home .home-links [data-go="'+name+'"]'),index%2===1?70:0,false);
       await p.locator('#page-'+name+'.active').waitFor({timeout:1800});
       await settled();
      }catch(e){failure=e.message.split('\n')[0]}
@@ -96,7 +96,7 @@ const targets=['days','him','more'];
      if(await current()==='page-home')continue;
      await p.evaluate(()=>tapProbe.start());
      try{
-      await tap(p.locator('.page.active [aria-label="返回"]:visible').first(),0,false);
+      await p.locator('.page.active [aria-label="返回"]:visible').first().tap({timeout:2500});
       await p.locator('#page-home.active').waitFor({timeout:2500});await settled();
       rows.at(-1).returned=await p.evaluate(()=>tapProbe.stop());
      }catch(error){
@@ -122,6 +122,21 @@ const targets=['days','him','more'];
       await tap(p.locator('#page-home .home-links [data-go="'+name+'"]'),0,false);
       await waitFor(name);
      };
+     await p.evaluate(()=>tapProbe.start());
+     await tap(p.locator('#page-home .home-links [data-go="days"]'),0,true);
+     await p.waitForFunction(()=>tapProbe.events.some(event=>event[0]==='route'&&event[2]==='days'));
+     await settled();
+     const rapid=await p.evaluate(()=>tapProbe.stop());
+     const routes=rapid.events.filter(event=>event[0]==='route').map(event=>event[2]);
+     assert.equal(routes[0],'days');
+     assert.equal(routes.filter(name=>name==='days').length,1);
+     // A second tap can legitimately hit a different control on the incoming page.
+     interactions.push({type:'rapid-consecutive-taps',...rapid});
+     for(let step=0;step<2&&await current()!=='page-home';step++){
+      await p.locator('.page.active [aria-label="返回"]:visible').first().tap();
+      await settled();
+     }
+     await waitFor('home');
      await enter('days');await swipe(160);await waitFor('home');await settled();
      interactions.push('tap-and-immediate-swipe-back');
      await enter('days');await settled();await swipe(44);
