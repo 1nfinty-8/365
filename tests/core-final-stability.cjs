@@ -69,7 +69,8 @@ const roots=process.env.BASELINE_PREVIEW?
    const metrics=async()=>Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(m=>[m.name,m.value]));
    const counters=async()=>{
     await cdp.send('HeapProfiler.collectGarbage');
-    return {...await cdp.send('Memory.getDOMCounters'),heap:(await metrics()).JSHeapUsedSize};
+    return {...await cdp.send('Memory.getDOMCounters'),heap:(await metrics()).JSHeapUsedSize,
+     scheduling:await p.evaluate(()=>soak.scheduling())};
    };
    await p.evaluate(()=>{
     DATA.chat=Array.from({length:1000},(_,index)=>({role:index%2?'model':'user',t:1700000000000+index*1000,text:'合成历史 '+index+'。'.repeat(index%35),status:'read'}));
