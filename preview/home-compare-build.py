@@ -12,6 +12,29 @@ probe = f'<meta name="comparison-runtime" content="{escape(runtime)}"><script sr
 (OUT / "home-compare-probe.html").write_text(doc.replace('<script src="mock.js">', probe + '<script src="mock.js">', 1))
 (OUT / "home-compare-probe.js").write_bytes((ROOT / "preview/home-compare-probe.js").read_bytes())
 
+# Only this document loads the optional geometry hook in the generated adapter.
+instrumented = (ROOT / "lab/home-optics.js").read_text()
+replacements = {
+    "const result=[],sceneWidth=innerWidth;": "const result=[],sceneWidth=innerWidth; const hitAudit=window.homeHitCapture, hitRects=hitAudit?[]:null;",
+    "      result.push({node,rect,projection,clipRight,": "      if(hitRects&&node.matches('#page-home .home-links button[data-go]'))hitRects.push({name:node.dataset.go,base,rect,clipRight,transition:Boolean(geometry)});\n      result.push({node,rect,projection,clipRight,",
+    "    return result;\n  };": "    hitAudit?.(hitRects);\n    return result;\n  };",
+}
+for original, replacement in replacements.items():
+    if instrumented.count(original) != 1:
+        raise ValueError("Home hit geometry hook no longer matches the optical adapter")
+    instrumented = instrumented.replace(original, replacement)
+(OUT / "lab").mkdir(exist_ok=True)
+(OUT / "lab/home-optics-hit.js").write_text(instrumented)
+(OUT / "home-hit.js").write_bytes((ROOT / "preview/home-hit.js").read_bytes())
+adapter_script = '<script src="lab/home-optics.js"></script>'
+if doc.count(adapter_script) != 1:
+    raise ValueError("Home hit geometry requires one optical adapter script")
+(OUT / "home-hit.html").write_text(doc.replace(
+    adapter_script,
+    f'<meta name="comparison-runtime" content="{escape(runtime)}"><script src="home-hit.js"></script>'
+    '<script src="lab/home-optics-hit.js"></script>', 1))
+
+
 rows = []
 for (wall, wall_label), (renderer, renderer_label) in product(
     (("sample", "固定照片"), ("stripes", "高频条纹")), (("gl", "WebGL"), ("css", "CSS fallback"))
