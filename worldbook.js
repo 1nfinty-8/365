@@ -116,7 +116,7 @@ $('#wbFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
 
 /* ---------- 每次聊天带上（秘密里不带） ---------- */
 const live=()=>DATA.wbook.filter(e=>isOn(e)&&e.text);
-HOOKS.persona.push(()=>{if(inSecret())return '';const L=live().filter(e=>e.mode!=='key');if(!L.length)return '';
+HOOKS.persona.push(({scene})=>{if(scene==='secret'||inSecret())return '';const L=live().filter(e=>e.mode!=='key');if(!L.length)return '';
   return '【世界书】\n'+L.map(e=>fill(e.text)).join('\n\n')});
 HOOKS.context.push(()=>{if(inSecret())return '';
   const L=live().filter(e=>e.mode==='key'&&keysOf(e.keys).some(k=>

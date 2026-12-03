@@ -385,7 +385,7 @@ function hideGame(){$$('#page-game [data-go]').forEach(x=>{if(x.dataset.go==='ca
 $$('#moreGrid [data-go="infinity"]').forEach(x=>x.remove());
 
 /* ---------- 收进他的记忆：想起过的事，他一直记得 ---------- */
-HOOKS.persona.push(()=>{const L=DATA.frag.filter(f=>f.title);if(!L.length)return '';
+HOOKS.persona.push(({scene})=>{if(scene==='secret')return '';const L=DATA.frag.filter(f=>f.title);if(!L.length)return '';
   return '【你自己的往事】这些是你的过去，她都看过。要一直记得，细节不能说错，可以在聊天里自然地提起：\n'
     +L.slice(-30).map(f=>`- ${f.era||''}${f.year?'，'+f.year:''}${f.age?'，'+f.age+'岁':''}${f.place?'，'+f.place:''}：${f.title}——${f.sum||String(f.story).slice(0,40)}`).join('\n')});
 

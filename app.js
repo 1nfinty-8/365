@@ -14,7 +14,15 @@ const daysBetween=(a,b)=>Math.round((b-a)/864e5);
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2800)}
 
 /* 各功能文件往这里登记自己 */
-const HOOKS={ready:[],page:[],refresh:[],context:[],persona:[]};
+const promptModules=new WeakMap();
+class PromptHooks extends Array{
+  push(...hooks){
+    const script=document.currentScript?.src;
+    if(script)for(const hook of hooks)promptModules.set(hook,new URL(script).pathname.split('/').pop());
+    return super.push(...hooks);
+  }
+}
+const HOOKS={ready:[],page:[],refresh:[],context:new PromptHooks(),persona:new PromptHooks()};
 
 /* ---------- 存储 ---------- */
 const DB={db:null,
@@ -103,26 +111,43 @@ const DATA={chat:[],moments:[],anniv:null,diary:[],capsule:[],memory:[],library:
 /* 里面会放照片的数据（旧照片搬家时要看这些） */
 const LISTS=['chat','moments','diary','capsule','wish','screen','phone','calls'];
 const strip=v=>Array.isArray(v)?v.map(o=>{if(!o||typeof o!=='object')return o;const c={};for(const k in o)if(k[0]!=='_')c[k]=o[k];return c}):v;
-const saveData=k=>DB.set(k,strip(DATA[k]));
+const knownChatRows=new WeakSet();
+function newBatchId(){
+  return Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');
+}
+function saveData(k){
+  if(k==='chat')for(const row of DATA.chat){
+    if(knownChatRows.has(row))continue;
+    knownChatRows.add(row);row.batchId??=newBatchId();row.batchTracked=true;
+  }
+  return DB.set(k,strip(DATA[k]));
+}
 // Progress is backed up with the collections it describes. A stable ID disambiguates
 // messages that share a millisecond, including messages appended after a batch.
 DATA.memProgress=[];
 DATA.recapProgress=[];
 function pendingBatch(key,legacyTime,eligible){
   const cursor=DATA[key][0];
-  return DATA.chat.filter(m=>eligible(m)&&(cursor
+  const done=new Set(cursor?.processedIds||[]);
+  return DATA.chat.filter(m=>eligible(m)&&(m.batchTracked?!done.has(m.batchId):cursor
     ? m.t>cursor.t || (m.t===cursor.t&&!cursor.ids.includes(m.batchId))
     : m.t>(legacyTime||0))).sort((a,b)=>a.t-b.t);
 }
-function markBatch(messages){
-  for(const m of messages)if(!m.batchId)m.batchId=uid();
+const batchSnapshots=new WeakMap();
+function markBatch(messages,key){
+  for(const m of messages)if(!m.batchId)m.batchId=newBatchId();
+  batchSnapshots.set(messages,{cursor:JSON.stringify(DATA[key]),rows:messages.map(m=>[m.role,m.t,m.text,m.batchId])});
 }
 async function commitBatch(key,batch,changes,draining=false){
-  if(batch.some(m=>!DATA.chat.includes(m)))throw new Error('聊天已变化，请重新整理');
-  const previous=DATA[key],t=batch.at(-1).t;
+  const source=batchSnapshots.get(batch);
+  if(!source||source.cursor!==JSON.stringify(DATA[key])||batch.some((m,i)=>
+    !DATA.chat.includes(m)||JSON.stringify([m.role,m.t,m.text,m.batchId])!==JSON.stringify(source.rows[i])))throw new Error('聊天已变化，请重新整理');
+  const previous=DATA[key],t=Math.max(previous[0]?.t||0,batch.at(-1).t);
   const ids=previous[0]?.t===t?[...previous[0].ids]:[];
   ids.push(...batch.filter(m=>m.t===t).map(m=>m.batchId));
-  const progress=[{t,ids,draining}];
+  const processedIds=new Set(previous[0]?.processedIds||[]);
+  for(const row of batch)if(row.batchTracked)processedIds.add(row.batchId);
+  const progress=[{t,ids,draining,processedIds:[...processedIds]}];
   const tx=DB.db.transaction('kv','readwrite'),store=tx.objectStore('kv');
   const completed=new Promise((resolve,reject)=>{
     tx.oncomplete=resolve;
@@ -188,14 +213,22 @@ function aiCfg(sx){
 async function callAI(system,msgs,opt){
   const c=aiCfg(opt&&opt.sx);
   if(!c.apiKey)throw new Error('还没有填 API Key，去「我的」里填一下');
+  const selected=budgetMessages(system,msgs,opt?.diagnostic);
+  const omitted=msgs.slice(0,msgs.length-selected.length);
+  const diagnostic=opt?.diagnostic&&{...opt.diagnostic,includedMessages:selected.length,
+    omittedMessages:opt.diagnostic.omittedMessages+omitted.length,budgetOmitted:omitted.length,
+    omittedTimeRange:omitted.length?[omitted[0].t??null,omitted.at(-1).t??null]:null,
+    smartTextAllowance:opt.diagnostic.mode==='smart'?(S.contextLimits?.[contextModelKey()]||8192):null};
   const full=[];
-  for(const m of msgs){const im=m.images?.length?await IMG.many(m.images):[];full.push({role:m.role,text:m.text,images:im.length?im:undefined})}
-  const list=prep(full);const inspected=startInspection(c.model,system,list,opt?.sx,opt?.diagnostic);let r,j;
+  for(const m of selected){const im=m.images?.length?await IMG.many(m.images):[];full.push({role:m.role,text:m.text,images:im.length?im:undefined})}
+  const list=prep(full);let r,j;
   try{
     if(c.provider==='gemini'){
       const contents=list.map(m=>{const parts=(m.images||[]).map(d=>({inlineData:{mimeType:d.slice(5,d.indexOf(';')),data:d.split(',')[1]}}));
         if(m.text)parts.push({text:m.text});if(!parts.length)parts.push({text:'…'});return {role:m.role,parts}});
       const cats=['HARM_CATEGORY_HARASSMENT','HARM_CATEGORY_HATE_SPEECH','HARM_CATEGORY_SEXUALLY_EXPLICIT','HARM_CATEGORY_DANGEROUS_CONTENT'];
+      const wire=contents.map(m=>({role:m.role,text:m.parts.map(p=>p.text||'').join(''),imageCount:m.parts.filter(p=>p.inlineData).length}));
+      const inspected=startInspection(c.model,system,wire,opt?.sx||opt?.private,diagnostic);
       r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(c.model)}:generateContent?key=${encodeURIComponent(c.apiKey)}`,{
         method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,generationConfig:{temperature:1},safetySettings:cats.map(x=>({category:x,threshold:'BLOCK_NONE'}))})});
@@ -206,6 +239,8 @@ async function callAI(system,msgs,opt){
       return t;
     }else{
       const messages=[{role:'system',content:system},...list.map(m=>({role:m.role==='model'?'assistant':'user',content:(m.text||'')+(m.images?.length?'\n[发了照片]':'')}))];
+      const wire=messages.slice(1).map(m=>({role:m.role,text:m.content}));
+      const inspected=startInspection(c.model,system,wire,opt?.sx||opt?.private,diagnostic);
       r=await fetch(String(c.baseUrl||'').replace(/\/+$/,'')+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+c.apiKey},body:JSON.stringify({model:c.model,messages,temperature:1})});
       j=await r.json();inspected(j.usageMetadata||j.usage);
       if(!r.ok)throw new Error(j.error?.message||('请求失败 '+r.status));
@@ -219,13 +254,17 @@ async function callAI(system,msgs,opt){
 const sxAI=(system,msgs)=>callAI(system,typeof msgs==='string'?[{role:'user',text:msgs}]:msgs,{sx:true});
 function personaText(context={scene:"other"}){
   const reviewed=DATA.identities?.some(v=>v.active);
-  let s=reviewed?'【原有人格、关系与虚拟世界资料】其中的生活设定用于角色叙事；以用户启用的 Identity 描述现实身份。\n'+S.persona:S.persona;
-  for(const f of HOOKS.persona){try{const x=f(context);if(x)s+='\n\n'+x}catch(e){}}
+  let s='【身份与能力】现实身份为 AI。以下原始档案中的生活背景用于角色叙事；能力与权限以本次提供的工具为准。';
+  if(reviewed)s+='用户启用的自我描述补充身份与关系设定。';
+  s+='\n【原有人格、关系与虚拟世界资料】\n'+S.persona;
+  context.sources?.push({source:'settings.persona',end:s.length});
+  for(const f of HOOKS.persona){try{const x=f(context);if(x){s+='\n\n'+x;context.sources?.push({source:promptModules.get(f)||'persona hook',end:s.length})}}catch(e){}}
   return s}
 function chatSystem(context){
   let s=personaText(context)+'\n\n'+nowLine();
   if(S.split)s+='\n【格式】像用手机发消息一样，一次可以发几条，每条单独一行。';
-  for(const f of HOOKS.context){try{const x=f();if(x)s+='\n'+x}catch(e){}}
+  context?.sources?.push({source:'app.js · 时间与消息格式',end:s.length});
+  for(const f of HOOKS.context){try{const x=f();if(x){s+='\n'+x;context?.sources?.push({source:promptModules.get(f)||'context hook',end:s.length})}}catch(e){}}
   return s}
 function sceneSystem(scene,scope='other'){return personaText({scene:scope})+'\n\n'+nowLine()+'\n【场景】'+scene}
 /* 秘密里的场景：会加上秘密设定 */
@@ -385,7 +424,11 @@ function backupPlan(d){
     if(!(Object.hasOwn(d,k)||Object.hasOwn(extra,k)))continue;
     const v=Object.hasOwn(d,k)?d[k]:extra[k];
     requireValue(Array.isArray(v)||(k==='anniv'&&v===null),k);
-    if(k==='chat')requireValue(v.every(m=>object(m)&&['user','model'].includes(m.role)&&Number.isFinite(m.t)),k);
+    if(k==='chat'){
+      const tracked=new Set();
+      requireValue(v.every(m=>object(m)&&['user','model'].includes(m.role)&&Number.isFinite(m.t)
+        &&(!m.batchTracked||(typeof m.batchId==='string'&&m.batchId&&!tracked.has(m.batchId)&&tracked.add(m.batchId)))),k);
+    }
     if(k==='identities'){
       const ids=new Set();
       requireValue(v.every(x=>object(x)&&typeof x.id==='string'&&!ids.has(x.id)&&ids.add(x.id)
@@ -400,7 +443,8 @@ function backupPlan(d){
   for(const key of ['memProgress','recapProgress']){
     if(!entries.has(key)){entries.set(key,[]);continue}
     const cursor=entries.get(key);
-    requireValue(cursor.length<=1&&cursor.every(c=>object(c)&&Number.isFinite(c.t)&&Array.isArray(c.ids)&&c.ids.every(id=>typeof id==='string')),key);
+    requireValue(cursor.length<=1&&cursor.every(c=>object(c)&&Number.isFinite(c.t)&&Array.isArray(c.ids)&&c.ids.every(id=>typeof id==='string')
+      &&(c.processedIds===undefined||Array.isArray(c.processedIds)&&c.processedIds.every(id=>typeof id==='string'))),key);
   }
   for(const [id,src] of Object.entries(d.images)){
     requireValue(/^img:[a-z0-9]+$/.test(id)&&media(src),'媒体');
@@ -533,6 +577,7 @@ async function boot(){
     S=Object.assign({},DEFAULT,await DB.get('settings')||{});
     for(const k of Object.keys(DATA)){const v=await DB.get(k);if(v!=null)DATA[k]=v}
     for(const k of Object.keys(DATA))if(k!=='anniv'&&!Array.isArray(DATA[k]))DATA[k]=[];
+    DATA.chat.forEach(row=>knownChatRows.add(row));
     AV=Object.assign({him:'',me:''},await DB.get('avatars')||{});
     applyBg(await DB.get('bg'));
     initSwatches();applyLook();bindSettings();initFold();renderHome();renderAvatars();

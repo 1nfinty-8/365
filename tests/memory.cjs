@@ -12,6 +12,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  });
  await page.goto('http://127.0.0.1:4173');await page.waitForFunction(()=>typeof S!=='undefined'&&S.model==='synthetic'&&DATA.chat.length);
  await page.waitForTimeout(350);
+ assert.equal(await page.evaluate(()=>new Set(Array.from({length:10000},newBatchId)).size),10000);
 
  await page.evaluate(async()=>{const timestamp=Date.now()+100000;DATA.chat=Array.from({length:45},(_,i)=>({role:'user',text:'合成读书'+i,t:timestamp}));await saveData('chat');});
  const run=async()=>{await page.evaluate(()=>{document.querySelector('#mmSum').click();document.querySelector('#sheet [data-a="0"]').click()});await page.waitForTimeout(350)};
@@ -34,6 +35,20 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.deepEqual(await page.evaluate(async()=>[(await DB.get('memProgress'))[0].ids.length,(await DB.get('mcand'))[0].id]),[45,'concurrent']);
  await page.evaluate(()=>DB.set('mcand',[]));await run();
  assert.deepEqual(await page.evaluate(()=>[DATA.memory.length,DATA.mcand[0].text,DATA.memProgress[0].ids.length]),[1,'合成样例：不再喜欢读书',1]);
+ await page.evaluate(async()=>{
+   const old=DATA.chat[0].t-50000;
+   DATA.chat.push({role:'user',text:'迟到的合成消息',t:old});await saveData('chat');
+ });
+ const late=await page.evaluate(()=>pendingBatch('memProgress',S.memUpTo,m=>!!m.text).map(m=>m.text));
+ assert.deepEqual(late,['迟到的合成消息']);await run();await run();
+ assert.equal(await page.evaluate(()=>pendingBatch('memProgress',S.memUpTo,m=>!!m.text).length),0);
+ const accept=()=>page.evaluate(()=>document.querySelector('[data-mca="ok"]').click());
+ const id=await page.evaluate(async()=>{const id=DATA.mcand[0].id;await DB.set('memory',[{id:'other-tab'}]);return id});
+ await accept();await page.waitForTimeout(120);
+ assert.deepEqual(await page.evaluate(async()=>[DATA.mcand.length,(await DB.get('memory'))[0].id]),[1,'other-tab']);
+ await page.evaluate(()=>saveData('memory'));await accept();
+ await page.waitForFunction(()=>!DATA.mcand.length);
+ assert.equal(await page.evaluate(async id=>(await DB.get('memory')).filter(m=>m.id===id).length,id),1);
  const check=await page.evaluate(async()=>{
  let m={id:'example',text:'合成读书',layer:'short',exp:Date.now()+999999,hits:2,scopes:['chat'],on:true,unresolved:true};
  DATA.memory.push(m);const hits=[];chatSystem({scene:'chat',hits});const before=m.hits;

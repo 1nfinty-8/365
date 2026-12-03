@@ -6,6 +6,7 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict'),pat
   await page.route('http://127.0.0.1:4173/**',r=>r.fulfill({path:path.join(__dirname,'../.preview',new URL(r.request().url()).pathname.replace(/^\/$/,'/index.html'))}));
   await page.goto('http://127.0.0.1:4173/?labPage=him');
   await page.waitForFunction(()=>document.documentElement.dataset.previewReady==='true');
+  assert(await page.evaluate(()=>personaText().includes('现实身份为 AI')&&personaText().includes(S.persona)));
   const card=page.locator('#himGrid > button').first();
   assert.equal(await card.getAttribute('data-go'),'identity');
   assert.equal(await card.locator('.hm-pl').innerText(),'天蝎座 · ENTJ · 11月12日');
@@ -21,6 +22,11 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict'),pat
   await page.locator('#page-hprof [aria-label=返回]').click();
   await menu('编辑与生成');
   await page.click('#identityGenerate');await page.waitForFunction(()=>document.querySelector('#identityText').value.length>0);
+  await page.evaluate(()=>{window.normalFetch=window.fetch;window.fetch=async()=>new Response('{}',{status:503})});
+  const previous=await page.inputValue('#identityText');await page.click('#identityGenerate');
+  await page.waitForFunction(()=>!document.querySelector('#identityGenerate').disabled);
+  assert.equal(await page.inputValue('#identityText'),previous);
+  await page.evaluate(()=>window.fetch=window.normalFetch);
   await page.fill('#identityText','合成第一人称介绍');await page.click('#identitySave');
   await page.waitForFunction(()=>DATA.identities.length===1);assert(!await page.evaluate(()=>chatSystem().includes('合成第一人称介绍')));
   await menu('版本对照与恢复');
@@ -39,6 +45,21 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict'),pat
     return [fixed,smart,full,blocked,normal.context.includedMessages,normal.system,inspectLatest];
   });
   assert.deepEqual(results,[4,5,8,true,8,'[已隐藏]',null]);
+  const sources=await page.evaluate(async()=>{
+    S.contextMode='fixed';const context={scene:'chat',sources:[],hits:[]};
+    const system=chatSystem(context);await contextReply(system,contextRows(),context);
+    return inspectLatest.context.sources.map(x=>x.source);
+  });
+  assert(sources.includes('settings.persona'));assert(sources.includes('profile.js'));
+  const budget=await page.evaluate(async()=>{
+    S.contextMode='smart';S.contextLimits={[contextModelKey()]:1400};
+    const rows=[{role:'user',t:1,text:'a'.repeat(500)},{role:'model',t:2,text:'中段'},{role:'user',t:3,text:'最新'}];
+    await contextReply('测试',rows);
+    const {context,messages,usage}=inspectLatest;
+    let blocked=false;try{await contextReply('超'.repeat(500),rows)}catch{blocked=true}
+    return [context.budgetOmitted,context.omittedTimeRange,messages.at(-1).text,usage,blocked];
+  });
+  assert.deepEqual(budget,[1,[1,1],'最新',null,true]);
   console.log('Identity draft, version activation/deactivation, context selection, capacity guard, request redaction and Secret exclusion passed');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

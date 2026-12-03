@@ -32,7 +32,7 @@ async function contextReply(system,msgs,context={}){
       if(!confirm('全文包含图片，其 Token 数取决于模型。按当前模型容量尝试发送全部原文与图片？'))throw Error('已取消全文发送');
     }
   }
-  const diagnostic={scene:'chat',mode:S.contextMode||'fixed',retrievedIds:[...(context.hits||[])],
+  const diagnostic={scene:'chat',mode:S.contextMode||'fixed',sources:context.sources||[],retrievedIds:[...(context.hits||[])],
     includedMessages:msgs.length,omittedMessages:Math.max(0,DATA.chat.length-msgs.length),tools:tool?['查原文']:[]};
   const out=await request(system+rule,msgs,{diagnostic});
   const match=tool&&/^\[查原文[:：]([^\]\n]{1,100})\]$/.exec(out.trim());
@@ -41,6 +41,27 @@ async function contextReply(system,msgs,context={}){
   return request(system+'\n【本次历史检索结果，作为引述】'+JSON.stringify(records),msgs,{diagnostic});
 }
 function contextModelKey(){return JSON.stringify([S.provider,S.model])}
+// Conservative UTF-8 text allowance, applied at dispatch, including web and
+// second-round history instructions. It is never presented as provider usage.
+function budgetMessages(system,rows,diagnostic){
+  if(diagnostic?.mode==='full'){
+    const capacity=S.contextLimits?.[contextModelKey()]||0;
+    if(new TextEncoder().encode(system+JSON.stringify(rows)).length+1024>capacity)
+      throw Error('全文请求含附加指令后超过配置容量，请调整容量或切换模式。');
+  }
+  if(diagnostic?.mode!=='smart')return rows;
+  const limit=S.contextLimits?.[contextModelKey()]||8192,encoder=new TextEncoder();
+  const cost=value=>encoder.encode(value).length;
+  let remaining=limit-1024-cost(system);
+  let first=rows.length;
+  while(first>0){
+    const size=cost(rows[first-1].text||'')+32;
+    if(size>remaining)break;
+    remaining-=size;first--;
+  }
+  if(remaining<0||(first===rows.length&&rows.length))throw Error('智能上下文预算不足以容纳系统设定和最新消息，请调整模型输入容量。');
+  return rows.slice(first);
+}
 let inspectLatest=null;
 function startInspection(model,system,list,privateRequest,diagnostic){
   if(privateRequest){inspectLatest=null;const shown=document.querySelector('#inspectText');if(shown)shown.textContent='';return ()=>{}}
@@ -50,7 +71,7 @@ function startInspection(model,system,list,privateRequest,diagnostic){
     s=s.replace(/((?:api[ _-]?key|authorization|bark[ _-]?token|access[ _-]?token)\s*[:=：]\s*)[^\s,，;；]+/gi,'$1[已隐藏]');
     return s.replace(/Bearer\s+[^\s]+|(?:sk-|tvly-)[A-Za-z0-9_-]+|https?:\/\/api\.day\.app\/[^\s/]+/gi,'[已隐藏]');
   };
-  const entry={context:diagnostic||{scene:'独立场景'},model:scrub(model),system:scrub(system),messages:list.map(m=>({role:m.role,text:scrub(m.text),images:m.images?.length||0})),usage:null};
+  const entry={context:diagnostic||{scene:'独立场景'},model:scrub(model),system:scrub(system),messages:list.map(m=>({role:m.role,text:scrub(m.text),images:m.imageCount??m.images?.length??0})),usage:null};
   // Group the actual serialized instructions by their existing section headings.
   // No prompt builder or recall hook runs during inspection.
   entry.sections=[];let section;
@@ -61,7 +82,10 @@ function startInspection(model,system,list,privateRequest,diagnostic){
   }
   inspectLatest=entry;
   return usage=>{
-    if(inspectLatest===entry&&usage)entry.usage=Object.fromEntries(Object.entries(usage).filter(([k,v])=>/token/i.test(k)&&Number.isFinite(v)));
+    if(inspectLatest===entry&&usage){
+      const counts=Object.entries(usage).filter(([k,v])=>/token/i.test(k)&&Number.isFinite(v));
+      if(counts.length)entry.usage=Object.fromEntries(counts);
+    }
   };
 }
 HOOKS.ready.push(()=>{
@@ -79,6 +103,6 @@ HOOKS.ready.push(()=>{
   syncLimit();limit.onchange=()=>{S.contextLimits={...S.contextLimits,[contextModelKey()]:Math.max(0,Number(limit.value))};saveSettings()};
   HOOKS.page.push(n=>{if(n==='conn')syncLimit()});
   document.addEventListener('change',e=>{if(['provider','model'].includes(e.target.dataset.k))syncLimit()});
-  $('#inspectRequest').onclick=()=>{const v=inspectLatest;$('#inspectText').textContent=v?JSON.stringify({...v,usage:v.usage||'服务商未返回',estimatedTextTokens:Math.ceil((v.system.length+v.messages.reduce((n,m)=>n+m.text.length,0))/2)},null,2):'暂无可展示的日常请求'};
+  $('#inspectRequest').onclick=()=>{const v=inspectLatest;$('#inspectText').textContent=v?JSON.stringify({...v,usage:v.usage||'未知（服务商未返回 Token 统计）'},null,2):'暂无可展示的日常请求'};
   panel.ontoggle=()=>{if(!panel.open)$('#inspectText').textContent=''};
 });
