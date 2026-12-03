@@ -14,14 +14,17 @@ const roots=process.env.BASELINE_PREVIEW?
    const errors=[];p.on('pageerror',error=>errors.push(error.message));
    await p.addInitScript(()=>{
     const gl=WebGLRenderingContext.prototype,draw=gl.drawArrays,clear=gl.clear,upload=gl.texImage2D;
-    window.sample={draws:0,clears:0,uploads:0,contexts:new Set(),frames:[],long:[],snapshots:0};
+    window.sample={draws:0,clears:0,uploads:0,contexts:new Set(),frames:[],long:[],snapshots:0,copyMs:0,copyPixels:0,drawMs:0,backingPixels:0};
     new PerformanceObserver(list=>sample.long.push(...list.getEntries().map(e=>e.duration))).observe({type:'longtask'});
     const drawImage=CanvasRenderingContext2D.prototype.drawImage;
     CanvasRenderingContext2D.prototype.drawImage=function(source,...args){
-      if(source?.id==='surfaceCanvas')sample.snapshots++;
-      return drawImage.call(this,source,...args);
+      if(source?.id!=='surfaceCanvas')return drawImage.call(this,source,...args);
+      const start=performance.now();
+      const result=drawImage.call(this,source,...args);
+      sample.snapshots++;sample.copyMs+=performance.now()-start;sample.copyPixels+=args[2]*args[3];sample.backingPixels=Math.max(sample.backingPixels,this.canvas.width*this.canvas.height);
+      return result;
     };
-    gl.drawArrays=function(...args){sample.contexts.add(this);sample.draws++;return draw.apply(this,args)};
+    gl.drawArrays=function(...args){sample.contexts.add(this);sample.draws++;const start=performance.now();try{return draw.apply(this,args)}finally{sample.drawMs+=performance.now()-start}};
     gl.clear=function(...args){sample.clears++;return clear.apply(this,args)};
     gl.texImage2D=function(...args){sample.uploads++;return upload.apply(this,args)};
    });
@@ -37,7 +40,7 @@ const roots=process.env.BASELINE_PREVIEW?
    const metrics=async()=>Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(m=>[m.name,m.value]));
    const resources=async()=>{await cdp.send('HeapProfiler.collectGarbage');return cdp.send('Memory.getDOMCounters')};
    const sheet=p.locator('#sheet');
-   const scroller=()=>sheet.locator(after?'.managed-scroll':'.sh-group:not(.sh-cancel)');
+   const scroller=()=>sheet.locator('.managed-scroll, :scope > .sh-group:not(.sh-cancel)');
    const open=n=>p.evaluate(n=>sheet(Array.from({length:n},(_,i)=>['合成选项 '+(i+1),()=>{window.chosen=i}])),n);
    const close=()=>p.keyboard.press('Escape');
    const idle=()=>p.evaluate(()=>[sample.draws,sample.clears,sample.uploads]);
@@ -45,7 +48,7 @@ const roots=process.env.BASELINE_PREVIEW?
    await p.waitForTimeout(450);
    const initial=await resources(),start=await metrics();
    await p.evaluate(()=>{
-    sample.frames=[];sample.long=[];sample.draws=sample.uploads=sample.clears=sample.snapshots=0;sample.running=true;
+    sample.frames=[];sample.long=[];sample.draws=sample.uploads=sample.clears=sample.snapshots=0;sample.copyMs=sample.copyPixels=sample.drawMs=sample.backingPixels=0;sample.running=true;
     function frame(t){if(sample.running){sample.frames.push(t);requestAnimationFrame(frame)}}
     requestAnimationFrame(frame);
    });
@@ -60,12 +63,13 @@ const roots=process.env.BASELINE_PREVIEW?
     sample.running=false;
     const frames=sample.frames.slice(1).map((time,i)=>time-sample.frames[i]).sort((a,b)=>a-b);
     return {samples:frames.length,p50:frames[Math.floor(frames.length*.5)],p95:frames[Math.floor(frames.length*.95)],p99:frames[Math.floor(frames.length*.99)],
-      longTasks:sample.long.length,longestLongTask:Math.max(0,...sample.long),draws:sample.draws,clears:sample.clears,uploads:sample.uploads,snapshots:sample.snapshots,contexts:sample.contexts.size};
+      longTasks:sample.long.length,longTaskMs:sample.long.reduce((sum,ms)=>sum+ms,0),longestLongTask:Math.max(0,...sample.long),draws:sample.draws,clears:sample.clears,uploads:sample.uploads,snapshots:sample.snapshots,contexts:sample.contexts.size,copyMs:sample.copyMs,copyPixels:sample.copyPixels,drawMs:sample.drawMs,backingPixels:sample.backingPixels};
    });
    await p.waitForTimeout(450);const final=await resources(),stopped=await idle();
    await p.waitForTimeout(350);assert.deepEqual(await idle(),stopped);
    report.data[version]={...work,layouts:end.LayoutCount-start.LayoutCount,layoutMs:(end.LayoutDuration-start.LayoutDuration)*1000,
-     taskMs:(end.TaskDuration-start.TaskDuration)*1000,initial,final,idle:[0,0,0]};
+     taskMs:(end.TaskDuration-start.TaskDuration)*1000,initial,final,idle:[0,0,0],
+     heapBytes:{start:start.JSHeapUsedSize,end:(await metrics()).JSHeapUsedSize}};
    if(after){
     assert.equal(await sheet.locator(':scope > *').count(),0);
     assert.equal(final.jsEventListeners,initial.jsEventListeners);

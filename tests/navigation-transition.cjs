@@ -63,7 +63,7 @@ if(process.env.REFERENCE_PREVIEW)roots.unshift(['reference',process.env.REFERENC
     sample.running=false;
     const frames=sample.frames.slice(1).map((time,i)=>time-sample.frames[i]).sort((a,b)=>a-b);
     return {samples:frames.length,p50:frames[Math.floor(frames.length*.5)],p95:frames[Math.floor(frames.length*.95)],p99:frames[Math.floor(frames.length*.99)],
-      max:frames.at(-1),longTasks:sample.long.length,longestLongTask:Math.max(0,...sample.long),
+      max:frames.at(-1),longTasks:sample.long.length,longTaskMs:sample.long.reduce((sum,ms)=>sum+ms,0),longestLongTask:Math.max(0,...sample.long),
       draws:sample.draws,uploads:sample.uploads,contexts:sample.contexts.size,clears:sample.clears,batches:sample.batches,submitMs:sample.submitMs};
    });
    const final=await resources();

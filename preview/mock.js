@@ -51,9 +51,11 @@
     });
     if(new URLSearchParams(location.search).get('overlayDemo')==='1')HOOKS.ready.push(()=>{
       const controls=document.createElement('div');controls.className='sec glass';
-      controls.innerHTML='<div class="btns"><button type="button" class="pill ghost" data-press-plain><span class="press-content">长列表抽屉</span></button><button type="button" class="pill ghost" data-press-plain><span class="press-content">确认弹窗</span></button></div>';
-      const [drawer,confirmation]=controls.querySelectorAll('button');
-      drawer.onclick=()=>sheet(Array.from({length:32},(_,i)=>['合成选项 '+(i+1),()=>toast('已选择 '+(i+1))]));
+      controls.innerHTML='<div class="btns"><button type="button" class="pill ghost" data-press-plain><span class="press-content">短抽屉</span></button><button type="button" class="pill ghost" data-press-plain><span class="press-content">长列表抽屉</span></button><button type="button" class="pill ghost" data-press-plain><span class="press-content">确认弹窗</span></button></div>';
+      const [shortDrawer,longDrawer,confirmation]=controls.querySelectorAll('button');
+      const openDrawer=count=>sheet(Array.from({length:count},(_,i)=>['合成选项 '+(i+1),()=>toast('已选择 '+(i+1))]));
+      shortDrawer.onclick=()=>openDrawer(4);
+      longDrawer.onclick=()=>openDrawer(48);
       confirmation.onclick=async()=>{
         if(await OverlayUI.confirm({title:'删除合成样例？',message:'此操作仅用于确认交互演示。',action:'删除样例'}))toast('已确认');
       };

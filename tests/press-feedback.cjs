@@ -65,7 +65,7 @@ const roots=process.env.BASELINE_PREVIEW?
     sample.running=false;
     const frames=sample.frames.slice(1).map((time,i)=>time-sample.frames[i]).sort((a,b)=>a-b);
     return {samples:frames.length,p50:frames[Math.floor(frames.length*.5)],p95:frames[Math.floor(frames.length*.95)],
-     p99:frames[Math.floor(frames.length*.99)],longTasks:sample.long.length,longestLongTask:Math.max(0,...sample.long),
+     p99:frames[Math.floor(frames.length*.99)],longTasks:sample.long.length,longTaskMs:sample.long.reduce((sum,ms)=>sum+ms,0),longestLongTask:Math.max(0,...sample.long),
      draws:sample.draws,clears:sample.clears,uploads:sample.uploads,contexts:sample.contexts.size};
    });
    await p.waitForTimeout(350);
