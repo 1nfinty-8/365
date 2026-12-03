@@ -1,6 +1,6 @@
-const RELEASE="static-b4b2ba21049ba637eda46173c878519c64eb56c01631db9a7bcebfc6df0e22e7", FILES={
+const RELEASE="static-ffc08abe6c6b22a39cc39947b6d971e9e7b643fb71f188b22c552c80f0b5f00f", FILES={
   "anniv.js": "41ef869136bb08b3d14365d6cf9c4e8e85431848b506a19b0e895af16fcd46e7",
-  "apis.js": "490c49e415afb8b763ae53d3b2b126379d94b2b8dcad7aa72d3fd7d3f6f2d780",
+  "apis.js": "bdf9c738a7914b1cab0784c1ab7d75023a3dbb0ebc83f3e7da5b30ca5311f999",
   "app.js": "8dfd4955723854d5ba47f3c67891dfeba5f0bda8759eaea8fa5dc3802fced93a",
   "apple-touch-icon.png": "b8f7c33bb45ec06e53c1476a6807796062b4ff46bcf902cf1b73b898f5ff1ca3",
   "calendar.js": "b5147f6b348b365fa58bb3a09ecee9a22c8985ddcc0ae78bb463e3f98b6dc1d3",

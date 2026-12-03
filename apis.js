@@ -154,5 +154,5 @@ function mount(){mountSel();if($('#apSet'))return;
 
 mount();
 HOOKS.ready.push(mount);
-HOOKS.page.push(()=>{setTimeout(()=>{mount();render()},0)});
+HOOKS.page.push(name=>{if(name==='conn'){mount();render()}});
 })();
