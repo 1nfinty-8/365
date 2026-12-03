@@ -3,6 +3,7 @@ import shutil
 import json
 import os
 import re
+import runpy
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,6 +56,7 @@ for name in files:
 (OUT / "viewport-audit.js").write_bytes((ROOT / "preview/viewport-audit.js").read_bytes())
 (OUT / "mock.js").write_bytes((ROOT / "preview/mock.js").read_bytes())
 (OUT / "sw.js").write_text("// Preview worker has no fetch or push handlers.\n")
+runpy.run_path(str(ROOT / "preview/home-compare-build.py"))
 
 # The laboratory is a separate static document with the same deployment origin guard.
 shutil.copytree(ROOT / "lab", OUT / "lab", dirs_exist_ok=True)
@@ -92,7 +94,7 @@ page.write_text(page.read_text().replace('<head>', f'<head><meta http-equiv="Con
 # A branch alias may hand off to the immutable deployment. No application or storage runs here.
 if host:
     from html import escape
-    links = {'b3': 'b3/', 'b2': 'b2/', 'b1': 'b1/', 'stage-a': 'stage-a/', 'home': '', 'chat': '?labPage=chat', 'chat-perf': '?labPage=chat&chatPerf=10000&wall=stripes', 'navigation': '', 'press': '', 'overlays': '?labPage=me&overlayDemo=1', 'image': '?labPage=chat&imageViewer=1', 'viewport': '?labPage=chat&viewportAudit=1', 'secret': '?labPage=secret', 'him': '?labPage=him', 'version': '?labPage=me', 'light': '?wall=light', 'dark': '?wall=dark',
+    links = {'b3': 'b3/', 'b2': 'b2/', 'b1': 'b1/', 'stage-a': 'stage-a/', 'home': '', 'chat': '?labPage=chat', 'chat-perf': '?labPage=chat&chatPerf=10000&wall=stripes', 'navigation': '', 'home-compare': 'home-compare.html', 'press': '', 'overlays': '?labPage=me&overlayDemo=1', 'image': '?labPage=chat&imageViewer=1', 'viewport': '?labPage=chat&viewportAudit=1', 'secret': '?labPage=secret', 'him': '?labPage=him', 'version': '?labPage=me', 'light': '?wall=light', 'dark': '?wall=dark',
              'wallpaper': '?wall=sample', 'stripes-gl': '?wall=stripes&renderer=gl',
              'stripes-css': '?wall=stripes&renderer=css', 'settings': '?typeLab=1', 'more': '?labPage=more', 'type': '?lettering=1', 'days': '?labPage=days', 'solid': '?wall=solid'}
     (OUT / 'open').mkdir(exist_ok=True)

@@ -64,6 +64,9 @@
       Object.assign(S, {provider:'compatible', model:'synthetic', apiKey:'fixture',
         baseUrl:'https://preview.invalid', pushUrl:'https://preview.invalid',
         pushToken:'fixture', pushOn:true, wxMode:'manual'});
+      if(new URLSearchParams(location.search).get('homeCompare')==='1'){
+        Object.assign(S,{greet:false,awayHours:0,idleMin:0,pushOn:false});
+      }
       if (!(await DB.get('preview-seeded'))) {
         DATA.chat.push({role:'user',text:'合成样例：今天读一本书。',t:Date.now(),status:'read'});
         await saveData('chat');
