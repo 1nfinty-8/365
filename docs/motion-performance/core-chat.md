@@ -162,3 +162,16 @@ Vercel 的 `open/navigation.html` 进入正式首页，可从首页进入 Our Da
 组件使用同一场景时钟写入变换和遮罩，然后进行光学采样。投影几何在打开、可视区变化或弹窗实际滚动时更新，抽屉内列表单独滚动无需重采样。共享玻璃参数及 shader 沿用正式配置。互不重叠的投影区域共用一份画布快照，重叠时按原有层级逐项采样。共享快照在退出后释放。主屏幕 PWA 的手势接力、键盘、安全区及真实 GPU 呈现仍需真机验证。
 
 隔离对照运行 `BASELINE_PREVIEW=... PERF_OUTPUT=... node tests/overlays.cjs`。每轮包含 8 次打开同一 48 项长抽屉、滚动至底、关闭。报告 rAF 帧间隔、主线程任务、CPU 布局、WebGL 提交、光学快照及清理后的资源。SwiftShader 的调度与光学快照成本不代表 iPhone 屏幕或 GPU 表现。Vercel 的 `open/overlays.html` 打开设置内的合成演示。
+
+## 按压与弹性反馈
+
+用户阶段性验收通过 `8875f49`。抽屉、转场和真实 SW 更新回归通过后，`dev/2.0` 快进到该提交。抽屉专项的 P50 116.6 ms、P99 200.1 ms、布局开销和长任务留到综合性能阶段处理。设备上的操作体验通过，性能仍需进一步验证。
+
+首页胶囊、玻璃卡片、页面图标按钮、设置普通按钮及通用抽屉与确认操作使用委托指针事件。采样几何与内容形变同帧更新，按钮外框继续承担点击命中。接触结束、滚动、移出、页面离开及中断都会释放状态。减少动态时只给轻微内容透明度反馈。支持原生桥的设备从有效触摸释放调用 `Motion.haptic('light')`。静止或持续按住时不维持逐帧绘制。
+
+```sh
+python3 preview/build.py
+BASELINE_PREVIEW=/path/to/baseline/.preview PERF_OUTPUT=/tmp/press.json node tests/press-feedback.cjs
+```
+
+测试使用 Chromium、SwiftShader、402 × 874、DPR 2 和 12 次相同首页胶囊按压，测量 rAF 间隔、布局、长任务和绘制提交。Vercel 的 `open/press.html` 打开首页。`open/overlays.html` 提供使用合成数据的普通按钮、抽屉和确认弹窗。iPhone 的呈现时序和触摸手感留待真机验收。

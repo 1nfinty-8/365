@@ -637,3 +637,10 @@ body.kb #sheet[data-overlay-motion],body.kb #managedConfirm[data-overlay-motion]
 #managedConfirm .managed-danger{color:color-mix(in srgb,var(--sys-red) 70%,var(--sys-txt))}
 #managedConfirm .mbtns{justify-content:center;flex-wrap:wrap}
 #managedConfirm .mbtns button{min-height:44px}
+
+/* Keep the native button box stable while the label and sampled glass respond. */
+#app :is(#page-home .home-links button,.days-entry,#moreGrid button.card.glass):active{transform:none}
+[data-press-active] > :is(.press-content,svg,span,em):not(.ndot){
+  scale:var(--press-scale,1);opacity:var(--press-opacity,1);
+}
+.press-content{display:inline-block}

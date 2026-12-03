@@ -51,7 +51,7 @@
     });
     if(new URLSearchParams(location.search).get('overlayDemo')==='1')HOOKS.ready.push(()=>{
       const controls=document.createElement('div');controls.className='sec glass';
-      controls.innerHTML='<div class="btns"><button type="button" class="pill ghost">长列表抽屉</button><button type="button" class="pill ghost">确认弹窗</button></div>';
+      controls.innerHTML='<div class="btns"><button type="button" class="pill ghost" data-press-plain><span class="press-content">长列表抽屉</span></button><button type="button" class="pill ghost" data-press-plain><span class="press-content">确认弹窗</span></button></div>';
       const [drawer,confirmation]=controls.querySelectorAll('button');
       drawer.onclick=()=>sheet(Array.from({length:32},(_,i)=>['合成选项 '+(i+1),()=>toast('已选择 '+(i+1))]));
       confirmation.onclick=async()=>{

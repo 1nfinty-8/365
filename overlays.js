@@ -14,6 +14,7 @@ const OverlayUI=(()=>{
   }
   function finish(s,restore=true){
     if(running.get(s.root)!==s)return;
+    PressFeedback.cancelWithin(s.root);
     running.delete(s.root);s.events.abort();s.settle?.(false);
     s.root.classList.remove('show');
     s.root.removeAttribute('data-overlay-motion');
@@ -52,6 +53,7 @@ const OverlayUI=(()=>{
   }
   function close(s,accepted=false){
     if(!s||s.closing)return;
+    PressFeedback.cancelWithin(s.root);
     s.closing=true;s.touch=null;s.panel.inert=true;
     s.root.classList.remove('show');
     s.settle?.(accepted);s.settle=null;
@@ -121,8 +123,8 @@ const OverlayUI=(()=>{
     if(old)finish(old,false);
     sheetRoot.onclick=null;
     sheetRoot.innerHTML='<div class="managed-sheet"><div class="sh-group managed-actions"><div class="sheet-grip" aria-hidden="true"></div><div class="managed-scroll" tabindex="0">'+
-      actions.map(([label],i)=>'<button type="button" data-a="'+i+'"'+(/删除|清空|撕掉|擦掉/.test(label)?' class="danger"':'')+'>'+esc(label)+'</button>').join('')+
-      '</div></div><div class="sh-group sh-cancel"><button type="button">取消</button></div></div>';
+      actions.map(([label],i)=>'<button type="button" data-a="'+i+'"'+(/删除|清空|撕掉|擦掉/.test(label)?' class="danger"':'')+'><span class="press-content">'+esc(label)+'</span></button>').join('')+
+      '</div></div><div class="sh-group sh-cancel"><button type="button"><span class="press-content">取消</span></button></div></div>';
     sheetRoot.setAttribute('role','dialog');sheetRoot.setAttribute('aria-label','操作菜单');sheetRoot.setAttribute('aria-modal','true');
     const s=mount(sheetRoot,sheetRoot.firstElementChild,'sheet',previous,from);
     installDrag(s,s.panel.querySelector('.managed-scroll'));
@@ -142,10 +144,10 @@ const OverlayUI=(()=>{
     root.id='managedConfirm';root.className='modal';
     root.setAttribute('role','alertdialog');root.setAttribute('aria-modal','true');
     root.setAttribute('aria-labelledby','managedConfirmTitle');root.setAttribute('aria-describedby','managedConfirmMessage');
-    root.innerHTML='<div class="mbox"><h3 id="managedConfirmTitle"></h3><p id="managedConfirmMessage"></p><div class="mbtns"><button type="button" class="pill ghost" data-cancel>取消</button><button type="button" class="pill ghost managed-danger" data-accept></button></div></div>';
+    root.innerHTML='<div class="mbox"><h3 id="managedConfirmTitle"></h3><p id="managedConfirmMessage"></p><div class="mbtns"><button type="button" class="pill ghost" data-cancel><span class="press-content">取消</span></button><button type="button" class="pill ghost managed-danger" data-accept><span class="press-content"></span></button></div></div>';
     root.querySelector('h3').textContent=title;
     root.querySelector('p').textContent=message;
-    root.querySelector('[data-accept]').textContent=action;
+    root.querySelector('[data-accept] .press-content').textContent=action;
     document.body.append(root);
     const s=mount(root,root.firstElementChild,'confirm',previous);
     root.querySelector('[data-cancel]').focus({preventScroll:true});

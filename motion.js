@@ -1,7 +1,7 @@
 // Shared visual policy. Business work never subscribes to this scheduler.
 const Motion=(()=>{
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const timings=Object.freeze({press:180,release:200,page:280,overlay:240,messageSend:160,messageReceive:190,chatMenuIn:150,chatMenuOut:120,swipeReturn:190,imageOpen:240,imageClose:200,imageSettle:205,overlayExit:200});
+  const timings=Object.freeze({press:180,release:200,page:280,overlay:240,messageSend:160,messageReceive:190,chatMenuIn:150,chatMenuOut:120,swipeReturn:190,imageOpen:240,imageClose:200,imageSettle:205,overlayExit:200,feedbackIn:92,feedbackOut:172});
   const overlays=[
     ['#nativeImageViewer',()=>ImageViewer.close()],
     ['#viewer.show',node=>node.click()], ['#sheet.show,#sheet[data-overlay-motion]',node=>{if(!OverlayUI.dismiss(node))node.querySelector('.chat-dismiss,.sh-cancel button')?.click()}],

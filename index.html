@@ -46,9 +46,9 @@ html.dk{--accent:#B4B7BE!important;--acct:#111214!important;--accent-t:#C9CCD2!i
     <div class="since" id="since"></div>
     <div class="quote" id="quote"></div>
     <div class="home-links">
-      <button class="card glass" data-go="him">About him.</button>
-      <button class="card glass" data-go="days">Our Days.</button>
-      <button class="card glass" data-go="more">MORE<i class="ndot"></i></button>
+      <button class="card glass" data-go="him"><span class="press-content">About him.</span></button>
+      <button class="card glass" data-go="days"><span class="press-content">Our Days.</span></button>
+      <button class="card glass" data-go="more"><span class="press-content">MORE</span><i class="ndot"></i></button>
     </div>
     <footer class="brand-note">luv is infinity.</footer>
   </div></section>
@@ -163,7 +163,7 @@ html.dk{--accent:#B4B7BE!important;--acct:#111214!important;--accent-t:#C9CCD2!i
       <div class="f"><span>主题色（按钮、勾选框、导航高亮）</span><div class="sw" data-sw="theme"><input type="color" data-k="theme"></div></div>
       <div class="f"><span>我的气泡（也是发送按钮的颜色）</span><div class="sw" data-sw="myBubble"><input type="color" data-k="myBubble"></div></div>
       <div class="f"><span><span class="hisName">陆择</span>的气泡</span><div class="sw" data-sw="hisBubble"><input type="color" data-k="hisBubble"></div></div>
-      <div class="btns"><button class="pill ghost" id="lookReset">恢复默认外观</button></div>
+      <div class="btns"><button class="pill ghost" id="lookReset" data-press-plain><span class="press-content">恢复默认外观</span></button></div>
       <p class="hint">每排最后的彩色圆圈可以自己选颜色。</p>
       <details id="materialLegacy"><summary>现有玻璃外观与动效</summary>
       <div class="f"><span>玻璃颜色</span><div class="sw" data-sw="glassTint"><input type="color" data-k="glassTint"></div></div>
@@ -273,6 +273,7 @@ html.dk{--accent:#B4B7BE!important;--acct:#111214!important;--accent-t:#C9CCD2!i
 <script src="app.js"></script>
 <script src="navigation.js"></script>
 <script src="overlays.js"></script>
+<script src="press.js"></script>
 <script src="shell.js"></script>
 <script>
 /* ===== 默认外观：从粉色换成白色（色板也换成白、灰、黑） ===== */

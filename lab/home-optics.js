@@ -7,7 +7,7 @@
   bg.parentElement.append(layer);layer.setAttribute('aria-hidden','true');
   const lens=document.createElement('span');lens.id='lensGeometry';lens.setAttribute('aria-hidden','true');bar.prepend(lens);
   const ctx=source.getContext('2d');
-  let image=null,src='',engine=null,alive=true,pressed=null,complexity=0;
+  let image=null,src='',engine=null,alive=true,complexity=0;
   const diagnostics=document.querySelector('meta[name=preview-revision]')&&new URLSearchParams(location.search).has('motionDebug')?Object.create(null):null;
   if(diagnostics)window.opticsWakeCounts=diagnostics;
   function changed(reason,duration=0){
@@ -22,7 +22,9 @@
     const selector='.home-links button,.days-entry,.card.glass,.sec.me-go,.head [aria-label="返回"]';
     function put(node,id,feedback=1,geometry,clipRight){
       if(!node?.isConnected)return;
-      const rect=geometry||OverlayUI.rect(node)||node.getBoundingClientRect();
+      const base=geometry||OverlayUI.rect(node)||
+        (!NavigationTransition.active()&&!OverlayUI.animating()?PressFeedback.fixedRect(node):null)||node.getBoundingClientRect();
+      const rect=PressFeedback.surfaceRect(node,base);
       if(!rect.width||!rect.height||rect.bottom<=0||rect.top>=sceneHeight||
         rect.left>=sceneWidth||rect.left+rect.width<=0||(clipRight!==undefined&&rect.left>=clipRight)||
         (rect.clipBottom!==undefined&&(rect.top>=rect.clipBottom||rect.bottom<=rect.clipTop)))return;
@@ -40,7 +42,7 @@
     const pages=transition?.pages||[document.querySelector('.page.active')];
     for(const page of pages)if(page)(transition?.entries(page,selector)||page.querySelectorAll(selector)).forEach(node=>{
       const id=node.closest('.home-links')?'home':node.matches('.head button')?'tool':'card';
-      put(node,id,node===pressed?1.22:1,transition?.rect(node,page),transition?.clipRight(page));
+      put(node,id,PressFeedback.gain(node),transition?.rect(node,page),transition?.clipRight(page));
     });
     put(bar,'base',1,NavigationTransition.fixedRect(bar));
     put(lens,state==='idle'?'idle':'moving',1,state==='idle'?NavigationTransition.fixedRect(lens):null);
@@ -101,7 +103,7 @@
   const active=()=>true;
   let useGL=new URLSearchParams(location.search).get('renderer')!=='css';
   const app=document.querySelector('#app'),messages=document.querySelector('#msgs');
-  engine=createOptics(output,{wall:{source,home:app,paint},surfaces,active,beforeFrame:now=>{NavigationTransition.advance(now);OverlayUI.advance(now)},batchActive:()=>NavigationTransition.active()||OverlayUI.active(),needsFrame:()=>NavigationTransition.animating()||OverlayUI.animating(),fixedRect:NavigationTransition.fixedRect,shareProjections:()=>document.getElementById('sheet').hasAttribute('data-overlay-motion'),scrollAffectsSurfaces:target=>target!==messages&&!target?.classList?.contains('managed-scroll'),onMode(mode){
+  engine=createOptics(output,{wall:{source,home:app,paint},surfaces,active,beforeFrame:now=>{NavigationTransition.advance(now);OverlayUI.advance(now);PressFeedback.advance(now,true)},batchActive:()=>NavigationTransition.active()||OverlayUI.active()||PressFeedback.optical(),needsFrame:()=>NavigationTransition.animating()||OverlayUI.animating()||PressFeedback.animating(true),fixedRect:node=>NavigationTransition.fixedRect(node)||PressFeedback.fixedRect(node),shareProjections:()=>document.getElementById('sheet').hasAttribute('data-overlay-motion'),scrollAffectsSurfaces:target=>target!==messages&&!target?.classList?.contains('managed-scroll'),onMode(mode){
     GlassMaterial.setMode(mode);document.documentElement.dataset.optics=mode==='WebGL'?'gl':'css';
     const status=document.querySelector('#opticsStatus');if(status)status.textContent='实际渲染 · '+mode;
   }});
@@ -109,8 +111,7 @@
   document.addEventListener('glass-material-change',()=>engine.animate(0));
   document.addEventListener('navigation-optics',()=>engine.animate(0));
   document.addEventListener('overlay-optics',()=>engine.animate(0));
-  document.addEventListener('pointerdown',event=>{pressed=event.target.closest('.days-entry,.home-links button');if(pressed)engine.animate(Motion.timings.press)},true);
-  for(const type of ['pointerup','pointercancel'])document.addEventListener(type,()=>{if(pressed){pressed=null;engine.animate(Motion.timings.release)}},true);
+  document.addEventListener('press-optics',()=>engine.animate(0));
   HOOKS.page.push(()=>{if(!NavigationTransition.active())engine.animate(Motion.timings.page)});engine.setMode(useGL);
   const wallObserver=new MutationObserver(()=>engine.refresh());
   wallObserver.observe(document.documentElement,{attributes:true,attributeFilter:['class','data-wall','data-proof-wall','style']});
@@ -123,13 +124,14 @@
     const page=document.querySelector('.page.active');
     if(page&&records.some(record=>page.contains(record.target)&&!messages.contains(record.target))){
       NavigationTransition.invalidate();
+      PressFeedback.invalidate();
       changed('active-page');
     }
   });
   changes.observe(app,{subtree:true,childList:true,attributes:true,attributeFilter:['class','data-digit-version']});
   const layerChanges=new MutationObserver(records=>{if(records.some(record=>!record.target.dataset.managedOverlay))changed("overlay",Motion.timings.overlay)});
   for(const el of document.querySelectorAll('#sheet,.modal'))layerChanges.observe(el,{attributes:true,attributeFilter:['class','hidden']});
-  const fontDone=()=>engine.refresh();
+  const fontDone=()=>{PressFeedback.invalidate();engine.refresh()};
   document.fonts.addEventListener('loadingdone',fontDone);
   window.addEventListener('pagehide',event=>{
     if(event.persisted)return;
