@@ -1,4 +1,4 @@
-const RELEASE="static-0f0ab9d75518779becdd83fd99698a13bd66262cedd6e9ade10943e2f752e859", FILES={
+const RELEASE="static-b4b2ba21049ba637eda46173c878519c64eb56c01631db9a7bcebfc6df0e22e7", FILES={
   "anniv.js": "41ef869136bb08b3d14365d6cf9c4e8e85431848b506a19b0e895af16fcd46e7",
   "apis.js": "490c49e415afb8b763ae53d3b2b126379d94b2b8dcad7aa72d3fd7d3f6f2d780",
   "app.js": "8dfd4955723854d5ba47f3c67891dfeba5f0bda8759eaea8fa5dc3802fced93a",
@@ -72,7 +72,7 @@ const RELEASE="static-0f0ab9d75518779becdd83fd99698a13bd66262cedd6e9ade10943e2f7
   "navigation.js": "abe3c87ffb1e804dc1d0ad67ed71f138953a0964ee0970aa496d0c85232b9bf9",
   "notes.js": "d4143dcbe0bb1a4c5c422ba7e10f3a3aff0a3866681252419c083e4b6a3dd7c7",
   "overlays.js": "cacdca066cca98ca39dce5373de6fe19e55ce9d8c3e4794a7add5f039c6b2eb7",
-  "press.js": "a52776b35e562bf2e28bbe02772351f13e728244e2e0903929fd69820a8bae84",
+  "press.js": "cb9d9ac8ef6be849f3425c300e1ae38a63d48a36f1f893ee63b0a4c250fc3c3c",
   "profile.js": "1e6e359f838b7ee11bab394bbc4c1edde23358d7c34abb5bfeaf02f2ce947906",
   "push.js": "bc7567f61b86f5542a98335cee035a88988bf4fafebafabbcea63c34814d3b6f",
   "quota.js": "6841373616a216caafa4a7909b915b3b4d436537f6dcd28ae701bc8591642d85",

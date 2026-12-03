@@ -46,7 +46,9 @@ const PressFeedback=(()=>{
     const t=Math.min(1,(now-a.start)/(a.to?Motion.timings.feedbackIn:Motion.timings.feedbackOut));
     if(t===1){
       s.motion=null;
-      if(a.to)paint(s,1);else clear(false);
+      paint(s,a.to);
+      // Keep the measured boxes available until the final optical frame has drawn.
+      if(!a.to)queueMicrotask(()=>{if(current===s&&!s.motion&&!s.held)clear(false)});
       return;
     }
     const remaining=Math.pow(1-t,3);
@@ -65,11 +67,11 @@ const PressFeedback=(()=>{
     if(!current){
       const [,amount,gain]=profile;
       current={node,amount,gain,optical:Boolean(gain&&!Motion.reduced.matches),value:0,cache:new WeakMap()};
-      node.setAttribute('data-press-active','');
     }
     const s=current;
     s.id=e.pointerId;s.x=e.clientX;s.y=e.clientY;s.hit=node.getBoundingClientRect();s.held=true;
     s.cache.set(node,s.hit);
+    node.setAttribute('data-press-active','');
     animate(s,1);
   }
   function inside(s,e){
