@@ -76,7 +76,7 @@ if(process.env.REFERENCE_PREVIEW)roots.unshift(['reference',process.env.REFERENC
     assert(work.batches>0);
     const clear=()=>layers.first().waitFor({state:'detached'});
     const touch=(type,points=[])=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points});
-    const edgeBegin=()=>touch('touchStart',[{x:12,y:400}]);
+    const edgeBegin=(x=26,y=400)=>touch('touchStart',[{x,y}]);
     const edgeMove=(x,y=400)=>touch('touchMove',[{x,y}]);
     const edgeEnd=()=>touch('touchEnd');
     const standalone=value=>p.evaluate(value=>Object.defineProperty(navigator,'standalone',{value,configurable:true}),value);
@@ -88,11 +88,10 @@ if(process.env.REFERENCE_PREVIEW)roots.unshift(['reference',process.env.REFERENC
     });
     assert.deepEqual(push,{layers:2,previousInert:true,startsRight:true});
     await clear();
-    // Browser mode does not claim the left edge.
-    await edgeBegin();await edgeMove(170);await edgeEnd();
+    // The physical edge stays available to the browser. Inset swipes track in normal browser mode.
+    await edgeBegin(8);await edgeMove(170);await edgeEnd();
     assert.equal(await active(),'page-days');assert.equal(await layers.count(),0);
-    await standalone(true);
-    await edgeBegin();await edgeMove(62);
+    await edgeBegin();await edgeMove(76);
     await p.waitForFunction(()=>document.querySelector('#page-days').style.getPropertyValue('--nav-page-x')==='50px');
     assert.equal(await active(),'page-days');
     assert.equal(await layers.count(),2);
@@ -126,10 +125,58 @@ if(process.env.REFERENCE_PREVIEW)roots.unshift(['reference',process.env.REFERENC
     await edgeBegin();await edgeMove(195);await edgeEnd();await clear();
     assert.equal(await active(),'page-home');
 
+    const swipeBack=async(expected,x=26,y=112)=> {
+      await edgeBegin(x,y);await edgeMove(x+150,y);await edgeEnd();await clear();
+      assert.equal(await active(),'page-'+expected);
+    };
+    for(const target of ['him','more']){
+      await go(target);await clear();await swipeBack('home');
+    }
+    await go('me');await go('conn');await clear();await swipeBack('me',26,112);
+    assert.equal(await active(),'page-me');
+    await go('home');await clear();
+    await go('days');await clear();await go('anniv');await clear();
+    await swipeBack('days');await swipeBack('home');
+    await go('days');await clear();
+    // Fast swipe below the standard distance threshold still returns once.
+    await edgeBegin();await edgeMove(96);await edgeEnd();await clear();
+    assert.equal(await active(),'page-home');
+
+    const nativeBack=async expected=>{
+      await p.evaluate(()=>history.back());
+      await p.waitForFunction(expected=>history.state?.['__365BackBridge']==='current'&&document.querySelector('.page.active').id==='page-'+expected,expected);
+      await clear();
+    };
+    const entryUrl=p.url();
+    const historyLength=await p.evaluate(()=>history.length);
+    await go('days');await clear();await go('anniv');await clear();
+    await p.evaluate(()=>sheet([['测试',()=>{}]]));
+    await nativeBack('anniv');
+    await p.locator('#sheet[data-overlay-motion]').waitFor({state:'detached'});
+    await nativeBack('days');await nativeBack('home');await nativeBack('home');
+    assert.equal(p.url(),entryUrl);
+    assert.equal(await p.evaluate(()=>history.length),historyLength);
+    await go('days');await clear();await go('anniv');await clear();
+    await p.evaluate(()=>{
+      const list=HOOKS.page;
+      function simulateLateBrowserBack(name){
+        if(name!=='days')return;
+        list.splice(list.indexOf(simulateLateBrowserBack),1);
+        history.back();
+      }
+      list.push(simulateLateBrowserBack);
+    });
+    await swipeBack('days');
+    await p.waitForFunction(()=>history.state?.['__365BackBridge']==='current');
+    assert.equal(await active(),'page-days');
+    await swipeBack('home');
+
+    await standalone(true);
+    await go('days');await clear();await swipeBack('home',8);
     await go('days');await clear();
     await edgeBegin();await edgeMove(144);await touch('touchCancel');await clear();
     assert.equal(await active(),'page-days');
-    await edgeBegin();await edgeMove(15,500);await edgeEnd();
+    await edgeBegin();await edgeMove(29,500);await edgeEnd();
     assert.equal(await layers.count(),0);assert.equal(await active(),'page-days');
     await p.evaluate(()=>{go('anniv');go('days','back');go('anniv');go('days','back');go('home','back')});
     await clear();assert.equal(await active(),'page-home');

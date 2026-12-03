@@ -64,5 +64,5 @@ const Motion=(()=>{
     document.documentElement.toggleAttribute('data-visual-suspended',document.hidden);
   });
   return {setMode,reduced,timings,dismissOverlay,hasOverlay,visualFrame,visualGroup,haptic,
-    ownsEdge:target=>!target.closest('#tabbar,#page-secret,#g2B,#hnList,#qrH')};
+    ownsEdge:target=>!target.closest('#tabbar,#g2B,#hnList,#qrH')};
 })();
