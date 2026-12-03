@@ -54,15 +54,14 @@ $('#page-chat .inputbar').insertAdjacentHTML('beforebegin','<div id="rqBar"><spa
 
 /* ---------- 回复某一条 ---------- */
 function setQuote(m){quoting={t:m.t,role:m.role,text:qt(m).slice(0,80)};
-  $('#rqT').textContent=`回复 ${m.role==='user'?'我':S.hisName}：${quoting.text}`;$('#rqBar').classList.add('show');$('#chatInput').focus()}
+  $('#rqT').textContent=`回复 ${m.role==='user'?'我':S.hisName}：${quoting.text}`;$('#rqBar').classList.add('show');$('#chatInput').focus({preventScroll:true})}
 function clearQ(){quoting=null;$('#rqBar').classList.remove('show')}
-function takeQ(m){if(quoting){m.reply=quoting;clearQ()}return m}
 $('#rqX').addEventListener('pointerdown',e=>e.preventDefault());
 $('#rqX').onclick=clearQ;
 
 /* ---------- 显示 ---------- */
 const messageList=$('#msgs');
-let followLatest=true,readingAnchor=[];
+let followLatest=true,readingAnchor=[],outgoingToReveal=null;
 const identities=new WeakMap(),arrivals=new WeakSet(),imageAnchors=new WeakMap();
 let sequence=0,visibleMessages=new Map();
 const entrances=Motion.visualGroup();
@@ -81,6 +80,10 @@ function observeTyping(node){
 const chatPage=$('#page-chat');
 const active=()=>chatPage.classList.contains('active')&&!document.hidden;
 const nearLatest=()=>messageList.scrollHeight-messageList.clientHeight-messageList.scrollTop<48;
+function pinLatest(){
+  const bottom=messageList.scrollHeight-messageList.clientHeight;
+  if(bottom-messageList.scrollTop>.5)messageList.scrollTop=bottom;
+}
 function messageKey(message){
   if(!identities.has(message))identities.set(message,'chat-'+(++sequence));
   return identities.get(message);
@@ -190,7 +193,9 @@ function render(firstReply,forceHydration=false){
     if(same)cursor=cursor.nextElementSibling;
     return same;
   })&&!cursor;
-  const follow=visible&&(!unchanged||added.length)?nearLatest():followLatest;
+  const revealSent=visible&&outgoingToReveal&&nextMessages.has(messageKey(outgoingToReveal));
+  if(visible)outgoingToReveal=null;
+  const follow=revealSent||(visible&&(!unchanged||added.length)?nearLatest():followLatest);
   const anchor=visible&&!follow&&!unchanged?captureAnchor():[];
   const firstKey=firstReply&&messageKey(firstReply),firstRow=firstKey&&rows.find(([key])=>key===firstKey);
   const text=firstRow&&handoffTyping(...firstRow);
@@ -205,9 +210,9 @@ function render(firstReply,forceHydration=false){
   visibleMessages=nextMessages;
   entrances.prune();
   pruneSwipe();
-  if(visible&&!unchanged){
+  if(visible&&(!unchanged||revealSent)){
     followLatest=follow;
-    if(follow){box.scrollTop=box.scrollHeight;readingAnchor=[]}
+    if(follow){pinLatest();readingAnchor=[]}
     else {restoreAnchor(anchor);readingAnchor=anchor}
   }
   menuFrame.wake();
@@ -226,7 +231,7 @@ messageList.addEventListener('load',event=>{
   menuFrame.wake();
   const pending=imageAnchors.get(event.target);
   imageAnchors.delete(event.target);
-  if(followLatest)messageList.scrollTop=messageList.scrollHeight;
+  if(followLatest)pinLatest();
   else {
     // A scroll callback can observe the decoded size before the load event.
     if(pending&&Math.abs(pending.top-messageList.scrollTop)<.5)readingAnchor=pending.anchor;
@@ -243,10 +248,25 @@ function schedule(ms=3500){if(busy){again=true;return}clearTimeout(pendT);if(!pe
 function fire(){pendT=null;
   if($('#chatInput').value.trim()&&Date.now()-pendAt<20000){pendT=setTimeout(fire,2500);return}
   pendAt=0;reply()}
+function queueOutgoing(message,afterAppend){
+  const quote=quoting;
+  if(quote)message.reply=quote;
+  try{appendMessage(message)}catch{
+    toast('发送未加入聊天记录，请重试');
+    return;
+  }
+  outgoingToReveal=message;
+  if(quote)clearQ();
+  afterAppend?.();
+  failed=false;
+  schedule();
+  render();
+  save().catch(()=>toast('聊天记录保存失败'));
+}
 function send(){
   const ta=$('#chatInput'),text=ta.value.trim();
   if(!text)return;
-  appendMessage(takeQ({role:'user',text,t:Date.now(),status:'sent'}));ta.value='';autoGrow(ta);failed=false;save();schedule();render();
+  queueOutgoing({role:'user',text,t:Date.now(),status:'sent'},()=>{ta.value='';autoGrow(ta)});
 }
 
 /* 他的一行里有 [回复:…] 就挂上引用 */
@@ -331,8 +351,7 @@ async function finish(){
   const data=await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(blob)});
   const[id]=await IMG.putAll([data]);
   const dur=Math.max(1,Math.round(ms/1000)),t=tx.trim();
-  appendMessage(takeQ({role:'user',text:vlabel(dur,t),voice:{id,dur,tx:t},t:Date.now(),status:'sent'}));
-  failed=false;await save();schedule();render()}
+  queueOutgoing({role:'user',text:vlabel(dur,t),voice:{id,dur,tx:t},t:Date.now(),status:'sent'});}
 
 /* ---------- 播放 ---------- */
 function mark(){$$('#msgs .vbub').forEach(b=>b.classList.toggle('playing',b.dataset.vid===playId))}
@@ -388,7 +407,7 @@ $('#vrOk').onclick=()=>stopRec(false);
 $('#plusBtn').onclick=async()=>{
   const imgs=await pickPhotos(4,1024,.8);if(!imgs.length)return;
   const ids=await IMG.putAll(imgs);
-  appendMessage(takeQ({role:'user',text:'',images:ids,t:Date.now(),status:'sent'}));failed=false;await save();schedule();render()};
+  queueOutgoing({role:'user',text:'',images:ids,t:Date.now(),status:'sent'});};
 
 /* ---------- 消息快捷操作 ---------- */
 const actionIcons={
