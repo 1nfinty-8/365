@@ -29,3 +29,20 @@ node tests/browser-swipe-back.cjs
 Chromium 覆盖普通浏览器触摸、模拟主屏幕模式、About him、Our Days、MORE、Setting 子页、多级返回、浮层、单次历史提交与首页。Playwright WebKit 用例覆盖普通浏览器的可取消触摸事件分派和真实同文档历史。WebKit 夹具中的触摸事件由脚本派发，设备宿主手势仍需真机验证。万条历史用例覆盖滑动与长按引用、按钮、Enter、中文组合输入、键盘尺寸变化、失败追加和被动接收。
 
 真机分别在 Safari、常用应用内浏览器、主屏幕 PWA 打开独立预览。先用触摸进入上述子页，试极边和稍靠内的右滑、取消回弹、快速连续返回，然后在抽屉和图片查看器打开时重复。聊天预览中向上翻页，分别用长按和滑动引用。一边保留阅读位置编辑或取消，一边核对按钮和 Enter 发送成功时，新消息与引用即时显示在底部。最后向上翻页，等下一段合成回复自然到达，核对阅读锚点。
+
+## 首页点击回归复验
+
+`eb655fd` 的 iPhone 复验报告首页入口需要多次点击。本轮从该版本独立分支，对照 `fe60dc7`、`00de712`、`0ceda59` 与 `eb655fd`。使用浏览器触屏输入点击三个首页入口与返回按钮，记录可信触摸、click、路由钩子、首个转场帧回调及结束回调。对照夹具关闭合成问候通知，避免通知挡住返回按钮。正式通知行为继续沿用原实现。
+
+`00de712` 是首个在触摸结束捕获阶段写入 History API 的提交。该改动还在 click 和 keydown 捕获阶段尝试建立历史入口。触屏追踪确认其顺序为触摸结束、历史写入、click、路由，而性能基线在触摸结束后直接进入 click 路径。发送回到底部的提交未更改该顺序。桌面复验没有稳定复现 iPhone 的连续点击失败，设备端根因仍待复验。
+
+候选版移除了捕获阶段的历史监听，在现有委托路由提交之后、可信 click 冒泡时建立同文档入口。入口建立后普通点击无需读取历史状态，极边以外的触摸也无需查询活动页面。仍以可取消的右滑取得应用手势归属。动画时长、图层及玻璃参数继续沿用原设置。
+
+```sh
+python3 preview/build.py
+NAV_ENGINE=chromium NAV_ROUNDS=20 PERF_OUTPUT=/tmp/home-tap.json node tests/home-navigation-touch.cjs
+NAV_ENGINE=chromium NAV_MODE=standalone node tests/home-navigation-touch.cjs
+NAV_ENGINE=webkit node tests/home-navigation-touch.cjs
+```
+
+额外测试使用触屏输入完成点击后立即侧滑、取消回弹后点击、多级返回后重进子页。iPhone 上需分别从 Safari、已安装主屏幕应用及实际使用的应用内浏览器复验。以首页首次轻触、返回后再次轻触及快速连续触摸为重点。浏览器测试的帧回调时间与实际屏幕呈现存在区别。

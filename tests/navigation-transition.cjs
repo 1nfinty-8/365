@@ -80,6 +80,14 @@ if(process.env.REFERENCE_PREVIEW)roots.unshift(['reference',process.env.REFERENC
     const edgeMove=(x,y=400)=>touch('touchMove',[{x,y}]);
     const edgeEnd=()=>touch('touchEnd');
     const standalone=value=>p.evaluate(value=>Object.defineProperty(navigator,'standalone',{value,configurable:true}),value);
+    await p.locator('#page-home [data-go="days"]').tap();
+    await p.locator('#page-days.active').waitFor();
+    await clear();
+    await p.locator('#page-days [aria-label="返回"]').tap();
+    await p.locator('#page-home.active').waitFor();
+    await clear();
+    assert.equal(await p.evaluate(()=>history.state?.__365BackBridge),'current');
+
     const push=await p.evaluate(()=>{
       go('days');
       const front=document.querySelector('#page-days');

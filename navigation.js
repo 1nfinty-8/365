@@ -6,6 +6,7 @@ const NavigationTransition=(()=>{
   const systemEdge=20,appEdge=44;
   const historyKey='__365BackBridge';
   let state=null,edge=null,ownedReturnUntil=0;
+  let historyArmed=history.state?.[historyKey]==='current';
   const page=name=>document.getElementById('page-'+name);
   const scrollNode=node=>node.id==='page-chat'?document.getElementById('msgs'):node;
   const signal=()=>document.dispatchEvent(new Event('navigation-optics'));
@@ -162,22 +163,23 @@ const NavigationTransition=(()=>{
     }catch{return false}
   }
   function armHistory(e){
-    if(!e.isTrusted||history.state?.[historyKey]==='current')return;
+    if(historyArmed||!e.isTrusted||e.defaultPrevented)return;
     // WebKit may skip entries created before the user interacts with the document.
     if(history.state?.[historyKey]==='back'||setHistory('replaceState','back')){
-      setHistory('pushState','current');
+      historyArmed=setHistory('pushState','current');
     }
   }
-  document.addEventListener('click',armHistory,true);
-  document.addEventListener('touchend',armHistory,{capture:true,passive:true});
-  document.addEventListener('keydown',armHistory,true);
+  // app.js registers delegated route clicks first. A trusted click has already
+  // been dispatched and its route committed before changing session history.
+  document.addEventListener('click',armHistory);
   window.addEventListener('popstate',event=>{
+    historyArmed=event.state?.[historyKey]==='current';
     if(event.state?.[historyKey]!=='back')return;
     const alreadyHandled=performance.now()<ownedReturnUntil;
     ownedReturnUntil=0;
     cancelEdge();
     if(!alreadyHandled)back();
-    setHistory('pushState','current');
+    historyArmed=setHistory('pushState','current');
   });
   function horizontalOwner(target,active){
     for(let node=target;node&&node!==active&&node!==app;node=node.parentElement){
@@ -190,10 +192,12 @@ const NavigationTransition=(()=>{
     ownedReturnUntil=0;
     if(edge){cancelEdge();return}
     if(e.touches.length!==1||!(e.target instanceof Element))return;
-    const t=e.touches[0],active=document.querySelector('.page.active');
+    const t=e.touches[0];
     const left=(window.visualViewport?.offsetLeft??0),x=t.clientX-left;
     // Keep the browser's physical edge, with an inset application path in every host.
-    if(x<(standalone()?0:systemEdge)||x>=appEdge||!active||!Motion.ownsEdge(e.target))return;
+    if(x>=appEdge||x<(standalone()?0:systemEdge)||!Motion.ownsEdge(e.target))return;
+    const active=document.querySelector('.page.active');
+    if(!active)return;
     const parent=tabRoutes.get(activeTab).at(-2),button=backButton(active);
     const overlay=Motion.hasOverlay();
     if(x>=30&&e.target.closest('#nativeImageViewer'))return;
