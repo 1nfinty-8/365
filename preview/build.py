@@ -58,6 +58,7 @@ for name in files:
 (OUT / "sw.js").write_text("// Preview worker has no fetch or push handlers.\n")
 runpy.run_path(str(ROOT / "preview/home-compare-build.py"))
 runpy.run_path(str(ROOT / "preview/swipe-return-build.py"))
+runpy.run_path(str(ROOT / "preview/page-entry-build.py"))
 
 # The laboratory is a separate static document with the same deployment origin guard.
 shutil.copytree(ROOT / "lab", OUT / "lab", dirs_exist_ok=True)
@@ -95,7 +96,7 @@ page.write_text(page.read_text().replace('<head>', f'<head><meta http-equiv="Con
 # A branch alias may hand off to the immutable deployment. No application or storage runs here.
 if host:
     from html import escape
-    links = {'b3': 'b3/', 'b2': 'b2/', 'b1': 'b1/', 'stage-a': 'stage-a/', 'home': '', 'chat': '?labPage=chat', 'chat-perf': '?labPage=chat&chatPerf=10000&wall=stripes', 'navigation': '', 'home-compare': 'home-compare.html', 'home-hit': 'home-hit.html?wall=stripes&renderer=gl&homeCompare=1', 'swipe-return': 'swipe-return.html?wall=stripes&renderer=gl&homeCompare=1', 'press': '', 'overlays': '?labPage=me&overlayDemo=1', 'image': '?labPage=chat&imageViewer=1', 'viewport': '?labPage=chat&viewportAudit=1', 'secret': '?labPage=secret', 'him': '?labPage=him', 'version': '?labPage=me', 'light': '?wall=light', 'dark': '?wall=dark',
+    links = {'b3': 'b3/', 'b2': 'b2/', 'b1': 'b1/', 'stage-a': 'stage-a/', 'home': '', 'chat': '?labPage=chat', 'chat-perf': '?labPage=chat&chatPerf=10000&wall=stripes', 'navigation': '', 'home-compare': 'home-compare.html', 'home-hit': 'home-hit.html?wall=stripes&renderer=gl&homeCompare=1', 'swipe-return': 'swipe-return.html?wall=stripes&renderer=gl&homeCompare=1', 'page-entry': 'page-entry.html?wall=stripes&renderer=gl&homeCompare=1', 'press': '', 'overlays': '?labPage=me&overlayDemo=1', 'image': '?labPage=chat&imageViewer=1', 'viewport': '?labPage=chat&viewportAudit=1', 'secret': '?labPage=secret', 'him': '?labPage=him', 'version': '?labPage=me', 'light': '?wall=light', 'dark': '?wall=dark',
              'wallpaper': '?wall=sample', 'stripes-gl': '?wall=stripes&renderer=gl',
              'stripes-css': '?wall=stripes&renderer=css', 'settings': '?typeLab=1', 'more': '?labPage=more', 'type': '?lettering=1', 'days': '?labPage=days', 'solid': '?wall=solid'}
     (OUT / 'open').mkdir(exist_ok=True)
