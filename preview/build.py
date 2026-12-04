@@ -19,7 +19,7 @@ if local and not os.environ.get('VERCEL'):
 else:
     if os.environ.get('VERCEL_ENV') != 'preview':
         raise SystemExit('Only Vercel Preview is supported')
-    if os.environ.get('VERCEL_GIT_COMMIT_REF') != 'preview/b1-device-acceptance':
+    if os.environ.get('VERCEL_GIT_COMMIT_REF') != 'preview/b1-standalone':
         raise SystemExit('Unexpected branch')
     revision = os.environ.get('VERCEL_GIT_COMMIT_SHA', '')
     host = os.environ.get('VERCEL_URL', '')
@@ -27,7 +27,7 @@ else:
         raise SystemExit('Missing immutable deployment identity')
     origins = ['https://' + host]
     alias = os.environ.get('VERCEL_BRANCH_URL', '')
-    if re.fullmatch(r'[a-z0-9-]+-git-preview-b1-device-acceptance-[a-z0-9-]+\.vercel\.app', alias):
+    if re.fullmatch(r'[a-z0-9-]+-git-preview-b1-standalone-[a-z0-9-]+\.vercel\.app', alias):
         origins.append('https://' + alias)
 
 def pinned(name, digest):
@@ -50,7 +50,6 @@ shutil.copyfile(ROOT / 'apple-touch-icon.png', OUT / 'icon.png')
 for edition in ('a','b'):
     (OUT / f'sw-{edition}.js').write_text(
         f"// B1 acceptance worker {edition.upper()}\n"
-        "importScripts('./subject-sw.js');\n"
-        "self.addEventListener('install', e=>e.waitUntil(caches.open('365-app').then(c=>"
-        "c.addAll(['subject.js','build.js','manifest.json','icon.png']))));\n"
+        + (SRC / 'protected-navigation.js').read_text()
+        + "\nimportScripts('./subject-sw.js');\n"
     )
