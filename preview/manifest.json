@@ -1,0 +1,18 @@
+{
+  "id": "/b1-device-test",
+  "name": "365 · B1 推送验收",
+  "short_name": "B1 验收",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f7f2",
+  "theme_color": "#f7f7f2",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

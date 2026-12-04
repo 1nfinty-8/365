@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#f7f7f2">
+<title>365 · B1 推送验收</title><link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon.png"><link rel="stylesheet" href="/style.css">
+</head><body><main>
+<header><span>365 Infinity</span><span id="mode">装载中</span></header>
+<h1>推送停发验收</h1>
+<p>使用合成聊天与内存接收端。Safari 和主屏幕均模拟通知授权，不会向锁屏发通知。</p>
+<section id="result"><h2>关闭后敏感请求</h2><strong id="violations">—</strong><span>次 · 预期为 0</span>
+<div class="metrics"><div>模拟请求总数<b id="total">—</b></div><div>关闭请求 /off<b id="off">—</b></div><div>异常目的地<b id="blocked">—</b></div></div>
+</section>
+<section class="sec"><h3>他的消息 · 测试操作</h3><div id="notice" role="status">正在准备隔离存储…</div></section>
+<section><h2>故障与竞态</h2><label for="fault">本标签下一次操作</label><select id="fault">
+<option value="">正常</option><option value="disk">关闭时 IndexedDB 写入失败</option><option value="both">关闭时两种存储均失败</option><option value="off">远端撤销超时</option><option value="subscribe">暂停订阅回调</option></select>
+<div class="actions"><button id="release" disabled>放行迟到订阅</button><button id="pulse">模拟回前台</button><a target="_blank" rel="noopener" href="./">打开第二标签</a></div></section>
+<section><h2>持久化与请求明细</h2><p id="state"></p><p id="routes"></p><ol id="log"></ol><button id="clear">从现在重新计数</button></section>
+<section><h2>Service Worker 接管</h2><p id="swStatus">待注册</p><button id="update">切换 SW 版本</button></section>
+<details><summary>iPhone 验收步骤</summary><ol>
+<li>首次打开，轻点「开启通知」。等待显示已开启；模拟 /vapid、/sync、/test 均应出现。</li>
+<li>开启状态下打开第二标签，再回到第一标签重新计数，点「关掉」并确认。应先出现关闭标记和数据库关闭，再出现 /off。关闭后敏感请求保持 0。</li>
+<li>两个标签分别切后台、回前台、刷新，并停留超过 2 分钟。比较同一份计数：不应新增 /sync 或 /reply。</li>
+<li>重新开启，选择「关闭时 IndexedDB 写入失败」再关闭。刷新后数据库可能仍为开启，但停发标记仍在，模拟回前台后敏感数为 0。</li>
+<li>重新开启，选择「远端撤销超时」再关闭，约 12 秒后应显示待确认；刷新、重试关闭，只有 /off 可以增加。</li>
+<li>在已关闭状态选择「暂停订阅回调」，点开启，等出现可放行按钮，再关掉并确认，最后放行。应保持停发，不新增 /sync 或 /test。</li>
+<li>关闭状态下切换 SW，等控制器 A/B 更换，刷新后应保持停发。Safari 分享 → 添加到主屏幕；从新图标重复开关及后台切换。两种入口分别记录结果。</li>
+<li>可选：若两种存储都失败，只能保证当前页内停发。应提示保存失败且不声称远端已关闭；刷新可能恢复旧状态。</li></ol></details>
+<footer id="build"></footer></main><script type="module" src="/app.js"></script></body></html>
