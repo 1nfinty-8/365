@@ -1,4 +1,4 @@
-const RELEASE="static-3d842d4fefbdb1ac8aa9bcf567981c928c6a54b9c5ac20888c3acb629903ab64", FILES={
+const RELEASE="static-405f2c3d196100640caf543c38d4ac26e1db0334c9627160a7d5a882f7e06e17", FILES={
   "anniv.js": "41ef869136bb08b3d14365d6cf9c4e8e85431848b506a19b0e895af16fcd46e7",
   "apis.js": "490c49e415afb8b763ae53d3b2b126379d94b2b8dcad7aa72d3fd7d3f6f2d780",
   "app.js": "8dfd4955723854d5ba47f3c67891dfeba5f0bda8759eaea8fa5dc3802fced93a",
@@ -68,8 +68,8 @@ const RELEASE="static-3d842d4fefbdb1ac8aa9bcf567981c928c6a54b9c5ac20888c3acb6299
   "mepage.js": "944376cdfcb5d39f22673a22e41ae74efbd68a000462dd9ea6736af6390a0379",
   "momauto.js": "c01a8e67d35a83c1808a5afaf202cd2f4b4a239b9cc121c58c01e0897aa6820c",
   "moments.js": "38e899e37cee6cee5b2d4d1b3921a170617c9ba9f1e8745559ae7d1d5942b89c",
-  "motion.js": "b18b39b361ce9f763846b057a9972a2efad657086053c5042ba015888e3d4ee2",
-  "navigation.js": "abe3c87ffb1e804dc1d0ad67ed71f138953a0964ee0970aa496d0c85232b9bf9",
+  "motion.js": "82c395d24807220167a9b7ab66328c20bee86308e905b1771a577681d9c9563c",
+  "navigation.js": "4f728ea7a3ba39f1fa48db0af5bf3f4e6de76496d85b4acb0c1e88711fae90aa",
   "notes.js": "d4143dcbe0bb1a4c5c422ba7e10f3a3aff0a3866681252419c083e4b6a3dd7c7",
   "overlays.js": "cacdca066cca98ca39dce5373de6fe19e55ce9d8c3e4794a7add5f039c6b2eb7",
   "press.js": "a52776b35e562bf2e28bbe02772351f13e728244e2e0903929fd69820a8bae84",

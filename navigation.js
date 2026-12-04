@@ -2,7 +2,11 @@
 const NavigationTransition=(()=>{
   const parallax=.18;
   const app=document.getElementById('app');
-  let state=null,edge=null;
+  // Safari can take the physical edge before the document receives a cancelable move.
+  const systemEdge=20,appEdge=44;
+  const historyKey='__365BackBridge';
+  let state=null,edge=null,ownedReturnUntil=0;
+  let historyArmed=history.state?.[historyKey]==='current';
   const page=name=>document.getElementById('page-'+name);
   const scrollNode=node=>node.id==='page-chat'?document.getElementById('msgs'):node;
   const signal=()=>document.dispatchEvent(new Event('navigation-optics'));
@@ -92,6 +96,7 @@ const NavigationTransition=(()=>{
     signal();
   }
   function route(from,to,direction){
+    ownedReturnUntil=0;
     stopEdge();
     if(!direction){reset();return null}
     const front=page(direction==='back'?from:to),rear=page(direction==='back'?to:from);
@@ -131,7 +136,7 @@ const NavigationTransition=(()=>{
   function back(){
     if(Motion.dismissOverlay())return true;
     const active=document.querySelector('.page.active');
-    if(!active||active.id==='page-secret')return false;
+    if(!active)return false;
     const button=backButton(active);
     if(button){button.click();return true}
     const parent=tabRoutes.get(activeTab).at(-2);
@@ -151,15 +156,54 @@ const NavigationTransition=(()=>{
   function standalone(){
     return navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
   }
+  function setHistory(method,position){
+    try{
+      history[method]({...history.state,[historyKey]:position},'');
+      return true;
+    }catch{return false}
+  }
+  function armHistory(e){
+    if(historyArmed||!e.isTrusted||e.defaultPrevented)return;
+    // WebKit may skip entries created before the user interacts with the document.
+    if(history.state?.[historyKey]==='back'||setHistory('replaceState','back')){
+      historyArmed=setHistory('pushState','current');
+    }
+  }
+  // app.js registers delegated route clicks first. A trusted click has already
+  // been dispatched and its route committed before changing session history.
+  document.addEventListener('click',armHistory);
+  window.addEventListener('popstate',event=>{
+    historyArmed=event.state?.[historyKey]==='current';
+    if(event.state?.[historyKey]!=='back')return;
+    const alreadyHandled=performance.now()<ownedReturnUntil;
+    ownedReturnUntil=0;
+    cancelEdge();
+    if(!alreadyHandled)back();
+    historyArmed=setHistory('pushState','current');
+  });
+  function horizontalOwner(target,active){
+    for(let node=target;node&&node!==active&&node!==app;node=node.parentElement){
+      if(node.matches('input,textarea,select,[contenteditable=true],.mm-tabs'))return true;
+      if(node.clientWidth&&node.scrollWidth>node.clientWidth+1&&/^(auto|scroll)$/.test(getComputedStyle(node).overflowX))return true;
+    }
+    return false;
+  }
   function touchStart(e){
+    ownedReturnUntil=0;
     if(edge){cancelEdge();return}
-    if(!standalone()||e.touches.length!==1||!Motion.ownsEdge(e.target))return;
-    const t=e.touches[0],active=document.querySelector('.page.active');
-    if(t.clientX>=28||!active||active.id==='page-secret')return;
+    if(e.touches.length!==1||!(e.target instanceof Element))return;
+    const t=e.touches[0];
+    const left=(window.visualViewport?.offsetLeft??0),x=t.clientX-left;
+    // Keep the browser's physical edge, with an inset application path in every host.
+    if(x>=appEdge||x<(standalone()?0:systemEdge)||!Motion.ownsEdge(e.target))return;
+    const active=document.querySelector('.page.active');
+    if(!active)return;
     const parent=tabRoutes.get(activeTab).at(-2),button=backButton(active);
     const overlay=Motion.hasOverlay();
+    if(x>=30&&e.target.closest('#nativeImageViewer'))return;
     if(!parent&&!overlay&&!button)return;
-    edge={id:t.identifier,x:t.clientX,y:t.clientY,active,parent:button&&(!button.dataset.go||button.onclick)?null:parent,overlay,locked:false};
+    edge={id:t.identifier,x:t.clientX,y:t.clientY,started:e.timeStamp,active,target:e.target,
+      parent:button&&(!button.dataset.go||button.onclick)?null:parent,overlay,locked:false};
     document.addEventListener('touchmove',move,{passive:false});
   }
   function move(e){
@@ -169,7 +213,7 @@ const NavigationTransition=(()=>{
     const dx=t.clientX-edge.x,dy=Math.abs(t.clientY-edge.y);
     if(!edge.locked){
       if(Math.hypot(dx,dy)<10)return;
-      if(dx<=dy*1.6||!e.cancelable){cancelEdge();return}
+      if(dx<=dy*1.6||!e.cancelable||e.defaultPrevented||horizontalOwner(edge.target,edge.active)){cancelEdge();return}
       edge.locked=true;
       if(!edge.overlay&&edge.parent){
         const rear=page(edge.parent);
@@ -179,7 +223,8 @@ const NavigationTransition=(()=>{
       edge.origin=edge.scene?.progress??0;
       edge.width=edge.scene?.width??innerWidth;
     }
-    if(e.cancelable)e.preventDefault();
+    if(!e.cancelable||e.defaultPrevented){cancelEdge();return}
+    e.preventDefault();
     if(edge.scene){
       const p=clamp(edge.origin+dx/edge.width);
       if(p!==(edge.scene.pending??edge.scene.progress)){edge.scene.pending=p;signal()}
@@ -190,7 +235,9 @@ const NavigationTransition=(()=>{
     const t=[...e.changedTouches].find(touch=>touch.identifier===edge.id);
     if(!t)return;
     const current=edge;
-    if(e.defaultPrevented||!current.locked||t.clientX-current.x<Math.min(112,current.width*.30)){
+    const distance=t.clientX-current.x;
+    const fast=e.timeStamp-current.started<220&&distance>=64;
+    if(e.defaultPrevented||!current.locked||(!fast&&distance<Math.min(112,current.width*.30))){
       cancelEdge();return;
     }
     stopEdge();
@@ -199,7 +246,9 @@ const NavigationTransition=(()=>{
       if(current.scene)settle(current.scene,0);
       return;
     }
-    if(!back()&&current.scene)settle(current.scene,0);
+    const handled=current.overlay?Motion.dismissOverlay():back();
+    if(handled)ownedReturnUntil=performance.now()+450;
+    else if(current.scene)settle(current.scene,0);
   }
   document.addEventListener('touchstart',touchStart,{passive:true});
   document.addEventListener('touchend',end,{passive:false});
