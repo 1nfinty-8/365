@@ -1,4 +1,4 @@
-const RELEASE="static-f6b8956bb0db65556ec45f5f5b4fa573e6bb718fe2c1a985f449e2177bba45cb", FILES={
+const RELEASE="static-406a813de6a3ea82c4fbf6b39e5d03a0fd0471b984f9abd7bcd6c6c8231cf0b9", FILES={
   "anniv.js": "41ef869136bb08b3d14365d6cf9c4e8e85431848b506a19b0e895af16fcd46e7",
   "apis.js": "bdf9c738a7914b1cab0784c1ab7d75023a3dbb0ebc83f3e7da5b30ca5311f999",
   "app.js": "e5cea2e0a3e615a01f9daac57d1725441a77ef72a880fe9be1ccaf47b2c6a880",
@@ -49,7 +49,7 @@ const RELEASE="static-f6b8956bb0db65556ec45f5f5b4fa573e6bb718fe2c1a985f449e2177b
   "lab/fonts/prata.ttf": "3b2b880737be3bda5f03554297b758516876157c88f9e3b3bae8fa1fc96a2c2c",
   "lab/fonts/song.woff": "10ab45f946ff40d00c7ee46549a60ef8458e958febaa3b26407362cf5a5ab710",
   "lab/fonts/title-song.woff": "5ab74638fbb9f98085b507268ce4f223ca6d15cfc1ac6c587260dbc2cd42f6fb",
-  "lab/home-optics.js": "21ea2c548fee49f1640dc42ae2ac1d2d9dd2e477d45b784aeea92e01cf9cdf5e",
+  "lab/home-optics.js": "6123c3be384f03c8123762691f919348b6e86f9b6267b9198ec1ae0e4477f7cd",
   "lab/icons.js": "93ea6139790bd6429d139d4821c70278bcf2bd8a00663888332580a5056a97df",
   "lab/index.html": "863ab2db498b451ef4619f94528492e7a6a8775fb019a3132e21aad89d8e6a3f",
   "lab/lab.css": "30ff42bf146f0234ff06e72eda03a29c5dfce930ff76b85ada6d30a18176e1d8",
@@ -69,7 +69,7 @@ const RELEASE="static-f6b8956bb0db65556ec45f5f5b4fa573e6bb718fe2c1a985f449e2177b
   "momauto.js": "c01a8e67d35a83c1808a5afaf202cd2f4b4a239b9cc121c58c01e0897aa6820c",
   "moments.js": "38e899e37cee6cee5b2d4d1b3921a170617c9ba9f1e8745559ae7d1d5942b89c",
   "motion.js": "82c395d24807220167a9b7ab66328c20bee86308e905b1771a577681d9c9563c",
-  "navigation.js": "33b02a46f2a530848c3e118c026b7e97a3bc1212a5f88924f88dd35ef6a4aa01",
+  "navigation.js": "bae9344f532595535274071862ad74ea16cb6a2471efa95eea74e2618f23498f",
   "notes.js": "d4143dcbe0bb1a4c5c422ba7e10f3a3aff0a3866681252419c083e4b6a3dd7c7",
   "overlays.js": "cacdca066cca98ca39dce5373de6fe19e55ce9d8c3e4794a7add5f039c6b2eb7",
   "press.js": "cb9d9ac8ef6be849f3425c300e1ae38a63d48a36f1f893ee63b0a4c250fc3c3c",

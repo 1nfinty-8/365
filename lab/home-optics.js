@@ -103,13 +103,18 @@
   const active=()=>true;
   let useGL=new URLSearchParams(location.search).get('renderer')!=='css';
   const app=document.querySelector('#app'),messages=document.querySelector('#msgs');
-  let groupedPushFrame=false,settledHomeResize=false;
+  let groupedEndFrame=false,settledHomeResize=false,homeReturnPending=false;
   function advanceScene(now){
-    groupedPushFrame=NavigationTransition.advance(now)===true||settledHomeResize;
+    const finished=NavigationTransition.advance(now);
+    // The old composited canvas can survive removal of the two page layers in WebKit.
+    // Coalesce the home handoff with the next shared frame, using its current scene.
+    const returnedHome=finished?.to===1&&home.classList.contains('active')&&document.documentElement.dataset.optics==='gl';
+    groupedEndFrame=finished?.forward||returnedHome||homeReturnPending||settledHomeResize;
+    homeReturnPending=Boolean(returnedHome);
     settledHomeResize=false;
     OverlayUI.advance(now);PressFeedback.advance(now,true);
   }
-  engine=createOptics(output,{wall:{source,home:app,paint},surfaces,active,beforeFrame:advanceScene,batchActive:()=>groupedPushFrame||NavigationTransition.active()||OverlayUI.active()||PressFeedback.optical(),needsFrame:()=>NavigationTransition.animating()||OverlayUI.animating()||PressFeedback.animating(true),fixedRect:node=>NavigationTransition.fixedRect(node)||PressFeedback.fixedRect(node),shareProjections:()=>document.getElementById('sheet').hasAttribute('data-overlay-motion'),scrollAffectsSurfaces:target=>target!==messages&&!target?.classList?.contains('managed-scroll'),onMode(mode){
+  engine=createOptics(output,{wall:{source,home:app,paint},surfaces,active,beforeFrame:advanceScene,batchActive:()=>groupedEndFrame||NavigationTransition.active()||OverlayUI.active()||PressFeedback.optical(),needsFrame:()=>homeReturnPending||NavigationTransition.animating()||OverlayUI.animating()||PressFeedback.animating(true),fixedRect:node=>NavigationTransition.fixedRect(node)||PressFeedback.fixedRect(node),shareProjections:()=>document.getElementById('sheet').hasAttribute('data-overlay-motion'),scrollAffectsSurfaces:target=>target!==messages&&!target?.classList?.contains('managed-scroll'),onMode(mode){
     GlassMaterial.setMode(mode);document.documentElement.dataset.optics=mode==='WebGL'?'gl':'css';
     const status=document.querySelector('#opticsStatus');if(status)status.textContent='实际渲染 · '+mode;
   }});
@@ -128,7 +133,7 @@
   const sizes=new ResizeObserver(entries=>{
     // WebKit can still display the prior canvas at layer removal. Keep one
     // post-layout submission when only the outgoing home wrap became hidden.
-    const hiddenAfterPush=groupedPushFrame&&entries.every(entry=>
+    const hiddenAfterPush=groupedEndFrame&&entries.every(entry=>
       entry.target===homeWrap&&!entry.contentRect.width&&!entry.contentRect.height);
     if(hiddenAfterPush)settledHomeResize=true;
     engine.animate(hiddenAfterPush?0:40);

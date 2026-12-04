@@ -40,7 +40,7 @@ const NavigationTransition=(()=>{
       if(animation.start===null)animation.start=now;
       const elapsed=clamp((now-animation.start)/animation.duration);
       s.progress=elapsed===1?animation.to:animation.from+(animation.to-animation.from)*easing(elapsed);
-      if(elapsed===1){reset(false);return animation.forward}
+      if(elapsed===1){reset(false);return animation}
     }else if(s.pending!==null){
       s.progress=s.pending;s.pending=null;
     }
