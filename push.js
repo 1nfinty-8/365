@@ -1,8 +1,26 @@
 /* ===== 365 · push.js · 推送：开启通知、同步、走开时交给 Cloudflare 回、取回他的消息 ===== */
 (()=>{
 Object.assign(DEFAULT,{pushUrl:'',pushToken:'',pushOn:false});
-const url=p=>String(S.pushUrl||'').trim().replace(/\/+$/,'')+p;
-const on=()=>S.pushOn&&S.pushUrl&&S.pushToken;
+// Device-local consent survives a suspended IDB write and also gates other tabs.
+// Existing enabled installations have neither a marker nor a matching grant yet.
+const CONSENT='infinity.push.consent';
+const UNAVAILABLE=Symbol('storage unavailable');
+function marker(){try{return localStorage.getItem(CONSENT)}catch{return UNAVAILABLE}}
+function connection(address,secret){
+  const raw=typeof address==='string'?address.trim():'';
+  const token=typeof secret==='string'?secret.trim():'';
+  if(!token||/[\u0000-\u001f\u007f]/.test(token)||!/^https:\/\/[^/]/i.test(raw)||/[\s\\?#]/.test(raw))return null;
+  try{
+    const base=new URL(raw);
+    if(base.protocol!=='https:'||base.username||base.password)return null;
+    return {base:base.href.replace(/\/+$/,''),token};
+  }catch{return null}
+}
+function on(){
+  const stamp=marker();
+  return S.pushOn===true&&stamp===(S.pushGrant||null)&&
+    (stamp===null||typeof stamp==='string'&&stamp.startsWith('on:'))&&!!connection(S.pushUrl,S.pushToken);
+}
 const home=()=>navigator.standalone||matchMedia('(display-mode: standalone)').matches;
 const ub=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
 const addD=(s,n)=>{const d=parseDate(s);d.setDate(d.getDate()+n);return isoDate(d)};
@@ -23,54 +41,167 @@ const PRO=()=>`
 - 一到两句，不超过 80 个字，不要分段，不要 emoji。`;
 const pushSys=()=>chatSystem()+PRO();
 
-async function api(p,body,keep){
-  const r=await fetch(url(p),{method:body?'POST':'GET',keepalive:!!keep,cache:'no-store',
-    headers:{Authorization:'Bearer '+String(S.pushToken).trim(),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
-  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.err||('连不上 '+r.status));return j}
+let generation=0,changing='';
+const active=new Set();
+const scope=()=>({generation,stamp:marker()});
+const current=op=>op.generation===generation&&op.stamp===marker();
+function invalidate(){
+  generation++;
+  for(const controller of active)controller.abort();
+  again.forEach(clearTimeout);again=[];handed.clear();
+}
+function requireCurrent(op){
+  if(!current(op))throw new Error('推送授权已改变');
+}
+window.addEventListener('storage',e=>{
+  if((e.key===CONSENT||e.key===null)&&e.newValue===marker()){
+    invalidate();changing='';status();
+  }
+});
+
+// /vapid is public and /off revokes an existing connection after local stop.
+// Every other route, including /ack and keepalive handoff, requires live consent.
+async function api(path,op,{body,keepalive=false,target}={}){
+  requireCurrent(op);
+  if(path!=='/off'&&path!=='/vapid'&&!on())throw new Error('推送未授权');
+  const dest=target===undefined?connection(S.pushUrl,S.pushToken):target;
+  if(!dest)throw new Error('请填写有效的 HTTPS 地址和口令');
+  const controller=new AbortController();
+  active.add(controller);
+  let timedOut=false;
+  const timer=setTimeout(()=>{timedOut=true;controller.abort()},path==='/run'?120000:12000);
+  try{
+    const headers={};
+    if(path!=='/vapid')headers.Authorization='Bearer '+dest.token;
+    if(body)headers['Content-Type']='application/json';
+    const response=await fetch(dest.base+path,{method:body?'POST':'GET',keepalive,cache:'no-store',
+      credentials:'omit',redirect:'error',signal:controller.signal,headers,body:body?JSON.stringify(body):undefined});
+    const result=await response.json();
+    requireCurrent(op);
+    if(controller.signal.aborted)throw new Error('请求已取消');
+    if(!response.ok)throw new Error('推送服务返回 '+response.status);
+    return result;
+  }catch(error){
+    if(timedOut)throw new Error('请求超时，远端结果未确认');
+    throw error;
+  }finally{clearTimeout(timer);active.delete(controller)}
+}
 
 /* ---------- 设置：放在「他的消息」最下面 ---------- */
 function mount(){if($('#puSet'))return;
   const sec=[...$$('.sec')].find(s=>(s.querySelector('h3')?.textContent||'').trim().startsWith('他的消息')&&!s.classList.contains('me-go'));if(!sec)return;
   sec.insertAdjacentHTML('beforeend',`<div id="puSet" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
     <p style="font-size:14px;letter-spacing:2px">推送通知</p>
-    <label class="f"><span>Cloudflare Worker 的网址</span><input data-k="pushUrl" placeholder="https://365-push.xxx.workers.dev" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
-    <label class="f"><span>口令（你设的 TOKEN）</span><input type="password" data-k="pushToken" autocomplete="off"></label>
+    <label class="f"><span>Cloudflare Worker 的网址</span><input id="puUrl" placeholder="https://365-push.xxx.workers.dev" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+    <label class="f"><span>口令（你设的 TOKEN）</span><input type="password" id="puToken" autocomplete="off"></label>
     <div class="btns"><button class="pill" id="puOn">开启通知</button><button class="pill ghost" id="puRun">让他现在推一条</button><button class="pill ghost" id="puOff">关掉</button></div>
     <p class="hint" id="puSt"></p></div>`);
   $('#puOn').onclick=enable;
   $('#puRun').onclick=async()=>{if(!on())return toast('先开启通知');toast('正在让他写…');
-    try{await sync();const j=await api('/run');toast(j.err?'没推出去：'+j.err:'推出去了，锁屏看看。回到 365 时消息会出现在聊天里')}catch(e){toast(e.message)}};
-  $('#puOff').onclick=async()=>{if(!S.pushOn)return toast('现在就是关着的');if(!confirm('关掉推送？'))return;
-    try{await api('/off')}catch(e){}
-    try{const s=await(await navigator.serviceWorker.ready).pushManager.getSubscription();await s?.unsubscribe()}catch(e){}
-    S.pushOn=false;saveSettings();status();toast('推送关掉了')};
+    const op=scope();
+    try{await sync(op);const j=await api('/run',op);if(current(op))toast(j.err?'没推出去：'+j.err:'推出去了，锁屏看看。回到 365 时消息会出现在聊天里')}
+    catch(e){if(current(op))toast(e.message)}};
+  $('#puOff').onclick=disable;
   status()}
-function status(t){const el=$('#puSt');if(!el)return;if(t){el.textContent=t;return}
+
+function isPending(stamp){
+  if(typeof stamp==='string'&&stamp.startsWith('off-'))return stamp.startsWith('off-pending:');
+  return !S.pushOn&&S.pushOffPending===true;
+}
+function status(t){
+  const el=$('#puSt');if(!el)return;
+  const stamp=marker();
+  const pending=isPending(stamp);
+  const confirmed=typeof stamp==='string'&&stamp.startsWith('off-confirmed:');
+  $('#puOn').disabled=!!changing;
+  $('#puOff').disabled=changing==='off';
+  $('#puOff').textContent=pending&&!changing?'重试远端关闭':'关掉';
+  if(t){el.textContent=t;return}
+  if(pending||confirmed){el.textContent=pending?'本机已停发 · 远端关闭待确认':'本机已停发 · 远端已确认关闭订阅';return}
   if(!home()){el.textContent='要从主屏幕上的 365 图标打开，才能开启通知';return}
   if(!on()){el.textContent='填好网址和口令，点「开启通知」';return}
   const j=last||{};
-  el.textContent='已开启'+(j.last?` · 上次推送 ${fmtDate(j.last)}`:'')+(j.err?` · 上次失败（${fmtDate(j.err.t)}）：${j.err.msg}`:'')}
+  el.textContent='已开启'+(j.last?` · 上次推送 ${fmtDate(j.last)}`:'')+(j.err?` · 上次失败（${fmtDate(j.err.t)}）：${j.err.msg}`:'')
+}
+
+async function disable(){
+  if(changing==='off')return;
+  const pending=isPending(marker());
+  if(!S.pushOn&&!changing&&!pending)return toast('现在就是关着的');
+  if(!confirm(pending?'重试关闭远端订阅？':'关掉推送？'))return;
+  // Use the saved destination, never a half-edited input, for this last request.
+  const target=connection(S.pushUrl,S.pushToken);
+  invalidate();changing='off';S.pushOn=false;last=null;
+  const id=crypto.randomUUID();
+  let marked=false,stored=false,notice;
+  S.pushOffPending=true;
+  try{localStorage.setItem(CONSENT,'off-pending:'+id);marked=true}catch{}
+  const op=scope();
+  status('本机已停发 · 正在保存关闭状态');
+  try{
+    try{await DB.set('settings',S);stored=true}catch{}
+    requireCurrent(op);
+    if(!marked&&!stored)throw new Error('本次已停发，但关闭状态保存失败，请重试');
+    status('本机已停发 · 正在关闭远端订阅');
+    // Local cleanup must not wait for an inactive service worker to become ready.
+    navigator.serviceWorker?.getRegistration?.().then(async reg=>{
+      const sub=await reg?.pushManager?.getSubscription();
+      if(generation===op.generation&&String(marker()).endsWith(':'+id))await sub?.unsubscribe();
+    }).catch(()=>{});
+    const result=await api('/off',op,{target});
+    if(result.ok!==true)throw new Error('远端未确认关闭订阅');
+    requireCurrent(op);
+    notice='本机已停发 · 远端已确认关闭订阅';
+    S.pushOffPending=false;
+    try{localStorage.setItem(CONSENT,'off-confirmed:'+id)}finally{saveSettings()}
+  }catch(e){
+    if(!notice)notice=marked||stored?'本机已停发 · 远端关闭待确认':e.message;
+  }finally{
+    if(op.generation===generation){changing='';status(notice);if(notice)toast(notice)}
+  }
+}
 
 /* ---------- 开启 ---------- */
 async function enable(){
+  if(changing)return;
   if(!home())return toast('要从主屏幕上的 365 图标打开，才能开启通知');
   if(!('PushManager' in window)||!('Notification' in window))return toast('这台手机不支持，iOS 要 16.4 以上');
-  S.pushUrl=String($('[data-k="pushUrl"]').value||'').trim();S.pushToken=String($('[data-k="pushToken"]').value||'').trim();
-  if(!S.pushUrl||!S.pushToken)return toast('先填好网址和口令');
-  const p=await Notification.requestPermission();
-  if(p!=='granted')return toast('没有允许通知，去「设置 → 通知 → 365」打开');
+  const target=connection($('#puUrl').value,$('#puToken').value);
+  if(!target)return toast('请填写有效的 HTTPS 地址和口令');
+  const saved=connection(S.pushUrl,S.pushToken);
+  if(on()&&(target.base!==saved.base||target.token!==saved.token))
+    return toast('请先关闭当前订阅，再启用新连接');
+  invalidate();changing='on';
+  let op=scope();
   status('正在开启…');
   try{
-    const r=await fetch(url('/vapid'));const{key}=await r.json();if(!key)throw new Error('网址不对，打不开 /vapid');
+    const permission=await Notification.requestPermission();
+    requireCurrent(op);
+    if(permission!=='granted')throw new Error('没有允许通知，去「设置 → 通知 → 365」打开');
+    const {key}=await api('/vapid',op,{target});
+    if(!key)throw new Error('网址不对，打不开 /vapid');
     const reg=await navigator.serviceWorker.ready;
-    const old=await reg.pushManager.getSubscription();if(old)await old.unsubscribe();
+    const old=await reg.pushManager.getSubscription();
+    requireCurrent(op);
+    if(old)await old.unsubscribe();
+    requireCurrent(op);
     const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub(key)});
-    S.pushOn=true;saveSettings();
-    await sync(sub.toJSON());
-    const t=await api('/test');if(t.err)throw new Error(t.err);
-    toast('开好了，锁屏应该收到一条测试通知')}
-  catch(e){toast('没开成：'+e.message)}
-  finally{status()}}
+    requireCurrent(op);
+    const grant='on:'+crypto.randomUUID();
+    localStorage.setItem(CONSENT,grant);
+    S.pushGrant=grant;S.pushOffPending=false;S.pushUrl=target.base;S.pushToken=target.token;S.pushOn=true;
+    op=scope();
+    try{await DB.set('settings',S)}catch{
+      if(current(op))S.pushOn=false;
+      throw new Error('开启状态未能保存，请重试');
+    }
+    await sync(op,sub.toJSON());
+    const result=await api('/test',op);
+    if(result.err)throw new Error(result.err);
+    if(current(op))toast('开好了，锁屏应该收到一条测试通知');
+  }catch(e){if(current(op))toast('没开成：'+e.message)}
+  finally{if(current(op)){changing='';status()}}
+}
 
 /* ---------- 接下来会发生的：他到下一站、回家、寄礼物 ---------- */
 function events(){const T0=isoDate(today()),L=[],G={};
@@ -95,12 +226,18 @@ function payload(){return {
     quietFrom:S.quietFrom,quietTo:S.quietTo,tz:-new Date().getTimezoneOffset(),momAuto:S.momAuto,callIn:S.callIn,
     lastMom:Math.max(0,...DATA.moments.filter(p=>p.author==='him').map(p=>p.t||0))},
   system:pushSys(),ev:events(),chat:recent()}}
-async function sync(sub){const j=await api('/sync',{...payload(),...(sub?{sub}:{})});last=j;sent=DATA.chat.length;status();return j}
+async function sync(op,sub){
+  requireCurrent(op);
+  if(!on())throw new Error('推送未授权');
+  const j=await api('/sync',op,{body:{...payload(),...(sub?{sub}:{})}});
+  requireCurrent(op);
+  last=j;sent=DATA.chat.length;status();return j
+}
 
 //* ---------- 取回他在你不在时做的事：收好了才让 Cloudflare 删 ---------- */
 const gotIds=()=>{try{return JSON.parse(localStorage.getItem('365-pulled'))||[]}catch(e){return []}};
-async function pull(){if(!on()||pulling)return;pulling=true;
-  try{const{pend}=await api('/pull');if(!pend?.length)return;
+async function pull(op){if(!current(op)||!on()||pulling)return;pulling=true;
+  try{const{pend}=await api('/pull',op);if(!current(op)||!on()||!pend?.length)return;
     const had=gotIds(),fresh=pend.filter(x=>!had.includes(x.id)).sort((a,b)=>a.t-b.t);
     let mo=false,gift=null,ch=false;
     /* 365 和锁屏各回了一遍：你还没接着回的话，聊天里换成锁屏上那一版 */
@@ -120,28 +257,35 @@ async function pull(){if(!on()||pulling)return;pulling=true;
       else if(x.text){DATA.chat.push({role:'model',text:x.text,t:x.t,pro:true});ch=true}}
     if(ch){DATA.chat.sort((a,b)=>a.t-b.t);await saveData('chat')}
     if(mo){DATA.moments.sort((a,b)=>b.t-a.t);await saveData('moments')}
+    if(!current(op)||!on())return;
     localStorage.setItem('365-pulled',JSON.stringify([...had,...fresh.map(x=>x.id)].slice(-300)));
     if(ch||mo)refreshAll();
     if(gift&&!(DATA.gifts||[]).some(g=>g.date===isoDate(today())))window.makeGift?.(gift);
-    api('/ack',{ids:pend.map(x=>x.id)}).catch(()=>{})}
+    api('/ack',op,{body:{ids:pend.map(x=>x.id)}}).catch(()=>{})}
   catch(e){}
   finally{pulling=false}}
-async function back(){navigator.clearAppBadge?.();caches.delete('365-badge').catch(()=>{});
+async function back(op=scope()){navigator.clearAppBadge?.();caches.delete('365-badge').catch(()=>{});
   again.forEach(clearTimeout);
-  await pull();try{await sync()}catch(e){status()}
-  again=[setTimeout(pull,20000),setTimeout(pull,70000)]}
+  if(!current(op)||!on())return;
+  await pull(op);
+  if(!current(op)||!on())return;
+  try{await sync(op)}catch(e){status()}
+  if(current(op)&&on())again=[20000,70000].map(ms=>setTimeout(()=>pull(op),ms))}
 
 /* ---------- 切出去：他还欠你一句的话，交给 Cloudflare 回 ---------- */
 function leave(){if(!on())return;again.forEach(clearTimeout);const L=DATA.chat.at(-1);
   if(L&&L.role==='user'&&!L.call&&!L.missed){handed.add(L.t);
-    api('/reply',{system:pushSys(),chat:recent(),after:L.t},true).catch(()=>{})}
-  else api('/sync',{away:true},true).catch(()=>{})}
+    api('/reply',scope(),{body:{system:pushSys(),chat:recent(),after:L.t},keepalive:true}).catch(()=>{})}
+  else api('/sync',scope(),{body:{away:true},keepalive:true}).catch(()=>{})}
 
 const skipAway=()=>{if(on())localStorage.setItem('365-last',JSON.stringify(Date.now()))};
 window.addEventListener('visibilitychange',()=>{if(document.hidden)leave();else{skipAway();back()}},true);
 
 mount();
-HOOKS.ready.push(()=>{mount();skipAway();setTimeout(back,1500)});
+HOOKS.ready.push(()=>{mount();
+  if($('#puUrl')){$('#puUrl').value=S.pushUrl||'';$('#puToken').value=S.pushToken||''}
+  skipAway();const op=scope();setTimeout(()=>back(op),1500)
+});
 HOOKS.page.push(n=>{mount();status()});
-setInterval(()=>{if(on()&&!document.hidden&&DATA.chat.length!==sent)sync().catch(()=>{})},120000);
+setInterval(()=>{if(on()&&!document.hidden&&DATA.chat.length!==sent)sync(scope()).catch(()=>{})},120000);
 })();
