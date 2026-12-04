@@ -40,7 +40,7 @@ const NavigationTransition=(()=>{
       if(animation.start===null)animation.start=now;
       const elapsed=clamp((now-animation.start)/animation.duration);
       s.progress=elapsed===1?animation.to:animation.from+(animation.to-animation.from)*easing(elapsed);
-      if(elapsed===1){reset(false);return}
+      if(elapsed===1){reset(false);return animation.forward}
     }else if(s.pending!==null){
       s.progress=s.pending;s.pending=null;
     }
@@ -87,12 +87,12 @@ const NavigationTransition=(()=>{
     }
     return state;
   }
-  function settle(s,to){
+  function settle(s,to,forward=false){
     if(state!==s)return;
     const from=s.progress,distance=Math.abs(to-from);
     s.pending=null;
     if(distance<.001){reset();return}
-    s.animation={from,to,start:null,duration:Math.round(Motion.timings.page*(.42+.58*distance))};
+    s.animation={from,to,forward,start:null,duration:Math.round(Motion.timings.page*(.42+.58*distance))};
     signal();
   }
   function route(from,to,direction){
@@ -106,7 +106,7 @@ const NavigationTransition=(()=>{
     if(!s||state!==s)return;
     protect(s);
     invalidate(s);
-    settle(s,direction==='back'?1:0);
+    settle(s,direction==='back'?1:0,direction==='forward');
   }
   function invalidate(s){
     s.geometry=new WeakMap();s.entries=new WeakMap();

@@ -103,7 +103,13 @@
   const active=()=>true;
   let useGL=new URLSearchParams(location.search).get('renderer')!=='css';
   const app=document.querySelector('#app'),messages=document.querySelector('#msgs');
-  engine=createOptics(output,{wall:{source,home:app,paint},surfaces,active,beforeFrame:now=>{NavigationTransition.advance(now);OverlayUI.advance(now);PressFeedback.advance(now,true)},batchActive:()=>NavigationTransition.active()||OverlayUI.active()||PressFeedback.optical(),needsFrame:()=>NavigationTransition.animating()||OverlayUI.animating()||PressFeedback.animating(true),fixedRect:node=>NavigationTransition.fixedRect(node)||PressFeedback.fixedRect(node),shareProjections:()=>document.getElementById('sheet').hasAttribute('data-overlay-motion'),scrollAffectsSurfaces:target=>target!==messages&&!target?.classList?.contains('managed-scroll'),onMode(mode){
+  let groupedPushFrame=false,settledHomeResize=false;
+  function advanceScene(now){
+    groupedPushFrame=NavigationTransition.advance(now)===true||settledHomeResize;
+    settledHomeResize=false;
+    OverlayUI.advance(now);PressFeedback.advance(now,true);
+  }
+  engine=createOptics(output,{wall:{source,home:app,paint},surfaces,active,beforeFrame:advanceScene,batchActive:()=>groupedPushFrame||NavigationTransition.active()||OverlayUI.active()||PressFeedback.optical(),needsFrame:()=>NavigationTransition.animating()||OverlayUI.animating()||PressFeedback.animating(true),fixedRect:node=>NavigationTransition.fixedRect(node)||PressFeedback.fixedRect(node),shareProjections:()=>document.getElementById('sheet').hasAttribute('data-overlay-motion'),scrollAffectsSurfaces:target=>target!==messages&&!target?.classList?.contains('managed-scroll'),onMode(mode){
     GlassMaterial.setMode(mode);document.documentElement.dataset.optics=mode==='WebGL'?'gl':'css';
     const status=document.querySelector('#opticsStatus');if(status)status.textContent='实际渲染 · '+mode;
   }});
@@ -118,7 +124,16 @@
   wallObserver.observe(bg,{attributes:true,attributeFilter:['style']});
   const motion=new MutationObserver(()=>changed("lens",parseFloat(getComputedStyle(bar).getPropertyValue('--snap-ms'))+40));
   motion.observe(bar,{attributes:true,attributeFilter:['style','data-lens-state']});
-  const sizes=new ResizeObserver(()=>engine.animate(40));sizes.observe(home.querySelector('.wrap'));sizes.observe(bar);
+  const homeWrap=home.querySelector('.wrap');
+  const sizes=new ResizeObserver(entries=>{
+    // WebKit can still display the prior canvas at layer removal. Keep one
+    // post-layout submission when only the outgoing home wrap became hidden.
+    const hiddenAfterPush=groupedPushFrame&&entries.every(entry=>
+      entry.target===homeWrap&&!entry.contentRect.width&&!entry.contentRect.height);
+    if(hiddenAfterPush)settledHomeResize=true;
+    engine.animate(hiddenAfterPush?0:40);
+  });
+  sizes.observe(homeWrap);sizes.observe(bar);
   const changes=new MutationObserver(records=>{
     const page=document.querySelector('.page.active');
     if(page&&records.some(record=>page.contains(record.target)&&!messages.contains(record.target))){
