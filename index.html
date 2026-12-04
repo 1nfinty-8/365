@@ -360,7 +360,13 @@ fit();if(document.fonts&&document.fonts.load)document.fonts.load(`30px "${FONT}"
 <script src="history.js"></script>
 <script src="sxsess.js"></script>
 <script src="tweaks.js"></script>
-<script src="push.js"></script>
+<script>
+// A preceding controller may still supply the old core on a slow connection.
+if(typeof PUSH_CONSENT_KEY==='undefined'){
+  document.getElementById('importFile').onchange=()=>toast('请联网重新打开后导入备份');
+}
+</script>
+<script async src="push-b1.1.js" integrity="sha384-2bzljjp87kFoUQxG4DdLuajpktc2etEBLmner7jGXMmX7TuSxpvSlxYtWD/5FX09"></script>
 <script src="infinity.js"></script>
 <script src="mepage.js"></script>
 <script src="worldbook.js"></script>

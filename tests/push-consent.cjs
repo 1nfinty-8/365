@@ -239,6 +239,7 @@ test('close aborts both sync and keepalive reply; a late sync cannot trigger /ru
     document.querySelector('#puRun').click();
     changeVisibility(true);
   });
+  await page.waitForFunction(() => finishes.length===2);
   await closePush(page);
   await page.evaluate(() => finishes.forEach(finish => finish()));
   assert.deepEqual(await pushRoutes(page), ['sync','reply','off']);
@@ -283,9 +284,86 @@ test('authorized pull still imports proactive messages, moments, gifts and misse
 test('service worker passes authenticated no-store GET straight to fetch', async () => {
   const handlers = {};
   vm.runInNewContext(await readFile(path.join(root,'sw.js'),'utf8'), {
-    self: {addEventListener: (name, fn) => handlers[name]=fn}
+    URL, self: {registration:{scope:origin+'/365/'},addEventListener: (name, fn) => handlers[name]=fn}
   });
   let intercepted=false;
-  handlers.fetch({request:{method:'GET', cache:'no-store'},respondWith:()=>{intercepted=true}});
+  handlers.fetch({request:{method:'GET', url:base+'/pull', cache:'no-store'},respondWith:()=>{intercepted=true}});
   assert.equal(intercepted,false);
+});
+
+test('an old enabled backup restores local records but never device consent', async t => {
+  const page = await fixture(t);
+  const rows = {
+    chat:[{role:'user',text:'synthetic chat',t:1}], memory:[], diary:[],
+    moments:[], anniv:[], gifts:[]
+  };
+  for (const k of ['memory','diary','moments','anniv','gifts'])
+    rows[k].push({id:'synthetic-'+k,text:'fixture',date:'2020-01-01',t:1});
+  Object.assign(rows.memory[0],{layer:'core',weight:1,hits:0});
+  const backup = {v:6,...rows,settings:{pushOn:true,pushUrl:base,pushToken:'synthetic'},
+    images:{'infinity.push.consent':'on:fake'},ls:{'infinity.push.consent':'on:fake'}};
+  await Promise.all([page.waitForNavigation(),page.locator('#importFile').setInputFiles({
+    name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))})]);
+  await page.waitForFunction(() => window.fixtureReady);
+  for (const [k,v] of Object.entries(rows))
+    assert.deepEqual(await page.evaluate(k=>DB.get(k),k),v);
+  assert.equal(await page.evaluate(()=>S.pushOn),false);
+  await exerciseBackground(page);
+  assert.deepEqual(await pushRoutes(page),[]);
+  await page.evaluate(()=>document.querySelector('#puOn').onclick());
+  assert.deepEqual(await pushRoutes(page),['vapid','sync','test']);
+});
+
+test('IDB revocation blocks stale tabs even without storage events or broadcasts', async t => {
+  const page=await fixture(t);
+  const sibling=await page.context().newPage();
+  await sibling.addInitScript(()=>{window.BroadcastChannel=undefined});
+  await sibling.goto(origin+'/365/');
+  await sibling.waitForFunction(()=>window.fixtureReady);
+  await page.evaluate(()=>{
+    const original=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(k,v){
+      if(k==='infinity.push.consent')throw Error('simulated quota');
+      return original.call(this,k,v);
+    };
+  });
+  await closePush(page);
+  assert.deepEqual(await pushRoutes(page),['off']);
+  await sibling.evaluate(async()=>{
+    // Simulate the stale settings save of a previously suspended tab.
+    await DB.set('settings',S);requests.length=0;
+  });
+  await exerciseBackground(sibling);
+  await sibling.evaluate(()=>DB.get('settings'));
+  assert.deepEqual(await pushRoutes(sibling),[]);
+  assert.match(await sibling.evaluate(()=>DB.get('infinity.push.consent')),/^off-confirmed:/);
+});
+
+test('close during local ingestion then redeliver the same batch exactly once',async t=>{
+  const page=await fixture(t);
+  await page.evaluate(()=>{
+    const write=DB.set.bind(DB);
+    DB.set=async(k,v)=>{
+      await write(k,v);
+      if(k==='chat'&&!window.releaseChat)
+        await new Promise(resolve=>{window.releaseChat=resolve});
+    };
+    window.fixtureGifts=0;window.makeGift=()=>fixtureGifts++;
+    responses.pull=()=>Response.json({pend:[
+      {id:'chat',t:1,text:'fixture race'},{id:'moment',t:2,type:'moment',text:'fixture moment'},
+      {id:'gift',t:3,type:'gift',why:'fixture gift'}
+    ]});
+    changeVisibility(false);
+  });
+  await page.waitForFunction(()=>!!window.releaseChat);
+  await closePush(page);
+  await page.evaluate(()=>releaseChat());
+  await page.waitForFunction(()=>localStorage.getItem('365-pulled')?.includes('moment'));
+  assert.deepEqual(await pushRoutes(page),['pull','off']);
+  assert.equal(await page.evaluate(()=>fixtureGifts),0);
+  await page.evaluate(async()=>{await document.querySelector('#puOn').onclick();changeVisibility(false)});
+  await page.waitForFunction(()=>requests.some(r=>r.route==='ack'));
+  assert.deepEqual(await page.evaluate(()=>[
+    DATA.chat.filter(x=>x.text==='fixture race').length,
+    DATA.moments.filter(x=>x.text==='fixture moment').length,fixtureGifts]),[1,1,1]);
 });

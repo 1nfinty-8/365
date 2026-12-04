@@ -62,6 +62,8 @@ const DATA={chat:[],moments:[],anniv:null,diary:[],capsule:[],memory:[],library:
 const LISTS=['chat','moments','diary','capsule','wish','screen','phone'];
 const strip=v=>Array.isArray(v)?v.map(o=>{if(!o||typeof o!=='object')return o;const c={};for(const k in o)if(k[0]!=='_')c[k]=o[k];return c}):v;
 const saveData=k=>DB.set(k,strip(DATA[k]));
+// This device-only key is outside the exported settings and image namespaces.
+const PUSH_CONSENT_KEY='infinity.push.consent';
 let saveT;
 function saveSettings(){clearTimeout(saveT);saveT=setTimeout(()=>DB.set('settings',S),400)}
 
@@ -262,11 +264,19 @@ $('#importBtn').onclick=()=>$('#importFile').click();
 $('#importFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const d=JSON.parse(await f.text());if(!confirm('导入会覆盖现在的所有数据，确定吗？'))return;
     toast('正在导入…');
-    await DB.set('settings',d.settings||{});await DB.set('avatars',d.avatars||{});await DB.set('bg',d.bg||null);
+    const stop='off-import:'+crypto.randomUUID();
+    clearTimeout(saveT);
+    S.pushOn=false;
+    window.dispatchEvent(new Event('push-import-stop'));
+    try{localStorage.setItem(PUSH_CONSENT_KEY,stop)}catch{}
+    await DB.set(PUSH_CONSENT_KEY,stop);
+    const settings={...d.settings,pushOn:false,pushOffPending:false};
+    delete settings.pushGrant;
+    await DB.set('settings',settings);await DB.set('avatars',d.avatars||{});await DB.set('bg',d.bg||null);
     const ex=d.extra||{};
     for(const k of Object.keys(DATA)){const v=d[k]!==undefined?d[k]:ex[k];await DB.set(k,v!==undefined?v:(k==='anniv'?null:[]))}
-    for(const k in (d.images||{}))await DB.set(k,d.images[k]);
-    for(const k in (d.ls||{}))localStorage.setItem(k,d.ls[k]);
+    for(const k in (d.images||{}))if(k.startsWith('img:'))await DB.set(k,d.images[k]);
+    for(const k in (d.ls||{}))if(k.startsWith('365-'))localStorage.setItem(k,d.ls[k]);
     location.reload()}
   catch(err){toast('这个文件读不了')}};
 $('#clearChatBtn').onclick=async()=>{if(!confirm('真的要清空和'+S.hisName+'的聊天记录吗？清空就找不回来了。'))return;
@@ -289,6 +299,7 @@ async function cleanImages(){try{
   for(const k of keys)if(!used.has(k)&&!IMG.fresh.has(k))await DB.del(k)}catch(e){}}
 
 /* ---------- 启动 ---------- */
+let localBootComplete=false;
 async function boot(){
   try{
     await DB.open();
@@ -300,6 +311,7 @@ async function boot(){
     initSwatches();applyLook();bindSettings();initFold();renderHome();renderAvatars();
     await migrateImages();
     for(const f of HOOKS.ready){try{await f()}catch(e){console.error(e)}}
+    localBootComplete=true;
     fit();navigator.storage?.persist?.();
     setTimeout(cleanImages,3000);
   }catch(e){toast('启动出错：'+e.message)}
