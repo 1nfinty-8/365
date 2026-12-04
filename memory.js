@@ -196,12 +196,12 @@ window.recordMemoryHits=async (ids,answer)=>{
   await commitWeights(snapshot,next);
 };
 async function commitWeights(snapshot,next){
-  const tx=DB.db.transaction('kv','readwrite'),store=tx.objectStore('kv'),read=store.get('memory');
-  const wrote=await new Promise((resolve,reject)=>{
-    let written=false;tx.oncomplete=()=>resolve(written);tx.onabort=()=>reject(tx.error);
+  const wrote=await DB.run('readwrite',tx=>new Promise((resolve,reject)=>{
+    const store=tx.objectStore('kv'),read=store.get('memory');
+    let written=false;tx.oncomplete=()=>resolve(written);tx.onabort=()=>reject(tx.error||new Error('记忆写入已取消'));
     read.onsuccess=()=>{if(JSON.stringify(read.result||[])!==JSON.stringify(snapshot))return;
       store.put(next,'memory');written=true};
-  });
+  }));
   if(wrote&&JSON.stringify(strip(DATA.memory))===JSON.stringify(snapshot))DATA.memory=next;
 }
 HOOKS.persona.push(({scene,hits})=>{
