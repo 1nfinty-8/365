@@ -1,7 +1,7 @@
-const RELEASE="static-a40de8ae2fede0a7fc5cb2a22fbd3adccc5eb0dc973e607d5de563fc77ca9992", FILES={
+const RELEASE="static-0a4230bae93244de652093b5346a90b0ea9428135066da726e5ade4faeb5b669", FILES={
   "anniv.js": "41ef869136bb08b3d14365d6cf9c4e8e85431848b506a19b0e895af16fcd46e7",
   "apis.js": "490c49e415afb8b763ae53d3b2b126379d94b2b8dcad7aa72d3fd7d3f6f2d780",
-  "app.js": "8dfd4955723854d5ba47f3c67891dfeba5f0bda8759eaea8fa5dc3802fced93a",
+  "app.js": "e5cea2e0a3e615a01f9daac57d1725441a77ef72a880fe9be1ccaf47b2c6a880",
   "apple-touch-icon.png": "b8f7c33bb45ec06e53c1476a6807796062b4ff46bcf902cf1b73b898f5ff1ca3",
   "calendar.js": "b5147f6b348b365fa58bb3a09ecee9a22c8985ddcc0ae78bb463e3f98b6dc1d3",
   "call.js": "4d9574995df6defb4e943b6655bf67996e046fcd3470463659706d955d41db97",
@@ -64,7 +64,7 @@ const RELEASE="static-a40de8ae2fede0a7fc5cb2a22fbd3adccc5eb0dc973e607d5de563fc77
   "library.js": "17e276c2dc18fb1276c1e8338ed85ccc8a6c1865481dd205100ee4b603dc53bc",
   "manifest.json": "33a04ca24c6a5ebc6253d701c2b01aaf6b97f4bdd215e87ca42cfa6326ab95f4",
   "material.js": "1911a9f344d58120bce4bf98c022bcf821240fc672a8eaea392d262805bdf891",
-  "memory.js": "884b3473e147cda1eca93be34bbd039743d55b1b06304c767ba58e47718cafb1",
+  "memory.js": "138c97b7291d2102fba12623ae5244449e8473704a1362471535c82776d4a10a",
   "mepage.js": "944376cdfcb5d39f22673a22e41ae74efbd68a000462dd9ea6736af6390a0379",
   "momauto.js": "c01a8e67d35a83c1808a5afaf202cd2f4b4a239b9cc121c58c01e0897aa6820c",
   "moments.js": "38e899e37cee6cee5b2d4d1b3921a170617c9ba9f1e8745559ae7d1d5942b89c",
