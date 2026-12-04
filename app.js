@@ -17,9 +17,58 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');cl
 const HOOKS={ready:[],page:[],refresh:[],context:[],persona:[]};
 
 /* ---------- 存储 ---------- */
-const DB={db:null,
-  open(){return new Promise((res,rej)=>{const r=indexedDB.open('home365',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{this.db=r.result;res()};r.onerror=()=>rej(r.error)})},
-  req(mode,fn){return new Promise((res,rej)=>{const tx=this.db.transaction('kv',mode);const r=fn(tx.objectStore('kv'));tx.oncomplete=()=>res(r.result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)})},
+const DB={
+  db:null,opening:null,openedOnce:false,versionChanged:false,
+  invalidate(db){if(this.db===db)this.db=null},
+  open(){
+    if(this.versionChanged)return Promise.reject(new Error('数据库版本已变化，请重新打开应用'));
+    if(this.db)return Promise.resolve(this.db);
+    if(this.opening)return this.opening;
+    this.opening=new Promise((resolve,reject)=>{
+      const request=indexedDB.open('home365',1);
+      request.onupgradeneeded=()=>{
+        // Only first boot can create a database. Recovery must not replace missing data.
+        if(this.openedOnce){request.transaction.abort();return}
+        request.result.createObjectStore('kv');
+      };
+      request.onerror=()=>reject(request.error);
+      request.onsuccess=()=>{
+        const db=request.result;
+        this.db=db;
+        this.openedOnce=true;
+        db.addEventListener('close',()=>this.invalidate(db));
+        db.addEventListener('versionchange',()=>{
+          if(this.db!==db)return;
+          this.versionChanged=true;
+          this.invalidate(db);
+          db.close();
+        });
+        resolve(db);
+      };
+    }).finally(()=>{this.opening=null});
+    return this.opening;
+  },
+  run(mode,start){
+    const begin=(db,recover)=>{
+      let tx;
+      try{tx=db.transaction('kv',mode)}catch(error){
+        if(error.name!=='InvalidStateError')throw error;
+        this.invalidate(db);
+        // No transaction exists yet. Never rerun the operation after its callback starts.
+        if(recover)return this.open().then(next=>begin(next,false));
+        throw error;
+      }
+      return start(tx);
+    };
+    if(!this.db)return this.open().then(db=>begin(db,false));
+    try{return Promise.resolve(begin(this.db,true))}catch(error){return Promise.reject(error)}
+  },
+  req(mode,fn){return this.run(mode,tx=>new Promise((res,rej)=>{
+    tx.onabort=()=>rej(tx.error||new Error('数据库事务已取消'));
+    let request;
+    try{request=fn(tx.objectStore('kv'))}catch(error){tx.abort();rej(error);return}
+    tx.oncomplete=()=>res(request.result);
+  }));},
   get(k){return this.req('readonly',s=>s.get(k))},
   set(k,v){return this.req('readwrite',s=>s.put(v,k))},
   del(k){return this.req('readwrite',s=>s.delete(k))},
@@ -126,34 +175,33 @@ async function commitBatch(key,batch,changes,draining=false){
   const ids=previous[0]?.t===t?[...previous[0].ids]:[];
   ids.push(...batch.filter(m=>m.t===t).map(m=>m.batchId));
   const progress=[{t,ids,draining}];
-  const tx=DB.db.transaction('kv','readwrite'),store=tx.objectStore('kv');
-  const completed=new Promise((resolve,reject)=>{
-    tx.oncomplete=resolve;
-    tx.onabort=()=>reject(tx.error||new Error('数据已有变化，请重新打开后整理'));
-  });
   // Compare source snapshots inside the same IDB transaction before writing.
   const entries={...changes,[key]:progress};
   const chat=strip(DATA.chat);
-  const reads=Object.keys(entries).map(k=>[k,store.get(k),JSON.stringify(strip(DATA[k]))]);
-  const last=store.get('chat');
-  last.onsuccess=()=>{
-    try{
-      if(reads.some(([,r,expected])=>JSON.stringify(r.result??[])!==expected))return tx.abort();
-      const disk=last.result||[];
-      const omitId=(k,v)=>k==='batchId'?undefined:v;
-      if(JSON.stringify(disk,omitId)!==JSON.stringify(chat,omitId))return tx.abort();
-      // A competing summarizer may already have assigned IDs for the same rows.
-      if(disk.some((m,i)=>m.batchId&&m.batchId!==chat[i].batchId))return tx.abort();
-      store.put(chat,'chat');
-      for(const [k,v] of Object.entries(entries))store.put(strip(v),k);
-    }catch{tx.abort()}
-  };
-  await completed;
+  await DB.run('readwrite',tx=>new Promise((resolve,reject)=>{
+    const store=tx.objectStore('kv');
+    tx.oncomplete=resolve;
+    tx.onabort=()=>reject(tx.error||new Error('数据已有变化，请重新打开后整理'));
+    const reads=Object.keys(entries).map(k=>[k,store.get(k),JSON.stringify(strip(DATA[k]))]);
+    const last=store.get('chat');
+    last.onsuccess=()=>{
+      try{
+        if(reads.some(([,r,expected])=>JSON.stringify(r.result??[])!==expected))return tx.abort();
+        const disk=last.result||[];
+        const omitId=(k,v)=>k==='batchId'?undefined:v;
+        if(JSON.stringify(disk,omitId)!==JSON.stringify(chat,omitId))return tx.abort();
+        // A competing summarizer may already have assigned IDs for the same rows.
+        if(disk.some((m,i)=>m.batchId&&m.batchId!==chat[i].batchId))return tx.abort();
+        store.put(chat,'chat');
+        for(const [k,v] of Object.entries(entries))store.put(strip(v),k);
+      }catch{tx.abort()}
+    };
+  }));
   Object.assign(DATA,entries);
 }
 
 let saveT;
-function saveSettings(){clearTimeout(saveT);saveT=setTimeout(()=>DB.set('settings',S),400)}
+function saveSettings(){clearTimeout(saveT);saveT=setTimeout(()=>DB.set('settings',S).catch(error=>toast('设置未能保存：'+error.message)),400)}
 
 /* ---------- 工具 ---------- */
 function dayCount(){if(!S.startDate)return 1;return daysBetween(parseDate(S.startDate),today())+1}
@@ -456,15 +504,15 @@ async function restoreBackup({entries,local}){
   await DB.req('readwrite',store=>store.add(previous,RESTORE_JOURNAL));
   try{
     for(const [k,v] of local)localStorage.setItem(k,v);
-    await new Promise((resolve,reject)=>{
-      const tx=DB.db.transaction('kv','readwrite'),store=tx.objectStore('kv');
+    await DB.run('readwrite',tx=>new Promise((resolve,reject)=>{
+      const store=tx.objectStore('kv');
       tx.oncomplete=resolve;
       tx.onabort=()=>reject(tx.error||new Error('事务已取消'));
       try{
         for(const [k,v] of entries)store.put(v,k);
         store.delete(RESTORE_JOURNAL);
       }catch(e){tx.abort();reject(e)}
-    });
+    }));
     for(const key of entries.keys())if(key.startsWith('img:'))IMG.forget(key);
   }catch(e){await recoverRestore();throw e}
 }
