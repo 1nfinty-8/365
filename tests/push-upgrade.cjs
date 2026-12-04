@@ -66,3 +66,49 @@ test('single device lab restores synthetic backup and exercises two live tabs',a
   await sibling.evaluate(()=>DB.get('settings'));
   assert.deepEqual(await sibling.evaluate(()=>fixtureCalls),[]);
 });
+
+test('shared timing evidence orders two tab sends against the failed marker and the IDB commit',async t=>{
+  const lab=await start();t.after(lab.close);
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  t.after(()=>browser.close());
+  const ctx=await browser.newContext();
+  const a=await ctx.newPage();
+  a.on('dialog',d=>d.accept());
+  await a.goto(lab.origin+'/timing/?device');
+  const ready=p=>p.waitForFunction(()=>window.labReady&&document.querySelector('#puOn'));
+  await ready(a);
+  await Promise.all([a.waitForNavigation(),a.getByText('导入合成旧备份',{exact:true}).click()]);
+  await ready(a);
+  await a.getByText('显式开启模拟通知',{exact:true}).click();
+  await a.waitForFunction(()=>fixtureCalls.includes('test'));
+  const [b]=await Promise.all([ctx.waitForEvent('page'),a.getByText('打开第二标签',{exact:true}).click()]);
+  await ready(b);
+  const tabs=await Promise.all([a,b].map(p=>p.evaluate(()=>labTrace.tab)));
+  assert.notEqual(...tabs);
+  await a.getByText('标记本轮开始',{exact:true}).click();
+  await b.evaluate(()=>{
+    Object.defineProperty(document,'hidden',{value:true,configurable:true});
+    window.dispatchEvent(new Event('visibilitychange'));
+    delete document.hidden;
+  });
+  await b.waitForFunction(()=>fixtureCalls.includes('reply'));
+  await a.getByText('模拟回前台',{exact:true}).click();
+  await a.waitForFunction(()=>fixtureCalls.includes('pull'));
+  await a.getByText('仅本页模拟标记写入失败',{exact:true}).click();
+  await a.getByText('关闭模拟通知',{exact:true}).click();
+  await a.waitForFunction(async()=>(await labTrace.rows()).some(r=>r.event==='IDB 已提交'&&r.detail==='门禁 已撤销'));
+  await b.getByText('模拟回前台',{exact:true}).click();
+  await b.waitForFunction(async()=>(await labTrace.rows()).some(r=>r.tab===labTrace.tab&&r.event==='触发'&&r.detail==='模拟回前台'));
+  await b.evaluate(()=>DB.get('settings'));
+  const all=await b.evaluate(()=>labTrace.rows());
+  const rows=all.slice(all.findIndex(r=>r.event==='本轮开始'));
+  const click=rows.find(r=>r.event==='点击关闭');
+  const stop=rows.find(r=>r.event==='IDB 已提交'&&r.detail==='门禁 待撤销');
+  assert.ok(click&&stop&&stop.seq>click.seq);
+  for(const [route,tab,from] of [['reply',tabs[1],'模拟转后台'],['pull',tabs[0],'模拟回前台']]){
+    assert.ok(rows.some(r=>r.tab===tab&&r.event==='模拟发送'&&r.detail.startsWith('/'+route+' · 门禁 #')&&r.from===from&&r.t<=click.t),route);
+  }
+  assert.ok(rows.some(r=>r.event==='本地标记写入失败'&&r.detail==='待撤销'));
+  assert.deepEqual(rows.filter(r=>r.event==='模拟发送'&&r.t>=stop.t).map(r=>r.detail),['/off']);
+  assert.ok(await b.locator('pre').last().innerText().then(s=>s.includes('停发提交')));
+});

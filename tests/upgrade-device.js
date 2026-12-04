@@ -5,8 +5,9 @@ if(location.search==='?device'){
   document.body.append(panel);
   const title=document.createElement('h2');title.textContent='B1 合成数据补验';panel.append(title);
   const result=document.createElement('pre');panel.append(result);
+  const trace=window.labTrace;
   function show(){
-    result.textContent='安全脚本 '+(document.querySelector('#puSet')?'已加载':'未加载')+'\n本页请求 '+JSON.stringify(fixtureCalls)+'\n通知 '+(S.pushOn?'开启':'关闭')+
+    result.textContent=(trace?'本次页面 '+trace.tab+'\n':'')+'安全脚本 '+(document.querySelector('#puSet')?'已加载':'未加载')+'\n本页请求 '+JSON.stringify(fixtureCalls)+'\n通知 '+(S.pushOn?'开启':'关闭')+
       '\n合成聊天 '+DATA.chat.filter(m=>m.text==='fixture').length;
   }
   function button(label,run){
@@ -26,14 +27,56 @@ if(location.search==='?device'){
   });
   button('打开第二标签',()=>window.open(location.href));
   button('仅本页模拟标记写入失败',()=>{
+    if(trace)return trace.inject();
     const set=Storage.prototype.setItem;
     Storage.prototype.setItem=function(k,v){
       if(k==='infinity.push.consent')throw Error('合成存储故障');
       return set.call(this,k,v);
     };
   });
-  button('重置本页计数',()=>{fixtureCalls.length=0});
-  button('关闭模拟通知',()=>document.querySelector('#puOff').onclick());
-  button('模拟回前台',()=>window.dispatchEvent(new Event('visibilitychange')));
+  button('重置本页计数',()=>{trace?.log('本页清零','历史发送事件保留');fixtureCalls.length=0});
+  button('关闭模拟通知',()=>{
+    const run=()=>document.querySelector('#puOff').onclick();
+    if(!trace)return run();
+    trace.log('点击关闭');return trace.during('关闭按钮',run);
+  });
+  button('模拟回前台',()=>{
+    if(document.hidden){trace?.log('未模拟','当前标签不可见');return}
+    window.dispatchEvent(new Event('visibilitychange'));
+  });
+  if(trace){
+    button('标记本轮开始',()=>trace.log('本轮开始'));
+    const timeline=document.createElement('pre');
+    timeline.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 monospace';
+    panel.append(timeline);
+    let reading=false;
+    const time=t=>new Date(t).toLocaleTimeString('zh-CN',{hour12:false})+'.'+String(Math.floor(t)%1000).padStart(3,'0');
+    async function redraw(){
+      if(reading)return;reading=true;
+      try{
+        const all=await trace.rows();
+        const start=all.map(r=>r.event).lastIndexOf('本轮开始');
+        const rows=all.slice(Math.max(0,start));
+        const click=rows.slice().reverse().find(r=>r.event==='点击关闭');
+        const stop=click&&rows.find(r=>r.tab===click.tab&&r.seq>click.seq&&r.event==='IDB 已提交'&&r.detail==='门禁 待撤销');
+        const phase=r=>{
+          if(!click)return '尚无关闭记录';
+          function order(b){return r.tab===b.tab?r.seq-b.seq:r.t-b.t}
+          if(order(click)<0)return '点击前';
+          if(order(click)===0||stop&&order(stop)===0)return '同刻待判';
+          if(stop&&order(stop)>0)return '提交后';
+          return '关闭中';
+        };
+        const sends=rows.filter(r=>r.event==='模拟发送');
+        timeline.textContent=(trace.failed?'记录写入失败，本轮无效\n':'')+
+          '点击关闭 '+(click?time(click.t):'待记录')+' · 停发提交 '+(stop?time(stop.t):'待记录')+'\n'+
+          '提交后敏感发送 '+(stop?sends.filter(r=>phase(r)==='提交后'&&!r.detail.startsWith('/off')).length:'待判')+'\n'+
+          rows.slice(-100).map(r=>time(r.t)+' '+r.tab.slice(0,8)+' #'+r.seq+' '+r.event+' '+r.detail+
+            ' · '+r.from+' · 内存'+r.memory+'/本地'+r.ls+(r.hidden?' · 后台':' · 前台')+
+            (r.event==='模拟发送'?' · '+phase(r):'')).join('\n');
+      }catch{timeline.textContent='无法读取共享诊断，本轮无效'}finally{reading=false}
+    }
+    setInterval(redraw,500);redraw();
+  }
   setInterval(show,500);
 }

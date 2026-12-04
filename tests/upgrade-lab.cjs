@@ -9,7 +9,7 @@ const panel=`<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="vi
 <title>B1 升级补验</title><h1>B1 升级补验</h1><p>仅限此隔离来源。先准备旧缓存，再切换控制器。旧脚本为无网络的计数探针。</p>
 <button id="seed">准备旧缓存</button> <button id="upgrade">切换到候选 SW</button>
 <button id="legacy">检查旧入口</button> <button id="open">打开合成数据补验页</button>
-<p>脚本来源 <select id="mode"><option value="normal">正常</option><option value="slow">弱网超时</option><option value="offline">安全脚本不可达</option><option value="wrong">摘要不匹配</option></select>
+<p><a href="/timing/?device">打开双标签时序补验</a></p><p>脚本来源 <select id="mode"><option value="normal">正常</option><option value="slow">弱网超时</option><option value="offline">安全脚本不可达</option><option value="wrong">摘要不匹配</option></select>
 <button id="apply">应用并准备冷启动</button></p><output id="result" aria-live="polite"></output><script>
 const scope='/app/';
 apply.onclick=async()=>{
@@ -40,7 +40,9 @@ async function start(port=0,cloudPreview=false){
   const server=http.createServer(async(req,res)=>{
     try{
       if(!cloudPreview&&req.headers.host!=='127.0.0.1:'+server.address().port){res.writeHead(403).end();return}
-      const p=new URL(req.url,'http://127.0.0.1').pathname;
+      const pathname=new URL(req.url,'http://127.0.0.1').pathname;
+      const timing=pathname.startsWith('/timing/');
+      const p=timing?pathname.replace('/timing/','/app/'):pathname;
       const send=(type,body)=>{res.setHeader('Content-Type',type);res.end(body)};
       res.setHeader('Cache-Control','no-store');
       res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; form-action 'none'; object-src 'none'");
@@ -58,16 +60,23 @@ async function start(port=0,cloudPreview=false){
         if(config.mode==='wrong')return send('text/javascript','window.oldExecuted=true');
         if(config.mode==='slow')await new Promise(resolve=>setTimeout(resolve,5200));
       }
+      if(timing&&p==='/app/manifest.json')return send('application/manifest+json',JSON.stringify({
+        name:'B1 时序补验',short_name:'B1 补验',scope:'/timing/',start_url:'/timing/?device',display:'standalone',
+        icons:[{src:'/app/apple-touch-icon.png',sizes:'512x512',type:'image/png'}]}));
+      if(p==='/trace.js')return send('text/javascript',await fs.readFile(path.join(__dirname,'upgrade-trace.js')));
       if(p==='/app/'||p==='/app/index.html'){
-        const html=await fs.readFile(path.join(root,'index.html'),'utf8');
+        let html=await fs.readFile(path.join(root,'index.html'),'utf8');
+        if(timing)html=html.replace('<head>','<head><script src="/trace.js"></script>')
+          .replace('<script src="app.js"></script>','<script src="app.js"></script><script>labTrace.watchGate()</script>');
         // Register SW only via the panel. Never request subscriptions on this origin.
         return send('text/html;charset=utf-8',html.replace('<head>',`<head><script>
+          window.labDisplayMode=(navigator.standalone||matchMedia('(display-mode: standalone)').matches)?'主屏幕':'浏览器';
           window.fixtureCalls=[];window.fetch=async(input)=>{
             const u=new URL(input,location.href),r=u.pathname.slice(1);
             if(u.origin!=='https://receiver.invalid'||!['vapid','test','run','sync','reply','ack','off','pull'].includes(r)){
-              fixtureCalls.push('blocked');throw Error('隔离模式');
+              window.labTrace?.request('blocked');fixtureCalls.push('blocked');throw Error('隔离模式');
             }
-            fixtureCalls.push(r);return Response.json(r==='vapid'?{key:'AA'}:r==='pull'?{pend:[]}:{ok:true});
+            window.labTrace?.request(r);fixtureCalls.push(r);return Response.json(r==='vapid'?{key:'AA'}:r==='pull'?{pend:[]}:{ok:true});
           };
           const reg={pushManager:{getSubscription:async()=>null,subscribe:async()=>({
             toJSON:()=>({endpoint:'https://example.invalid/sub'}),unsubscribe:async()=>true})}};
