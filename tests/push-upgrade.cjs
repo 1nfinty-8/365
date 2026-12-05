@@ -72,6 +72,17 @@ test('shared timing evidence orders two tab sends against the failed marker and 
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   t.after(()=>browser.close());
   const ctx=await browser.newContext();
+  // Abort one diagnostic transaction independently of the candidate's consent marker fault.
+  await ctx.addInitScript(()=>{
+    const transact=IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction=function(...args){
+      const tx=transact.apply(this,args);
+      if(this.name==='b1-timing-journal-v2'&&args[1]==='readwrite'&&window.abortJournal){
+        window.abortJournal=false;tx.abort();
+      }
+      return tx;
+    };
+  });
   const a=await ctx.newPage();
   a.on('dialog',d=>d.accept());
   await a.goto(lab.origin+'/timing/?device');
@@ -95,11 +106,16 @@ test('shared timing evidence orders two tab sends against the failed marker and 
   await a.getByText('模拟回前台',{exact:true}).click();
   await a.waitForFunction(()=>fixtureCalls.includes('pull'));
   await a.getByText('仅本页模拟标记写入失败',{exact:true}).click();
+  await a.evaluate(()=>{window.abortJournal=true});
   await a.getByText('关闭模拟通知',{exact:true}).click();
   await a.waitForFunction(async()=>(await labTrace.rows()).some(r=>r.event==='IDB 已提交'&&r.detail==='门禁 已撤销'));
   await b.getByText('模拟回前台',{exact:true}).click();
   await b.waitForFunction(async()=>(await labTrace.rows()).some(r=>r.tab===labTrace.tab&&r.event==='触发'&&r.detail==='模拟回前台'));
   await b.evaluate(()=>DB.get('settings'));
+  await b.getByText('记录本页核对终点',{exact:true}).click();
+  await a.waitForFunction(()=>labTrace.health.errors>=1&&labTrace.health.pending===0);
+  await a.getByText('记录本页核对终点',{exact:true}).click();
+  await b.waitForFunction(()=>document.body.innerText.includes('两页核对终点前序号完整')&&document.body.innerText.includes('提交至第二标签终点的敏感发送 0'));
   const all=await b.evaluate(()=>labTrace.rows());
   const rows=all.slice(all.findIndex(r=>r.event==='本轮开始'));
   const click=rows.find(r=>r.event==='点击关闭');

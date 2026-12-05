@@ -2,13 +2,50 @@
 (()=>{
   const key='infinity.push.consent';
   const tab=crypto.randomUUID();
-  const nativeOpen=indexedDB.open.bind(indexedDB);
-  const db=new Promise((ok,fail)=>{
-    const r=nativeOpen('b1-timing-events-v1',1);
-    r.onupgradeneeded=()=>r.result.createObjectStore('events',{autoIncrement:true});
-    r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);
-  });
-  let seq=0,source='',gate=null,failed=false,inject=false;
+  // Use native IDB directly, outside the application's DB adapter and injected Storage.setItem.
+  const nativeOpen=IDBFactory.prototype.open.bind(indexedDB);
+  const write=IDBObjectStore.prototype.put;
+  const pending=[];
+  let connection,writing=false,seq=0,source='',gate=null,inject=false;
+  let errorName='',errors=0;
+  function database(){
+    if(!connection)connection=new Promise((ok,fail)=>{
+      const r=nativeOpen('b1-timing-journal-v2',1);
+      r.onupgradeneeded=()=>r.result.createObjectStore('events',{keyPath:['tab','seq']});
+      r.onsuccess=()=>{
+        const db=r.result;
+        db.onclose=()=>{connection=null};
+        db.onversionchange=()=>{connection=null;db.close()};
+        ok(db);
+      };
+      r.onerror=()=>fail(r.error);
+    });
+    return connection;
+  }
+  async function flush(){
+    if(writing||!pending.length)return;
+    writing=true;
+    try{
+      const db=await database();
+      const batch=pending.slice();
+      await new Promise((ok,fail)=>{
+        const tx=db.transaction('events','readwrite');
+        tx.oncomplete=ok;
+        tx.onabort=()=>fail(tx.error||new DOMException('','AbortError'));
+        for(const row of batch)write.call(tx.objectStore('events'),row);
+      });
+      pending.splice(0,batch.length);errorName='';
+    }catch(e){
+      const firstFailure=!errorName;
+      errors++;errorName=e.name||'Error';
+      if(firstFailure)log('诊断写入待补',errorName+' · 起始序号 #'+pending[0].seq,'诊断存储');
+      const previous=connection;connection=null;
+      previous?.then(db=>db.close(),()=>{});
+    }finally{
+      writing=false;
+      if(pending.length)setTimeout(flush,errorName?1000:0);
+    }
+  }
   function state(v){
     if(v==null)return '无';
     for(const [prefix,name] of [['on:','开启'],['off-pending:','待撤销'],['off-confirmed:','已撤销'],['off-import:','导入停发']])
@@ -20,10 +57,7 @@
     try{memory=S.pushOn===true?'开启':'关闭'}catch{}
     try{ls=state(localStorage.getItem(key))}catch{}
     const row={tab,seq:++seq,t:performance.timeOrigin+performance.now(),event,detail,from,memory,ls,hidden:document.hidden};
-    db.then(database=>{
-      const tx=database.transaction('events','readwrite');
-      tx.onabort=()=>{failed=true};tx.objectStore('events').add(row);
-    }).catch(()=>{failed=true});
+    pending.push(row);flush();
     return row.seq;
   }
   function during(label,fn){
@@ -91,14 +125,14 @@
     log('模拟发送','/'+route+(gate?' · 门禁 #'+gate.id+' '+gate.state:''),from);
   }
   async function rows(){
-    const database=await db;
+    const journal=await database();
     return new Promise((ok,fail)=>{
-      const r=database.transaction('events').objectStore('events').getAll();
+      const r=journal.transaction('events').objectStore('events').getAll();
       r.onsuccess=()=>ok(r.result.sort((a,b)=>a.t-b.t||a.tab.localeCompare(b.tab)||a.seq-b.seq));
       r.onerror=()=>fail(r.error);
     });
   }
-  window.labTrace={tab,log,during,request,watchGate,rows,get failed(){return failed},
+  window.labTrace={tab,log,during,request,watchGate,rows,get health(){return {pending:pending.length,errorName,errors}},
     inject(){inject=true;log('注入故障','仅本页 localStorage 标记写入')}};
   log('页面启动',window.labDisplayMode);
 })();

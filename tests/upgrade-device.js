@@ -43,7 +43,8 @@ if(timingPanel&&!window.labTrace){
   button('关闭模拟通知',()=>{
     const run=()=>document.querySelector('#puOff').onclick();
     if(!trace)return run();
-    trace.log('点击关闭');return trace.during('关闭按钮',run);
+    trace.log('点击关闭');
+    return Promise.resolve(trace.during('关闭按钮',run)).then(()=>trace.log('关闭操作返回'));
   });
   button('模拟回前台',()=>{
     if(document.hidden){trace?.log('未模拟','当前标签不可见');return}
@@ -51,6 +52,7 @@ if(timingPanel&&!window.labTrace){
   });
   if(trace){
     button('标记本轮开始',()=>trace.log('本轮开始'));
+    button('记录本页核对终点',()=>trace.log('核对终点'));
     const timeline=document.createElement('pre');
     timeline.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 monospace';
     panel.append(timeline);
@@ -73,9 +75,25 @@ if(timingPanel&&!window.labTrace){
           return '关闭中';
         };
         const sends=rows.filter(r=>r.event==='模拟发送');
-        timeline.textContent=(trace.failed?'记录写入失败，本轮无效\n':'')+
+        // Verify the entire per-page sequence through each recorded endpoint.
+        const closed=stop&&rows.find(r=>r.tab===stop.tab&&r.seq>stop.seq&&r.event==='关闭操作返回');
+        const foreground=stop&&rows.find(r=>r.tab!==stop.tab&&r.t>stop.t&&r.event==='触发'&&r.detail==='模拟回前台');
+        const peerEnd=foreground&&rows.slice().reverse().find(r=>r.tab===foreground.tab&&r.seq>foreground.seq&&r.event==='核对终点');
+        const closerEnd=closed&&peerEnd&&rows.find(r=>r.tab===closed.tab&&r.t>peerEnd.t&&r.event==='核对终点');
+        function contiguous(end){
+          if(!end)return false;
+          const seqs=new Set(all.filter(r=>r.tab===end.tab&&r.seq<=end.seq).map(r=>r.seq));
+          return seqs.size===end.seq;
+        }
+        const health=trace.health;
+        const complete=start>=0&&contiguous(closerEnd)&&contiguous(peerEnd)&&!health.pending&&!health.errorName;
+        const windowSends=peerEnd?sends.filter(r=>r.t<=peerEnd.t):[];
+        const ambiguous=windowSends.some(r=>phase(r)==='同刻待判');
+        timeline.textContent='诊断日志 v2 · 本页待写 '+health.pending+' · 写入异常次数 '+health.errors+
+          (health.errorName?' · '+health.errorName:'')+'\n'+
+          (complete?'两页核对终点前序号完整':'等待两页核对终点及完整序号')+'\n'+
           '点击关闭 '+(click?time(click.t):'待记录')+' · 停发提交 '+(stop?time(stop.t):'待记录')+'\n'+
-          '提交后敏感发送 '+(stop?sends.filter(r=>phase(r)==='提交后'&&!r.detail.startsWith('/off')).length:'待判')+'\n'+
+          '提交至第二标签终点的敏感发送 '+(complete&&!ambiguous?windowSends.filter(r=>phase(r)==='提交后'&&!r.detail.startsWith('/off')).length:'待判')+'\n'+
           rows.slice(-100).map(r=>time(r.t)+' '+r.tab.slice(0,8)+' #'+r.seq+' '+r.event+' '+r.detail+
             ' · '+r.from+' · 内存'+r.memory+'/本地'+r.ls+(r.hidden?' · 后台':' · 前台')+
             (r.event==='模拟发送'?' · '+phase(r):'')).join('\n');
