@@ -1,9 +1,14 @@
 // Served only by the loopback test lab, after its browser capability mocks.
-if(location.search==='?device'){
-  const panel=document.createElement('section');
+const timingPanel=document.getElementById('timing-panel');
+if(timingPanel&&!window.labTrace){
+  document.getElementById('timing-status').textContent='时序诊断脚本未就绪，请刷新本入口。';
+}else if(timingPanel||new URLSearchParams(location.search).has('device')){
+  const panel=timingPanel||document.createElement('section');
+  if(!timingPanel){
   panel.style.cssText='position:fixed;inset:0;z-index:999999;overflow:auto;background:white;color:#222;padding:1rem';
   document.body.append(panel);
   const title=document.createElement('h2');title.textContent='B1 合成数据补验';panel.append(title);
+  }else{document.getElementById('timing-status').remove()}
   const result=document.createElement('pre');panel.append(result);
   const trace=window.labTrace;
   function show(){

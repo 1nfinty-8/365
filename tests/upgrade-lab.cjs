@@ -46,12 +46,13 @@ async function start(port=0,cloudPreview=false){
       const send=(type,body)=>{res.setHeader('Content-Type',type);res.end(body)};
       res.setHeader('Cache-Control','no-store');
       res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; form-action 'none'; object-src 'none'");
+      if(pathname==='/timing'){res.writeHead(307,{Location:'/timing/'}).end();return}
       const mode=/^\/lab-mode\/(normal|slow|offline|wrong)$/.exec(p);
       if(mode&&req.method==='POST'&&req.headers['x-upgrade-lab']==='1'){
         config.mode=mode[1];return send('text/plain','ok');
       }
       if(p==='/')return send('text/html;charset=utf-8',panel.replace('</h1>','</h1><p>候选 '+revision+'</p>'));
-      if(p==='/app/sw-old.js')return send('text/javascript',oldSW);
+      if(!timing&&p==='/app/sw-old.js')return send('text/javascript',oldSW);
       if(p==='/app/probe.html')return send('text/html;charset=utf-8',probe);
       if(p==='/app/push.js'&&config.mode==='legacy-offline'){res.destroy();return}
       if(p==='/app/push.js'&&req.url.includes('?test'))await new Promise(resolve=>setTimeout(resolve,5000));
@@ -60,13 +61,23 @@ async function start(port=0,cloudPreview=false){
         if(config.mode==='wrong')return send('text/javascript','window.oldExecuted=true');
         if(config.mode==='slow')await new Promise(resolve=>setTimeout(resolve,5200));
       }
+      if(timing&&['/app/sw.js','/app/sw-old.js'].includes(p)){res.writeHead(404).end();return}
       if(timing&&p==='/app/manifest.json')return send('application/manifest+json',JSON.stringify({
-        name:'B1 时序补验',short_name:'B1 补验',scope:'/timing/',start_url:'/timing/?device',display:'standalone',
+        name:'B1 时序补验',short_name:'B1 补验',scope:'/timing/',start_url:'/timing/',display:'standalone',
         icons:[{src:'/app/apple-touch-icon.png',sizes:'512x512',type:'image/png'}]}));
-      if(p==='/trace.js')return send('text/javascript',await fs.readFile(path.join(__dirname,'upgrade-trace.js')));
+      if(pathname==='/timing/trace.js'||p==='/trace.js')return send('text/javascript',await fs.readFile(path.join(__dirname,'upgrade-trace.js')));
       if(p==='/app/'||p==='/app/index.html'){
         let html=await fs.readFile(path.join(root,'index.html'),'utf8');
-        if(timing)html=html.replace('<head>','<head><script src="/trace.js"></script>')
+        if(timing)html=html.replace('<title>365</title>','<title>B1 双标签时序补验</title>')
+          .replace('name="apple-mobile-web-app-title" content="365"','name="apple-mobile-web-app-title" content="B1 补验"')
+          .replace('</head>',`<style>
+            body > :not(#timing-panel){display:none!important}
+            #timing-panel{position:fixed;inset:0;overflow:auto;background:white;color:#222;padding:1rem;z-index:2147483647}
+          </style></head>`)
+          .replace('<body>',`<body><section id="timing-panel"><h1>B1 双标签时序补验</h1>
+            <p id="timing-status" role="status">正在加载诊断工具。若未显示页面编号，请刷新本入口。</p>
+            <noscript>诊断需要启用 JavaScript。</noscript></section>`)
+          .replace('<head>','<head><script src="/timing/trace.js"></script>')
           .replace('<script src="app.js"></script>','<script src="app.js"></script><script>labTrace.watchGate()</script>');
         // Register SW only via the panel. Never request subscriptions on this origin.
         return send('text/html;charset=utf-8',html.replace('<head>',`<head><script>
@@ -85,9 +96,9 @@ async function start(port=0,cloudPreview=false){
           Object.defineProperty(navigator,'serviceWorker',{value:{register:async()=>reg,ready:Promise.resolve(reg),getRegistration:async()=>reg}});
           const orig=indexedDB.open.bind(indexedDB);indexedDB.open=(name,v)=>orig('b1-upgrade-lab-'+name,v);
 
-          </script>`).replace('</body>','<script>HOOKS.ready.push(()=>window.labReady=true)</script><script src="/device.js"></script></body>'));
+          </script>`).replace('</body>','<script>HOOKS.ready.push(()=>window.labReady=true)</script><script src="'+(timing?'/timing/device.js':'/device.js')+'"></script></body>'));
       }
-      if(p==='/device.js')return send('text/javascript',await fs.readFile(path.join(__dirname,'upgrade-device.js')));
+      if(pathname==='/timing/device.js'||p==='/device.js')return send('text/javascript',await fs.readFile(path.join(__dirname,'upgrade-device.js')));
       const match=/^\/app\/([\w.-]+\.(?:js|css|png|json))$/.exec(p);
       if(!match){res.writeHead(404).end();return}
       const ext=path.extname(match[1]);

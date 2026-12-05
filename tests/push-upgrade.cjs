@@ -112,3 +112,24 @@ test('shared timing evidence orders two tab sends against the failed marker and 
   assert.deepEqual(rows.filter(r=>r.event==='模拟发送'&&r.t>=stop.t).map(r=>r.detail),['/off']);
   assert.ok(await b.locator('pre').last().innerText().then(s=>s.includes('停发提交')));
 });
+
+test('timing navigation remains a diagnostic page independently of query and app SW cache',async t=>{
+  const lab=await start();t.after(lab.close);
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});t.after(()=>browser.close());
+  const ctx=await browser.newContext({viewport:{width:390,height:844}});
+  const page=await ctx.newPage();
+  await page.goto(lab.origin);
+  await page.click('#seed');await page.waitForFunction(()=>result.value==='旧缓存已就绪');
+  await page.evaluate(async()=>{const cache=await caches.open('365-app');await cache.put('/app/',new Response('old homepage'))});
+  for(const route of ['/timing','/timing/?device','/timing/?device=&from=preview']){
+    await page.goto(lab.origin+route);
+    await page.getByRole('button',{name:'标记本轮开始'}).waitFor();
+    assert.equal(await page.title(),'B1 双标签时序补验');
+    assert.equal(await page.evaluate(()=>!!labTrace.tab&&document.elementFromPoint(20,100)?.closest('#timing-panel')!=null),true);
+  }
+  await page.route('**/timing/device.js',r=>r.abort());
+  await page.reload();
+  assert.equal(await page.getByRole('heading',{name:'B1 双标签时序补验'}).isVisible(),true);
+  assert.equal(await page.locator('#timing-status').isVisible(),true);
+  assert.equal(await page.locator('#splash').isVisible(),false);
+});
